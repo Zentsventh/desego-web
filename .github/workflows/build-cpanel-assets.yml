@@ -89,7 +89,7 @@ jobs:
         with:
           name: cpanel-production-assets
           path: public/build
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ github.run_id }}
           github-token: ${{ github.token }}
 
       - name: Commit compiled assets for cPanel polling deploy
