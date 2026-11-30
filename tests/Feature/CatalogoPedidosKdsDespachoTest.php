@@ -17,6 +17,20 @@ class CatalogoPedidosKdsDespachoTest extends TestCase
 {
     use CreatesRestaurantDatabase;
 
+    public function test_el_catalogo_publica_imagenes_locales_validas_para_los_productos_sin_foto(): void
+    {
+        $this->sembrarCatalogo();
+
+        $productos = $this->getJson('/api/v1/catalogo/productos')->assertOk()->json('products');
+
+        $this->assertNotEmpty($productos);
+        foreach ($productos as $producto) {
+            $ruta = $producto['image'];
+            $this->assertStringStartsWith('/', $ruta);
+            $this->assertFileExists(public_path(ltrim($ruta, '/')));
+        }
+    }
+
     public function test_admin_gestiona_categorias_alergenos_productos_y_promociones(): void
     {
         $this->post('/admin', [
