@@ -19,7 +19,6 @@ import {
     Plus,
     Heart,
     MessagesSquare,
-    Star,
     FileText,
     ShieldCheck,
     Check,
@@ -30,10 +29,7 @@ import {
 } from "../../Components/Restaurant/Icons";
 import {
     Pencil,
-    Paperclip,
     Search,
-    Mail,
-    Phone,
     ChevronRight,
     Menu,
     X,
@@ -89,31 +85,6 @@ const MOBILE_PRIMARY_TABS = [
     ["reservations", "Reservas", CalendarDays],
     ["profile", "Perfil", UserRound],
 ] as const;
-
-const TICKET_CATEGORY_LABELS: Record<string, string> = {
-    orders: "Pedidos y Delivery",
-    billing: "Comprobantes y Pagos",
-    reservations: "Reservas de Mesa",
-    loyalty: "Club DeSego y Puntos",
-    technical: "Soporte Técnico",
-    other: "Otras consultas",
-};
-
-const TICKET_PRIORITY_LABELS: Record<string, string> = {
-    low: "Baja",
-    normal: "Normal",
-    high: "Alta",
-    urgent: "Urgente",
-};
-
-const TICKET_STATUS_LABELS: Record<string, string> = {
-    open: "Abierto",
-    in_progress: "En atención",
-    waiting_user: "Esperando tu respuesta",
-    pending: "En atención",
-    resolved: "Resuelto",
-    closed: "Cerrado",
-};
 
 const RESERVATION_STATUS_LABELS: Record<string, string> = {
     CONFIRMED: "Confirmada",
@@ -257,17 +228,6 @@ export default function Account({ account }: AccountPageProps) {
     const [orderTypeFilter, setOrderTypeFilter] = useState("all");
     const [orderSearch, setOrderSearch] = useState("");
 
-    // Modify Pending Order Modal
-    const [modifyOrderModal, setModifyOrderModal] =
-        useState<AccountOrder | null>(null);
-    const modifyOrderForm = useForm({
-        notes: "",
-        address_line: "",
-        district: "",
-        reference: "",
-        recipient_phone: "",
-    });
-
     // Reschedule Reservation Modal
     const [rescheduleModal, setRescheduleModal] =
         useState<AccountReservation | null>(null);
@@ -276,37 +236,6 @@ export default function Account({ account }: AccountPageProps) {
         time: "13:00",
         people: 2,
         notes: "",
-    });
-
-    // Review Modal State
-    const [reviewModal, setReviewModal] = useState<{
-        orderId: number;
-        productId: number;
-        productName: string;
-    } | null>(null);
-    const reviewForm = useForm<{
-        order_id: number | string;
-        product_id: number | string;
-        rating: number;
-        title: string;
-        comment: string;
-        photo: File | null;
-    }>({
-        order_id: "",
-        product_id: "",
-        rating: 5,
-        title: "",
-        comment: "",
-        photo: null,
-    });
-
-    // Support Reply State
-    const [replyingTicketId, setReplyingTicketId] = useState<number | null>(
-        null,
-    );
-    const replyForm = useForm<{ message: string; attachment: File | null }>({
-        message: "",
-        attachment: null,
     });
 
     // Profile Form
@@ -381,17 +310,6 @@ export default function Account({ account }: AccountPageProps) {
         }
     };
 
-    // OTP Verification State
-    const [verifyingChannel, setVerifyingChannel] = useState<string | null>(
-        null,
-    );
-    const [verificationRequestError, setVerificationRequestError] =
-        useState("");
-    const verifyConfirmForm = useForm({
-        channel: "email",
-        code: "",
-    });
-
     // Preferences Form
     const preferencesForm = useForm({
         desktop_notifications:
@@ -452,21 +370,6 @@ export default function Account({ account }: AccountPageProps) {
         is_default: true,
     });
 
-    // Support Ticket Form
-    const ticketForm = useForm<{
-        subject: string;
-        category: string;
-        priority: string;
-        message: string;
-        attachment: File | null;
-    }>({
-        subject: "",
-        category: "orders",
-        priority: "normal",
-        message: "",
-        attachment: null,
-    });
-
     // Deactivate & Delete Account Forms
     const [showDeactivate, setShowDeactivate] = useState(false);
     const deactivateForm = useForm({
@@ -501,16 +404,6 @@ export default function Account({ account }: AccountPageProps) {
         [account.stats?.active_reservations],
     );
 
-    const openTicketsCount = useMemo(
-        () =>
-            (account.tickets || []).filter((t) =>
-                ["open", "in_progress", "waiting_user", "pending"].includes(
-                    t.status,
-                ),
-            ).length,
-        [account.tickets],
-    );
-
     const getSectionBadge = (key: string): string | null => {
         switch (key) {
             case "orders":
@@ -535,23 +428,7 @@ export default function Account({ account }: AccountPageProps) {
                 return account.payment_methods?.length
                     ? `${account.payment_methods.length}`
                     : null;
-            case "favorites":
-                return account.favorites?.length
-                    ? `${account.favorites.length}`
-                    : null;
-            case "reviews":
-                return account.reviews?.length
-                    ? `${account.reviews.length}`
-                    : null;
-            case "support":
-                return openTicketsCount > 0
-                    ? `${openTicketsCount} abierto`
-                    : null;
-            case "profile":
-                return account.customer.email_verified_at &&
-                    account.customer.phone_verified_at
-                    ? "✓ Verificado"
-                    : null;
+
             default:
                 return null;
         }
@@ -633,34 +510,6 @@ export default function Account({ account }: AccountPageProps) {
         router.visit("/carta");
     };
 
-    const openModifyOrder = (order: AccountOrder): void => {
-        const rawAddr = order.delivery?.address_line || "";
-        const parts = rawAddr.split(" · ");
-        modifyOrderForm.setData({
-            notes: order.notes || "",
-            address_line: parts[0] || "",
-            district: (order.delivery?.zone || "Ate").split(",")[0].trim(),
-            reference: parts[1] || "",
-            recipient_phone:
-                order.delivery?.recipient_phone || account.customer.phone || "",
-        });
-        setModifyOrderModal(order);
-    };
-
-    const submitModifyOrder = (e: React.FormEvent<HTMLFormElement>): void => {
-        e.preventDefault();
-        if (!modifyOrderModal) {
-            return;
-        }
-        modifyOrderForm.post(
-            `/cuenta/pedidos/${modifyOrderModal.id}/modificar`,
-            {
-                preserveScroll: true,
-                onSuccess: () => setModifyOrderModal(null),
-            },
-        );
-    };
-
     const openReschedule = (resItem: AccountReservation): void => {
         const dt = new Date(
             resItem.reservation_at.replace(" ", "T") +
@@ -700,70 +549,6 @@ export default function Account({ account }: AccountPageProps) {
                 onSuccess: () => setRescheduleModal(null),
             },
         );
-    };
-
-    const openReview = (
-        orderId: number,
-        productId: number,
-        productName: string,
-    ): void => {
-        reviewForm.setData({
-            order_id: orderId,
-            product_id: productId,
-            rating: 5,
-            title: `Excelente ${productName}`,
-            comment: "",
-            photo: null,
-        });
-        setReviewModal({ orderId, productId, productName });
-    };
-
-    const submitReview = (e: React.FormEvent<HTMLFormElement>): void => {
-        e.preventDefault();
-        reviewForm.post("/cuenta/resenas", {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => setReviewModal(null),
-        });
-    };
-
-    const toggleFavorite = (productId: number): void => {
-        router.post(
-            `/cuenta/favoritos/${productId}/toggle`,
-            {},
-            { preserveScroll: true },
-        );
-    };
-
-    const requestOtp = (channel: string): void => {
-        setVerificationRequestError("");
-        verifyConfirmForm.setData({ channel, code: "" });
-        router.post(
-            "/cuenta/verificar/enviar",
-            { channel },
-            {
-                preserveScroll: true,
-                onSuccess: () => setVerifyingChannel(channel),
-                onError: (errors) => {
-                    setVerifyingChannel(null);
-                    setVerificationRequestError(
-                        errors.channel ||
-                            "No se pudo enviar el código. Inténtalo nuevamente.",
-                    );
-                },
-            },
-        );
-    };
-
-    const confirmOtp = (e: React.FormEvent<HTMLFormElement>): void => {
-        e.preventDefault();
-        verifyConfirmForm.post("/cuenta/verificar/confirmar", {
-            preserveScroll: true,
-            onSuccess: () => {
-                setVerifyingChannel(null);
-                verifyConfirmForm.reset("code");
-            },
-        });
     };
 
     return (
@@ -1125,23 +910,21 @@ export default function Account({ account }: AccountPageProps) {
                                     </div>
                                 </button>
 
-                                <button
-                                    type="button"
+                                <Link
+                                    href="/carta?favoritos=1"
                                     className="dg-stat-card"
-                                    onClick={() => selectSection("favorites")}
                                 >
                                     <div className="dg-stat-icon-wrap dg-stat-icon-rose">
                                         <Heart size={20} />
                                     </div>
                                     <div className="dg-stat-card-body">
                                         <span>Favoritos</span>
-                                        <strong>
-                                            {account.stats?.favorites_count ??
-                                                0}
-                                        </strong>
-                                        <small>Platos guardados</small>
+                                        <small>
+                                            Ver platos guardados en este
+                                            dispositivo
+                                        </small>
                                     </div>
-                                </button>
+                                </Link>
                             </section>
                         )}
 
@@ -1515,10 +1298,6 @@ export default function Account({ account }: AccountPageProps) {
                                                 {/* ITEMS LIST */}
                                                 <div className="dg-order-items-table">
                                                     {order.items.map((item) => {
-                                                        const isReviewed =
-                                                            order.reviewed_product_ids?.includes(
-                                                                item.product_id,
-                                                            );
                                                         return (
                                                             <div
                                                                 className="dg-order-item-row"
@@ -1590,62 +1369,6 @@ export default function Account({ account }: AccountPageProps) {
                                                                             item.line_total,
                                                                         )}
                                                                     </span>
-                                                                    {[
-                                                                        "Entregado",
-                                                                        "Listo",
-                                                                    ].includes(
-                                                                        order.status,
-                                                                    ) &&
-                                                                        (isReviewed ? (
-                                                                            <span
-                                                                                style={{
-                                                                                    color: "#15803d",
-                                                                                    display:
-                                                                                        "flex",
-                                                                                    alignItems:
-                                                                                        "center",
-                                                                                    gap: "4px",
-                                                                                    fontSize:
-                                                                                        "11px",
-                                                                                    fontWeight: 600,
-                                                                                }}
-                                                                            >
-                                                                                <Check
-                                                                                    size={
-                                                                                        13
-                                                                                    }
-                                                                                />{" "}
-                                                                                Calificado
-                                                                            </span>
-                                                                        ) : (
-                                                                            <button
-                                                                                type="button"
-                                                                                className="dg-btn-outline"
-                                                                                style={{
-                                                                                    fontSize:
-                                                                                        "11px",
-                                                                                    padding:
-                                                                                        "5px 10px",
-                                                                                    borderRadius:
-                                                                                        "8px",
-                                                                                }}
-                                                                                onClick={() =>
-                                                                                    openReview(
-                                                                                        order.id,
-                                                                                        item.product_id,
-                                                                                        item.product_name,
-                                                                                    )
-                                                                                }
-                                                                            >
-                                                                                <Star
-                                                                                    size={
-                                                                                        13
-                                                                                    }
-                                                                                />{" "}
-                                                                                Calificar
-                                                                                plato
-                                                                            </button>
-                                                                        ))}
                                                                 </div>
                                                             </div>
                                                         );
@@ -1885,24 +1608,6 @@ export default function Account({ account }: AccountPageProps) {
                                                             />{" "}
                                                             Constancia / PDF
                                                         </a>
-
-                                                        {order.status ===
-                                                            "Pendiente" && (
-                                                            <button
-                                                                type="button"
-                                                                className="dg-btn-outline"
-                                                                onClick={() =>
-                                                                    openModifyOrder(
-                                                                        order,
-                                                                    )
-                                                                }
-                                                            >
-                                                                <Pencil
-                                                                    size={13}
-                                                                />{" "}
-                                                                Modificar datos
-                                                            </button>
-                                                        )}
 
                                                         <button
                                                             className="dg-button"
@@ -2269,307 +1974,12 @@ export default function Account({ account }: AccountPageProps) {
                         )}
 
                         {/* ============================================================ */}
-                        {/* TAB 4: PLATOS FAVORITOS                                      */}
-                        {/* ============================================================ */}
-                        {tab === "favorites" && (
-                            <section className="dg-account-section">
-                                <div className="dg-account-section-head">
-                                    <h2>Mis favoritos</h2>
-                                    <Link
-                                        href="/carta"
-                                        className="dg-btn-outline"
-                                    >
-                                        Explorar carta <ArrowRight size={14} />
-                                    </Link>
-                                </div>
-
-                                {account.favorites?.length ? (
-                                    <div className="dg-favorites-grid">
-                                        {account.favorites.map((product) => (
-                                            <article
-                                                className="dg-favorite-card"
-                                                key={product.id}
-                                            >
-                                                <div
-                                                    style={{
-                                                        height: "170px",
-                                                        background: "#f0f6ff",
-                                                        display: "flex",
-                                                        alignItems: "center",
-                                                        justifyContent:
-                                                            "center",
-                                                        overflow: "hidden",
-                                                    }}
-                                                >
-                                                    <img
-                                                        src={foodImage(product)}
-                                                        alt={product.name}
-                                                        style={{
-                                                            width: "100%",
-                                                            height: "100%",
-                                                            objectFit: "cover",
-                                                        }}
-                                                    />
-                                                </div>
-                                                <div className="dg-favorite-card-body">
-                                                    <h4
-                                                        style={{
-                                                            margin: "0 0 6px",
-                                                            fontFamily:
-                                                                "inherit",
-                                                            fontSize: "18px",
-                                                        }}
-                                                    >
-                                                        {product.name}
-                                                    </h4>
-                                                    <p
-                                                        style={{
-                                                            flex: 1,
-                                                            margin: "0 0 14px",
-                                                            fontSize: "12px",
-                                                            color: "#64748b",
-                                                            lineHeight: 1.5,
-                                                        }}
-                                                    >
-                                                        {product.description ||
-                                                            "Preparado al momento con la sazón tradicional de DeSego."}
-                                                    </p>
-                                                    <strong
-                                                        style={{
-                                                            fontSize: "18px",
-                                                            color: "#004797",
-                                                            fontFamily:
-                                                                "inherit",
-                                                        }}
-                                                    >
-                                                        {money(product.price)}
-                                                    </strong>
-                                                    <div className="dg-favorite-card-actions">
-                                                        <button
-                                                            type="button"
-                                                            className="dg-button"
-                                                            style={{
-                                                                flex: 1,
-                                                                fontSize:
-                                                                    "12px",
-                                                                padding:
-                                                                    "9px 14px",
-                                                                background:
-                                                                    "#004797",
-                                                            }}
-                                                            onClick={() =>
-                                                                quickOrderProduct(
-                                                                    product.id,
-                                                                )
-                                                            }
-                                                        >
-                                                            <ShoppingBag
-                                                                size={14}
-                                                            />{" "}
-                                                            Pedir ahora
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className="dg-btn-outline"
-                                                            style={{
-                                                                padding:
-                                                                    "8px 11px",
-                                                                color: "#e11d48",
-                                                                borderColor:
-                                                                    "#fecdd3",
-                                                            }}
-                                                            title="Quitar de favoritos"
-                                                            onClick={() =>
-                                                                toggleFavorite(
-                                                                    product.id,
-                                                                )
-                                                            }
-                                                        >
-                                                            <Trash2 size={15} />
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </article>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="dg-empty">
-                                        <Heart
-                                            size={44}
-                                            strokeWidth={1.5}
-                                            style={{ color: "#e11d48" }}
-                                        />
-                                        <h3>
-                                            Aún no has guardado platos favoritos
-                                        </h3>
-                                        <p
-                                            style={{
-                                                fontSize: "13px",
-                                                maxWidth: "380px",
-                                                margin: "6px auto 18px",
-                                            }}
-                                        >
-                                            Haz clic en el corazón de cualquier
-                                            plato de nuestra carta para tener
-                                            acceso rápido en tus próximos
-                                            pedidos.
-                                        </p>
-                                        <Link
-                                            href="/carta"
-                                            className="dg-button"
-                                            style={{ background: "#004797" }}
-                                        >
-                                            Explorar la carta{" "}
-                                            <ArrowRight size={14} />
-                                        </Link>
-                                    </div>
-                                )}
-                            </section>
-                        )}
 
                         {/* ============================================================ */}
-                        {/* TAB 5: MIS RESEÑAS ENVIADAS                                  */}
-                        {/* ============================================================ */}
-                        {tab === "reviews" && (
-                            <section className="dg-account-section">
-                                <div className="dg-account-section-head">
-                                    <h2>Mis reseñas</h2>
-                                </div>
 
-                                {account.reviews?.length ? (
-                                    <div
-                                        style={{ display: "grid", gap: "16px" }}
-                                    >
-                                        {account.reviews.map((rv) => (
-                                            <article
-                                                className="dg-ticket-card"
-                                                key={rv.id}
-                                            >
-                                                <div className="dg-ticket-card-header">
-                                                    <div>
-                                                        <span
-                                                            className="dg-eyebrow"
-                                                            style={{
-                                                                color: "#004797",
-                                                            }}
-                                                        >
-                                                            {rv.product_name}
-                                                        </span>
-                                                        <h4
-                                                            style={{
-                                                                margin: "4px 0",
-                                                                fontSize:
-                                                                    "16px",
-                                                            }}
-                                                        >
-                                                            {rv.title ||
-                                                                "Valoración de plato"}{" "}
-                                                            ·{" "}
-                                                            <span
-                                                                style={{
-                                                                    color: "#d97706",
-                                                                }}
-                                                            >
-                                                                {"★".repeat(
-                                                                    Number(
-                                                                        rv.rating ||
-                                                                            5,
-                                                                    ),
-                                                                )}
-                                                            </span>
-                                                        </h4>
-                                                    </div>
-                                                    <span
-                                                        className={`dg-status-pill ${rv.status === "approved" ? "status-entregado" : rv.status === "rejected" ? "status-cancelado" : "status-pendiente"}`}
-                                                    >
-                                                        {rv.status ===
-                                                        "approved"
-                                                            ? "Publicada"
-                                                            : rv.status ===
-                                                                "rejected"
-                                                              ? "Observada"
-                                                              : "En revisión"}
-                                                    </span>
-                                                </div>
-                                                <p
-                                                    style={{
-                                                        margin: "10px 0",
-                                                        fontSize: "14px",
-                                                        color: "#334155",
-                                                    }}
-                                                >
-                                                    {rv.comment}
-                                                </p>
-                                                {rv.photo_url && (
-                                                    <img
-                                                        src={rv.photo_url}
-                                                        alt="Foto adjunta"
-                                                        style={{
-                                                            width: "110px",
-                                                            height: "110px",
-                                                            objectFit: "cover",
-                                                            borderRadius:
-                                                                "12px",
-                                                            marginBottom: "8px",
-                                                        }}
-                                                    />
-                                                )}
-                                                {rv.admin_reply && (
-                                                    <div
-                                                        style={{
-                                                            padding:
-                                                                "12px 14px",
-                                                            borderRadius:
-                                                                "12px",
-                                                            background:
-                                                                "#eff6ff",
-                                                            borderLeft:
-                                                                "4px solid #004797",
-                                                            fontSize: "13px",
-                                                            color: "#1e3a8a",
-                                                            marginTop: "8px",
-                                                        }}
-                                                    >
-                                                        <strong>
-                                                            Respuesta de DeSego
-                                                            Cevichería:
-                                                        </strong>
-                                                        <p
-                                                            style={{
-                                                                margin: "4px 0 0",
-                                                            }}
-                                                        >
-                                                            {rv.admin_reply}
-                                                        </p>
-                                                    </div>
-                                                )}
-                                            </article>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="dg-empty">
-                                        <Star
-                                            size={44}
-                                            style={{ color: "#004797" }}
-                                        />
-                                        <h3>
-                                            Aún no has calificado tus platos.
-                                        </h3>
-                                        <p
-                                            style={{
-                                                fontSize: "13px",
-                                                maxWidth: "420px",
-                                                margin: "8px auto 20px",
-                                            }}
-                                        >
-                                            Cuando un pedido esté listo o
-                                            entregado, podrás calificar cada
-                                            plato desde la pestaña Mis Pedidos.
-                                        </p>
-                                    </div>
-                                )}
-                            </section>
-                        )}
+                        {/* ============================================================ */}
+
+                        {/* ============================================================ */}
 
                         {/* ============================================================ */}
                         {/* TAB 6: DIRECCIONES DE ENTREGA                                */}
@@ -4034,482 +3444,11 @@ export default function Account({ account }: AccountPageProps) {
                         )}
 
                         {/* ============================================================ */}
-                        {/* TAB 7: ATENCIÓN Y SOPORTE AL CLIENTE                         */}
-                        {/* ============================================================ */}
-                        {tab === "support" && (
-                            <section className="dg-account-section dg-account-columns">
-                                <div>
-                                    <div
-                                        className="dg-account-section-head"
-                                        style={{ marginBottom: "16px" }}
-                                    >
-                                        <h2>Ayuda y soporte</h2>
-                                    </div>
-
-                                    {account.tickets?.length ? (
-                                        account.tickets.map((t) => (
-                                            <article
-                                                className="dg-ticket-card"
-                                                key={t.id}
-                                            >
-                                                <div className="dg-ticket-card-header">
-                                                    <div>
-                                                        <span
-                                                            className="dg-eyebrow"
-                                                            style={{
-                                                                color: "#004797",
-                                                            }}
-                                                        >
-                                                            TICKET #
-                                                            {t.ticket_number}
-                                                        </span>
-                                                        <h4
-                                                            style={{
-                                                                margin: "4px 0 2px",
-                                                                fontSize:
-                                                                    "16px",
-                                                                fontFamily:
-                                                                    "inherit",
-                                                            }}
-                                                        >
-                                                            {t.subject}
-                                                        </h4>
-                                                        <small
-                                                            style={{
-                                                                color: "#64748b",
-                                                            }}
-                                                        >
-                                                            Categoría:{" "}
-                                                            {TICKET_CATEGORY_LABELS[
-                                                                t.category
-                                                            ] ||
-                                                                t.category}{" "}
-                                                            · Prioridad:{" "}
-                                                            {TICKET_PRIORITY_LABELS[
-                                                                t.priority
-                                                            ] || t.priority}
-                                                        </small>
-                                                        {t.attachment_url && (
-                                                            <div
-                                                                style={{
-                                                                    marginTop:
-                                                                        "4px",
-                                                                }}
-                                                            >
-                                                                <a
-                                                                    href={
-                                                                        t.attachment_url
-                                                                    }
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    style={{
-                                                                        fontSize:
-                                                                            "12px",
-                                                                        color: "#004797",
-                                                                        fontWeight: 600,
-                                                                        display:
-                                                                            "inline-flex",
-                                                                        alignItems:
-                                                                            "center",
-                                                                        gap: "4px",
-                                                                    }}
-                                                                >
-                                                                    <Paperclip
-                                                                        size={
-                                                                            13
-                                                                        }
-                                                                    />{" "}
-                                                                    Ver archivo
-                                                                    adjunto
-                                                                </a>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                    <span
-                                                        className={
-                                                            t.status ===
-                                                                "resolved" ||
-                                                            t.status ===
-                                                                "closed"
-                                                                ? "dg-ticket-badge-resolved"
-                                                                : "dg-ticket-badge-open"
-                                                        }
-                                                    >
-                                                        {TICKET_STATUS_LABELS[
-                                                            t.status
-                                                        ] || t.status}
-                                                    </span>
-                                                </div>
-
-                                                <div className="dg-ticket-messages">
-                                                    {t.messages?.map((m) => (
-                                                        <div
-                                                            key={m.id}
-                                                            className={`dg-ticket-msg-bubble ${m.is_customer_message ? "from-client" : ""}`}
-                                                        >
-                                                            <div
-                                                                style={{
-                                                                    display:
-                                                                        "flex",
-                                                                    justifyContent:
-                                                                        "space-between",
-                                                                    marginBottom:
-                                                                        "4px",
-                                                                }}
-                                                            >
-                                                                <strong
-                                                                    style={{
-                                                                        fontSize:
-                                                                            "12px",
-                                                                        color: "#004797",
-                                                                    }}
-                                                                >
-                                                                    {
-                                                                        m.author_name
-                                                                    }
-                                                                </strong>
-                                                                <small
-                                                                    style={{
-                                                                        color: "#94a3b8",
-                                                                    }}
-                                                                >
-                                                                    {
-                                                                        m.created_at
-                                                                    }
-                                                                </small>
-                                                            </div>
-                                                            <p
-                                                                style={{
-                                                                    margin: 0,
-                                                                    color: "#1e293b",
-                                                                }}
-                                                            >
-                                                                {m.message}
-                                                            </p>
-                                                            {m.attachment_url && (
-                                                                <a
-                                                                    href={
-                                                                        m.attachment_url
-                                                                    }
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    style={{
-                                                                        fontSize:
-                                                                            "11px",
-                                                                        color: "#004797",
-                                                                        fontWeight: 600,
-                                                                        display:
-                                                                            "inline-flex",
-                                                                        alignItems:
-                                                                            "center",
-                                                                        gap: "4px",
-                                                                        marginTop:
-                                                                            "6px",
-                                                                    }}
-                                                                >
-                                                                    <Paperclip
-                                                                        size={
-                                                                            12
-                                                                        }
-                                                                    />{" "}
-                                                                    Adjunto
-                                                                </a>
-                                                            )}
-                                                        </div>
-                                                    ))}
-                                                </div>
-
-                                                {replyingTicketId === t.id ? (
-                                                    <form
-                                                        onSubmit={(e) => {
-                                                            e.preventDefault();
-                                                            replyForm.post(
-                                                                `/cuenta/soporte/${t.id}/mensaje`,
-                                                                {
-                                                                    forceFormData: true,
-                                                                    onSuccess:
-                                                                        () => {
-                                                                            replyForm.reset();
-                                                                            setReplyingTicketId(
-                                                                                null,
-                                                                            );
-                                                                        },
-                                                                },
-                                                            );
-                                                        }}
-                                                        style={{
-                                                            marginTop: "12px",
-                                                            paddingTop: "12px",
-                                                            borderTop:
-                                                                "1px solid #f1f5f9",
-                                                        }}
-                                                    >
-                                                        <textarea
-                                                            required
-                                                            rows={3}
-                                                            placeholder="Escribe tu mensaje o respuesta…"
-                                                            value={
-                                                                replyForm.data
-                                                                    .message
-                                                            }
-                                                            onChange={(e) =>
-                                                                replyForm.setData(
-                                                                    "message",
-                                                                    e.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            style={{
-                                                                width: "100%",
-                                                                marginBottom:
-                                                                    "8px",
-                                                            }}
-                                                        />
-                                                        <label
-                                                            style={{
-                                                                display:
-                                                                    "block",
-                                                                fontSize:
-                                                                    "12px",
-                                                                color: "#475569",
-                                                                marginBottom:
-                                                                    "10px",
-                                                            }}
-                                                        >
-                                                            Adjuntar captura o
-                                                            comprobante
-                                                            (opcional):
-                                                            <input
-                                                                type="file"
-                                                                accept=".jpg,.jpeg,.png,.webp,.pdf"
-                                                                onChange={(e) =>
-                                                                    replyForm.setData(
-                                                                        "attachment",
-                                                                        e.target
-                                                                            .files?.[0] ||
-                                                                            null,
-                                                                    )
-                                                                }
-                                                                style={{
-                                                                    display:
-                                                                        "block",
-                                                                    marginTop:
-                                                                        "4px",
-                                                                    fontSize:
-                                                                        "12px",
-                                                                }}
-                                                            />
-                                                        </label>
-                                                        <div
-                                                            style={{
-                                                                display: "flex",
-                                                                gap: "8px",
-                                                            }}
-                                                        >
-                                                            <button
-                                                                className="dg-button"
-                                                                disabled={
-                                                                    replyForm.processing
-                                                                }
-                                                                style={{
-                                                                    fontSize:
-                                                                        "12px",
-                                                                    background:
-                                                                        "#004797",
-                                                                }}
-                                                            >
-                                                                Enviar respuesta
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                className="dg-btn-outline"
-                                                                onClick={() =>
-                                                                    setReplyingTicketId(
-                                                                        null,
-                                                                    )
-                                                                }
-                                                                style={{
-                                                                    fontSize:
-                                                                        "12px",
-                                                                }}
-                                                            >
-                                                                Cancelar
-                                                            </button>
-                                                        </div>
-                                                    </form>
-                                                ) : (
-                                                    <button
-                                                        type="button"
-                                                        className="dg-btn-outline"
-                                                        style={{
-                                                            fontSize: "12px",
-                                                            marginTop: "8px",
-                                                        }}
-                                                        onClick={() =>
-                                                            setReplyingTicketId(
-                                                                t.id,
-                                                            )
-                                                        }
-                                                    >
-                                                        Responder ticket{" "}
-                                                        <ArrowRight size={13} />
-                                                    </button>
-                                                )}
-                                            </article>
-                                        ))
-                                    ) : (
-                                        <div
-                                            className="dg-empty"
-                                            style={{ padding: "24px 16px" }}
-                                        >
-                                            <MessagesSquare
-                                                size={34}
-                                                strokeWidth={1.5}
-                                                style={{ color: "#004797" }}
-                                            />
-                                            <p
-                                                style={{
-                                                    margin: "6px 0 0",
-                                                    fontSize: "13px",
-                                                }}
-                                            >
-                                                No tienes consultas pendientes.
-                                            </p>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* FORM: NUEVO TICKET CON ADJUNTO */}
-                                <form
-                                    className="dg-form dg-account-form"
-                                    onSubmit={(e) => {
-                                        e.preventDefault();
-                                        ticketForm.post("/cuenta/soporte", {
-                                            forceFormData: true,
-                                            onSuccess: () => ticketForm.reset(),
-                                        });
-                                    }}
-                                >
-                                    <h3>Nueva consulta</h3>
-                                    <ErrorList errors={ticketForm.errors} />
-
-                                    <label>
-                                        Asunto principal
-                                        <input
-                                            required
-                                            placeholder="Ej. Consulta sobre entrega o reserva"
-                                            value={ticketForm.data.subject}
-                                            onChange={(e) =>
-                                                ticketForm.setData(
-                                                    "subject",
-                                                    e.target.value,
-                                                )
-                                            }
-                                        />
-                                    </label>
-
-                                    <label>
-                                        Categoría de la consulta
-                                        <select
-                                            value={ticketForm.data.category}
-                                            onChange={(e) =>
-                                                ticketForm.setData(
-                                                    "category",
-                                                    e.target.value,
-                                                )
-                                            }
-                                        >
-                                            <option value="orders">
-                                                Pedidos y Delivery
-                                            </option>
-                                            <option value="billing">
-                                                Comprobantes y Pagos
-                                            </option>
-                                            <option value="reservations">
-                                                Reservas de Mesa
-                                            </option>
-                                            <option value="loyalty">
-                                                Club DeSego y Puntos
-                                            </option>
-                                            <option value="other">
-                                                Otras consultas
-                                            </option>
-                                        </select>
-                                    </label>
-
-                                    <label>
-                                        Nivel de prioridad
-                                        <select
-                                            value={ticketForm.data.priority}
-                                            onChange={(e) =>
-                                                ticketForm.setData(
-                                                    "priority",
-                                                    e.target.value,
-                                                )
-                                            }
-                                        >
-                                            <option value="low">Baja</option>
-                                            <option value="normal">
-                                                Normal
-                                            </option>
-                                            <option value="high">
-                                                Alta (Pedido en curso)
-                                            </option>
-                                            <option value="urgent">
-                                                Urgente
-                                            </option>
-                                        </select>
-                                    </label>
-
-                                    <label>
-                                        Mensaje detallado
-                                        <textarea
-                                            required
-                                            rows={4}
-                                            placeholder="Describe tu consulta…"
-                                            value={ticketForm.data.message}
-                                            onChange={(e) =>
-                                                ticketForm.setData(
-                                                    "message",
-                                                    e.target.value,
-                                                )
-                                            }
-                                        />
-                                    </label>
-
-                                    <label>
-                                        Archivo adjunto opcional (JPG, PNG o PDF
-                                        · máx. 5 MB)
-                                        <input
-                                            type="file"
-                                            accept=".jpg,.jpeg,.png,.webp,.pdf"
-                                            onChange={(e) =>
-                                                ticketForm.setData(
-                                                    "attachment",
-                                                    e.target.files?.[0] || null,
-                                                )
-                                            }
-                                        />
-                                    </label>
-
-                                    <button
-                                        className="dg-button"
-                                        disabled={ticketForm.processing}
-                                        style={{
-                                            width: "100%",
-                                            marginTop: "14px",
-                                            background: "#004797",
-                                        }}
-                                    >
-                                        <MessagesSquare size={16} /> Enviar
-                                        consulta
-                                    </button>
-                                </form>
-                            </section>
-                        )}
 
                         {/* ============================================================ */}
-                        {/* TAB 8: MI PERFIL, VERIFICACIÓN, SEGURIDAD Y AJUSTES          */}
+
+                        {/* ============================================================ */}
+                        {/* MI PERFIL, SEGURIDAD Y AJUSTES                              */}
                         {/* ============================================================ */}
                         {tab === "profile" && (
                             <section className="dg-account-section">
@@ -5185,256 +4124,8 @@ export default function Account({ account }: AccountPageProps) {
                                         </form>
                                     </div>
 
-                                    {/* COLUMNA 2: VERIFICACIÓN OTP, CONTRASEÑA Y GESTIÓN DE CUENTA */}
+                                    {/* CONTRASEÑA Y GESTIÓN DE CUENTA */}
                                     <div>
-                                        {/* VERIFICACIÓN DE CORREO Y TELÉFONO */}
-                                        <div className="dg-form dg-account-form dg-profile-verification">
-                                            <h2>Verifica tus datos</h2>
-
-                                            <ErrorList
-                                                errors={
-                                                    verifyConfirmForm.errors
-                                                }
-                                            />
-                                            {verificationRequestError && (
-                                                <p
-                                                    className="dg-error"
-                                                    role="alert"
-                                                >
-                                                    {verificationRequestError}
-                                                </p>
-                                            )}
-
-                                            <div
-                                                style={{
-                                                    display: "grid",
-                                                    gap: "12px",
-                                                }}
-                                            >
-                                                <div
-                                                    style={{
-                                                        display: "flex",
-                                                        justifyContent:
-                                                            "space-between",
-                                                        alignItems: "center",
-                                                        padding: "12px 14px",
-                                                        borderRadius: "12px",
-                                                        background: "#f8fafc",
-                                                        border: "1px solid #e2e8f0",
-                                                        gap: "10px",
-                                                        flexWrap: "wrap",
-                                                    }}
-                                                >
-                                                    <div>
-                                                        <strong
-                                                            style={{
-                                                                fontSize:
-                                                                    "13px",
-                                                                display: "flex",
-                                                                alignItems:
-                                                                    "center",
-                                                                gap: "6px",
-                                                            }}
-                                                        >
-                                                            <Mail
-                                                                size={14}
-                                                                color="#004797"
-                                                            />{" "}
-                                                            Correo electrónico
-                                                        </strong>
-                                                        <small
-                                                            style={{
-                                                                color: "#64748b",
-                                                            }}
-                                                        >
-                                                            {account.customer
-                                                                .email ||
-                                                                "Sin registrar"}
-                                                        </small>
-                                                    </div>
-                                                    {account.customer
-                                                        .email_verified_at ? (
-                                                        <span className="dg-status-pill status-entregado">
-                                                            <Check size={12} />{" "}
-                                                            Verificado
-                                                        </span>
-                                                    ) : (
-                                                        <button
-                                                            type="button"
-                                                            className="dg-btn-outline"
-                                                            style={{
-                                                                fontSize:
-                                                                    "12px",
-                                                            }}
-                                                            onClick={() =>
-                                                                requestOtp(
-                                                                    "email",
-                                                                )
-                                                            }
-                                                        >
-                                                            Enviar código
-                                                        </button>
-                                                    )}
-                                                </div>
-
-                                                <div
-                                                    style={{
-                                                        display: "flex",
-                                                        justifyContent:
-                                                            "space-between",
-                                                        alignItems: "center",
-                                                        padding: "12px 14px",
-                                                        borderRadius: "12px",
-                                                        background: "#f8fafc",
-                                                        border: "1px solid #e2e8f0",
-                                                        gap: "10px",
-                                                        flexWrap: "wrap",
-                                                    }}
-                                                >
-                                                    <div>
-                                                        <strong
-                                                            style={{
-                                                                fontSize:
-                                                                    "13px",
-                                                                display: "flex",
-                                                                alignItems:
-                                                                    "center",
-                                                                gap: "6px",
-                                                            }}
-                                                        >
-                                                            <Phone
-                                                                size={14}
-                                                                color="#004797"
-                                                            />{" "}
-                                                            Teléfono móvil
-                                                        </strong>
-                                                        <small
-                                                            style={{
-                                                                color: "#64748b",
-                                                            }}
-                                                        >
-                                                            {account.customer
-                                                                .phone ||
-                                                                "Registra tu celular en Datos personales"}
-                                                        </small>
-                                                    </div>
-                                                    {account.customer
-                                                        .phone_verified_at ? (
-                                                        <span className="dg-status-pill status-entregado">
-                                                            <Check size={12} />{" "}
-                                                            Verificado
-                                                        </span>
-                                                    ) : account.customer
-                                                          .phone ? (
-                                                        <span className="dg-status-pill status-camino">
-                                                            <Check size={12} />{" "}
-                                                            Registrado para
-                                                            entregas
-                                                        </span>
-                                                    ) : (
-                                                        <span className="dg-status-pill status-pendiente">
-                                                            Pendiente de
-                                                            registro
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            {verifyingChannel && (
-                                                <form
-                                                    onSubmit={confirmOtp}
-                                                    style={{
-                                                        marginTop: "14px",
-                                                        padding: "14px",
-                                                        borderRadius: "12px",
-                                                        background: "#eff6ff",
-                                                        border: "1px solid #bfdbfe",
-                                                    }}
-                                                >
-                                                    <label
-                                                        style={{
-                                                            fontSize: "12px",
-                                                            fontWeight: 700,
-                                                            color: "#1e3a8a",
-                                                        }}
-                                                    >
-                                                        Ingresa el código de 6
-                                                        dígitos enviado a tu{" "}
-                                                        {verifyingChannel ===
-                                                        "email"
-                                                            ? "correo"
-                                                            : "celular"}
-                                                        :
-                                                        <input
-                                                            required
-                                                            maxLength={6}
-                                                            placeholder="000000"
-                                                            value={
-                                                                verifyConfirmForm
-                                                                    .data.code
-                                                            }
-                                                            onChange={(e) =>
-                                                                verifyConfirmForm.setData(
-                                                                    "code",
-                                                                    e.target.value.replace(
-                                                                        /\D+/g,
-                                                                        "",
-                                                                    ),
-                                                                )
-                                                            }
-                                                            style={{
-                                                                marginTop:
-                                                                    "6px",
-                                                                letterSpacing:
-                                                                    "0.25em",
-                                                                fontWeight: 700,
-                                                                textAlign:
-                                                                    "center",
-                                                            }}
-                                                        />
-                                                    </label>
-                                                    <div
-                                                        style={{
-                                                            display: "flex",
-                                                            gap: "8px",
-                                                            marginTop: "10px",
-                                                        }}
-                                                    >
-                                                        <button
-                                                            type="submit"
-                                                            className="dg-button"
-                                                            disabled={
-                                                                verifyConfirmForm.processing
-                                                            }
-                                                            style={{
-                                                                background:
-                                                                    "#004797",
-                                                                fontSize:
-                                                                    "12px",
-                                                            }}
-                                                        >
-                                                            Confirmar Código
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className="dg-btn-outline"
-                                                            style={{
-                                                                fontSize:
-                                                                    "12px",
-                                                            }}
-                                                            onClick={() =>
-                                                                setVerifyingChannel(
-                                                                    null,
-                                                                )
-                                                            }
-                                                        >
-                                                            Cancelar
-                                                        </button>
-                                                    </div>
-                                                </form>
-                                            )}
-                                        </div>
-
                                         {/* CAMBIAR CONTRASEÑA */}
                                         <form
                                             className="dg-form dg-account-form dg-profile-security"
@@ -5782,12 +4473,9 @@ export default function Account({ account }: AccountPageProps) {
                         )}
                         <footer className="dg-account-footer">
                             <span>DeSego · Cevichería & cocina peruana</span>
-                            <button
-                                type="button"
-                                onClick={() => selectSection("support")}
-                            >
+                            <Link href="/ubicacion">
                                 ¿Necesitas una mano? <ArrowUpRight size={13} />
-                            </button>
+                            </Link>
                         </footer>
                     </div>
                 </div>
@@ -6063,155 +4751,8 @@ export default function Account({ account }: AccountPageProps) {
             </dialog>
 
             {/* ============================================================ */}
-            {/* MODAL: MODIFICAR DATOS DE PEDIDO PENDIENTE                   */}
+
             {/* ============================================================ */}
-            {modifyOrderModal && (
-                <div
-                    style={{
-                        position: "fixed",
-                        inset: 0,
-                        background: "rgba(2, 26, 56, 0.65)",
-                        backdropFilter: "blur(8px)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        zIndex: 9999,
-                        padding: "20px",
-                    }}
-                >
-                    <form
-                        className="dg-form dg-account-form"
-                        style={{
-                            maxWidth: "480px",
-                            width: "100%",
-                            borderRadius: "24px",
-                        }}
-                        onSubmit={submitModifyOrder}
-                    >
-                        <h3>
-                            Modificar Pedido #{modifyOrderModal.order_number}
-                        </h3>
-                        <p
-                            style={{
-                                fontSize: "13px",
-                                color: "#64748b",
-                                marginBottom: "14px",
-                            }}
-                        >
-                            Puedes actualizar las notas o datos de entrega
-                            mientras el pedido aún no ingresa a preparación.
-                        </p>
-                        <ErrorList errors={modifyOrderForm.errors} />
-
-                        {modifyOrderModal.order_type === "Delivery" && (
-                            <>
-                                <label>
-                                    Dirección de entrega
-                                    <input
-                                        required
-                                        minLength={5}
-                                        value={
-                                            modifyOrderForm.data.address_line
-                                        }
-                                        onChange={(e) =>
-                                            modifyOrderForm.setData(
-                                                "address_line",
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                </label>
-                                <div className="dg-form-grid">
-                                    <label>
-                                        Distrito / Zona
-                                        <input
-                                            value={
-                                                modifyOrderForm.data.district
-                                            }
-                                            onChange={(e) =>
-                                                modifyOrderForm.setData(
-                                                    "district",
-                                                    e.target.value,
-                                                )
-                                            }
-                                        />
-                                    </label>
-                                    <label>
-                                        Celular de recepción (9 dígitos)
-                                        <input
-                                            type="tel"
-                                            inputMode="numeric"
-                                            maxLength={9}
-                                            value={
-                                                modifyOrderForm.data
-                                                    .recipient_phone
-                                            }
-                                            onChange={(e) =>
-                                                modifyOrderForm.setData(
-                                                    "recipient_phone",
-                                                    e.target.value
-                                                        .replace(/\D/g, "")
-                                                        .slice(0, 9),
-                                                )
-                                            }
-                                        />
-                                    </label>
-                                </div>
-                                <label>
-                                    Referencia
-                                    <input
-                                        value={modifyOrderForm.data.reference}
-                                        onChange={(e) =>
-                                            modifyOrderForm.setData(
-                                                "reference",
-                                                e.target.value,
-                                            )
-                                        }
-                                    />
-                                </label>
-                            </>
-                        )}
-
-                        <label>
-                            Indicaciones generales para cocina
-                            <textarea
-                                rows={3}
-                                maxLength={300}
-                                value={modifyOrderForm.data.notes}
-                                onChange={(e) =>
-                                    modifyOrderForm.setData(
-                                        "notes",
-                                        e.target.value,
-                                    )
-                                }
-                            />
-                        </label>
-
-                        <div
-                            style={{
-                                display: "flex",
-                                gap: "12px",
-                                marginTop: "18px",
-                            }}
-                        >
-                            <button
-                                className="dg-button"
-                                disabled={modifyOrderForm.processing}
-                                style={{ flex: 1, background: "#004797" }}
-                            >
-                                Guardar Cambios
-                            </button>
-                            <button
-                                type="button"
-                                className="dg-btn-outline"
-                                onClick={() => setModifyOrderModal(null)}
-                            >
-                                Cancelar
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            )}
 
             {/* ============================================================ */}
             {/* MODAL: REPROGRAMAR RESERVA DE MESA                           */}
@@ -6352,140 +4893,8 @@ export default function Account({ account }: AccountPageProps) {
             )}
 
             {/* ============================================================ */}
-            {/* MODAL: CALIFICAR PLATO / RESEÑA GASTRONÓMICA CON FOTO        */}
+
             {/* ============================================================ */}
-            {reviewModal && (
-                <div
-                    style={{
-                        position: "fixed",
-                        inset: 0,
-                        background: "rgba(2, 26, 56, 0.65)",
-                        backdropFilter: "blur(8px)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        zIndex: 9999,
-                        padding: "20px",
-                    }}
-                >
-                    <form
-                        className="dg-form dg-account-form"
-                        style={{
-                            maxWidth: "480px",
-                            width: "100%",
-                            borderRadius: "24px",
-                        }}
-                        onSubmit={submitReview}
-                    >
-                        <h3>Calificar Experiencia Gastronómica</h3>
-                        <p
-                            style={{
-                                fontSize: "13px",
-                                color: "#64748b",
-                                marginBottom: "16px",
-                            }}
-                        >
-                            ¿Qué te pareció{" "}
-                            <strong>{reviewModal.productName}</strong>? Tu
-                            opinión ayuda a otros comensales.
-                        </p>
-                        <ErrorList errors={reviewForm.errors} />
-
-                        <label>
-                            Puntuación
-                            <div
-                                style={{
-                                    display: "flex",
-                                    gap: "8px",
-                                    margin: "8px 0",
-                                }}
-                            >
-                                {[1, 2, 3, 4, 5].map((star) => (
-                                    <button
-                                        type="button"
-                                        key={star}
-                                        className={`dg-star-interactive ${reviewForm.data.rating >= star ? "active" : ""}`}
-                                        onClick={() =>
-                                            reviewForm.setData("rating", star)
-                                        }
-                                    >
-                                        <Star
-                                            size={32}
-                                            filled={
-                                                reviewForm.data.rating >= star
-                                            }
-                                        />
-                                    </button>
-                                ))}
-                            </div>
-                        </label>
-
-                        <label>
-                            Título de tu opinión
-                            <input
-                                required
-                                value={reviewForm.data.title}
-                                onChange={(e) =>
-                                    reviewForm.setData("title", e.target.value)
-                                }
-                            />
-                        </label>
-
-                        <label>
-                            Tu comentario sobre sabor y atención
-                            <textarea
-                                required
-                                rows={3}
-                                placeholder="Cuéntanos tu experiencia con este plato..."
-                                value={reviewForm.data.comment}
-                                onChange={(e) =>
-                                    reviewForm.setData(
-                                        "comment",
-                                        e.target.value,
-                                    )
-                                }
-                            />
-                        </label>
-
-                        <label>
-                            Fotografía del plato (opcional)
-                            <input
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                onChange={(e) =>
-                                    reviewForm.setData(
-                                        "photo",
-                                        e.target.files?.[0] || null,
-                                    )
-                                }
-                            />
-                        </label>
-
-                        <div
-                            style={{
-                                display: "flex",
-                                gap: "12px",
-                                marginTop: "20px",
-                            }}
-                        >
-                            <button
-                                className="dg-button"
-                                disabled={reviewForm.processing}
-                                style={{ flex: 1, background: "#004797" }}
-                            >
-                                <Check size={16} /> Publicar Calificación
-                            </button>
-                            <button
-                                type="button"
-                                className="dg-btn-outline"
-                                onClick={() => setReviewModal(null)}
-                            >
-                                Cancelar
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            )}
         </main>
     );
 }

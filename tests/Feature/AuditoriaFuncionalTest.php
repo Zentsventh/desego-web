@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\Pagos\NiubizGateway;
 use App\Support\Desego\DatabaseIntegrityAudit;
+use App\Support\Desego\Domain\Rol;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -116,6 +117,33 @@ class AuditoriaFuncionalTest extends TestCase
         $this->postJson('/api/v1/pedidos/cotizacion', ['canal' => 'web', 'modalidad' => 'recojo',
             'items' => [['variante_id' => $variantId, 'cantidad' => 1]],
         ])->assertUnprocessable();
+    }
+
+    public function test_el_acceso_a_mi_cuenta_respeta_el_perfil_de_la_sesion(): void
+    {
+        $this->get('/cuenta')->assertRedirect('/ingresar');
+
+        $this->post('/admin', [
+            'email' => 'admin@desego.test',
+            'password' => 'ClaveSegura#2026',
+        ])->assertRedirect('/admin');
+        $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Restaurant/Store')->where('auth.user.cliente_id', null)->has('auth.user.empleado_id'));
+        $this->get('/cuenta')->assertRedirect('/admin');
+        $this->get('/admin')->assertOk();
+        $this->post('/cuenta/perfil', ['name' => 'Sin perfil de cliente'])->assertForbidden();
+        $this->post('/salir');
+
+        $this->crearUsuario(Rol::Cliente, 'acceso@desego.test');
+        $this->post('/ingresar', [
+            'email' => 'acceso@desego.test',
+            'password' => 'ClaveSegura#2026',
+        ])->assertRedirect('/cuenta');
+        $this->get('/cuenta')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Restaurant/Account')->where('account.customer.email', 'acceso@desego.test'));
+        $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Restaurant/Store')->has('auth.user.cliente_id')->where('auth.user.empleado_id', null));
+        $this->get('/admin')->assertForbidden();
     }
 
     public function test_el_cliente_puede_registrarse_ver_su_cuenta_y_guardar_direcciones(): void
