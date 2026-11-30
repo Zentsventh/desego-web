@@ -619,7 +619,8 @@ html:has(.im-store) {
 .im-ocean-landscape {
     position: absolute;
     inset: -3%;
-    background: url('/assets/images/hero-pacific-coast.jpg') center 46% / cover;
+    background-position: center 46%;
+    background-size: cover;
     transform: scale(1.03) translateX(calc(var(--pointer-x, 0deg) / 1deg * -0.8px)) translateY(calc(var(--pointer-y, 0deg) / 1deg * 0.5px));
     transition: transform 1.4s ease-out;
     animation: im-ocean-drift 18s ease-in-out infinite alternate;

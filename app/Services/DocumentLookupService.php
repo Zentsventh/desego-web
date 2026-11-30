@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -25,21 +25,22 @@ class DocumentLookupService
             ];
         }
 
-        // 1. Probar en proveedores remotos oficiales / abiertos
-        $remoteResult = $this->queryRemoteProviders($type, $number);
-        if ($remoteResult !== null) {
-            return $remoteResult;
+        $cacheKey = 'document_lookup:'.strtolower($type).':'.$number;
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
         }
 
-        // 2. Fallback: Buscar en la base de datos local (clientes previos o comprobantes)
-        $localResult = $this->queryLocalDatabase($type, $number);
-        if ($localResult !== null) {
-            return $localResult;
+        $remoteResult = $this->queryRemoteProviders($type, $number);
+        if ($remoteResult !== null) {
+            Cache::put($cacheKey, $remoteResult, now()->addHours(24));
+
+            return $remoteResult;
         }
 
         return [
             'success' => false,
-            'message' => 'No se pudo verificar el documento en RENIEC/SUNAT. Puedes ingresar los datos manualmente.',
+            'message' => 'No se pudo verificar el documento. Puedes ingresar los datos manualmente.',
         ];
     }
 
@@ -148,69 +149,6 @@ class DocumentLookupService
                     'error' => $exception->getMessage(),
                 ]);
             }
-        }
-
-        return null;
-    }
-
-    /**
-     * Consulta en la base de datos local como respaldo si ya existe el cliente o comprobante.
-     *
-     * @return array{success: bool, data: array<string, string>}|null
-     */
-    protected function queryLocalDatabase(string $type, string $number): ?array
-    {
-        try {
-            $customer = DB::table('customers')
-                ->where('document_type', $type)
-                ->where('document_number', $number)
-                ->whereNotNull('full_name')
-                ->where('full_name', '<>', '')
-                ->first();
-
-            if ($customer && ! empty($customer->full_name)) {
-                $fullName = trim((string) $customer->full_name);
-
-                return [
-                    'success' => true,
-                    'data' => [
-                        'nombres' => $fullName,
-                        'apellido_paterno' => '',
-                        'apellido_materno' => '',
-                        'nombre_completo' => $fullName,
-                        'nombre_o_razon_social' => $fullName,
-                        'document_number' => $number,
-                        'document_type' => $type,
-                    ],
-                ];
-            }
-
-            $invoice = DB::table('invoices')
-                ->where('customer_document_type', $type)
-                ->where('customer_document_number', $number)
-                ->whereNotNull('customer_name')
-                ->where('customer_name', '<>', '')
-                ->first();
-
-            if ($invoice && ! empty($invoice->customer_name)) {
-                $fullName = trim((string) $invoice->customer_name);
-
-                return [
-                    'success' => true,
-                    'data' => [
-                        'nombres' => $fullName,
-                        'apellido_paterno' => '',
-                        'apellido_materno' => '',
-                        'nombre_completo' => $fullName,
-                        'nombre_o_razon_social' => $fullName,
-                        'direccion_completa' => (string) ($invoice->customer_address ?? ''),
-                        'document_number' => $number,
-                        'document_type' => $type,
-                    ],
-                ];
-            }
-        } catch (\Throwable) {
-            // Silenciar errores de BD local
         }
 
         return null;

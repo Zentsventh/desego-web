@@ -1,0 +1,292 @@
+/**
+ * GLASSY NAVIGATION TABS V5 — EXACT VISUAL REPLICA
+ * Fidelidad vectorizada premium de la referencia visual "Glassy Navigation Tabs V5"
+ * Paleta azul corporativo (#004797), estética Glassmorphism clara de alta definición.
+ */
+
+:root {
+    --nav-primary: #004797;
+    --nav-secondary: #075DB8;
+    --nav-hover: #003875;
+    --nav-light: #E8F1FC;
+    --nav-lighter: #F3F7FD;
+    --nav-border: rgba(255, 255, 255, 0.9);
+    --nav-glow: #00D4FF;
+    --nav-white: #FFFFFF;
+    --nav-text: #1E293B;
+    --nav-muted: #6C7D93;
+}
+
+/* 1. CONTENEDOR FLOTANTE ELEVADO */
+.glassy-nav-wrapper {
+    position: fixed !important;
+    bottom: max(22px, env(safe-area-inset-bottom)) !important;
+    left: 16px !important;
+    right: 16px !important;
+    max-width: 440px !important;
+    margin: 0 auto !important;
+    z-index: 9999 !important;
+    pointer-events: none !important;
+    animation: floatDockEntry 360ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+@keyframes floatDockEntry {
+    from {
+        transform: translateY(32px) scale(0.96);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+}
+
+/* Halo de dispersión suave bajo el dock para efecto de levitación */
+.glassy-nav-ambient-glow {
+    position: absolute !important;
+    inset: 6px 20px -8px 20px !important;
+    border-radius: 9999px !important;
+    background: radial-gradient(
+        ellipse at 50% 60%,
+        rgba(0, 71, 151, 0.22) 0%,
+        rgba(0, 212, 255, 0.16) 45%,
+        transparent 75%
+    ) !important;
+    filter: blur(14px) !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+}
+
+/* 2. DOCK DE CRISTAL GLASSMORPHISM LÍQUIDO */
+.glassy-nav-dock {
+    position: relative !important;
+    width: 100% !important;
+    height: 68px !important;
+    border-radius: 9999px !important;
+    background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.78) 0%,
+        rgba(242, 247, 255, 0.60) 100%
+    ) !important;
+    -webkit-backdrop-filter: blur(30px) saturate(210%) !important;
+    backdrop-filter: blur(30px) saturate(210%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.9) !important;
+    box-shadow:
+        0 20px 48px -10px rgba(0, 43, 94, 0.22),
+        0 6px 18px -2px rgba(0, 71, 151, 0.10),
+        inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -1px 1.5px 0 rgba(0, 71, 151, 0.08) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: stretch !important;
+    pointer-events: auto !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    z-index: 1 !important;
+}
+
+/* Resplandor interactivo interno que viaja detrás de la pestaña activa */
+.glassy-active-radial-glow {
+    position: absolute !important;
+    top: 50% !important;
+    width: 76px !important;
+    height: 76px !important;
+    transform: translate(-50%, -50%) !important;
+    border-radius: 50% !important;
+    background: radial-gradient(
+        circle,
+        rgba(0, 212, 255, 0.22) 0%,
+        rgba(0, 71, 151, 0.08) 50%,
+        transparent 75%
+    ) !important;
+    pointer-events: none !important;
+    z-index: 1 !important;
+    transition: left 360ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* 3. SVG DE LA ONDA DE NEÓN DINÁMICA */
+.glassy-neon-dynamic-svg {
+    position: absolute !important;
+    top: 0 !important;
+    left: 14px !important;
+    right: 14px !important;
+    width: calc(100% - 28px) !important;
+    height: 100% !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+    overflow: visible !important;
+}
+
+/* 4. FILA DE PESTAÑAS (Distribución perfecta 5 columnas en sincronía con el SVG) */
+.glassy-tabs-row {
+    position: relative !important;
+    z-index: 3 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    height: 100% !important;
+    padding: 0 14px !important;
+    box-sizing: border-box !important;
+}
+
+/* Reset absoluto para evitar herencia de .dining-client button */
+.glassy-tab-item,
+.dining-client .glassy-tab-item,
+.glassy-nav-wrapper button,
+.dining-client .glassy-nav-wrapper button {
+    all: unset !important;
+    box-sizing: border-box !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Inter", "Segoe UI", Roboto, sans-serif !important;
+    flex: 1 !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding-top: 2px !important;
+    padding-bottom: 4px !important;
+    gap: 3.5px !important;
+    cursor: pointer !important;
+    color: var(--nav-muted) !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 999px !important;
+    outline: none !important;
+    user-select: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+    position: relative !important;
+    transition: color 240ms ease !important;
+}
+
+/* Icon Wrap: tamaño y trazo idénticos a la referencia */
+.glassy-tab-icon-wrap {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 24px !important;
+    height: 24px !important;
+    color: inherit !important;
+    transition:
+        transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        color 240ms ease,
+        filter 240ms ease !important;
+}
+
+.glassy-vector-svg,
+.glassy-tab-icon-wrap svg {
+    display: block !important;
+    color: inherit !important;
+    stroke: currentColor !important;
+    transition: stroke 240ms ease, transform 360ms ease !important;
+}
+
+/* Pestaña activa: Icono elevado hacia la cúpula con aura luminosa */
+.glassy-tab-item.is-active .glassy-tab-icon-wrap,
+.dining-client .glassy-tab-item.is-active .glassy-tab-icon-wrap {
+    color: var(--nav-primary) !important;
+    transform: translateY(-6px) scale(1.1) !important;
+    filter:
+        drop-shadow(0 0 6px rgba(0, 212, 255, 0.85))
+        drop-shadow(0 0 14px rgba(0, 71, 151, 0.45)) !important;
+}
+
+/* Hover suave en pestañas inactivas */
+.glassy-tab-item:hover:not(.is-active) {
+    color: var(--nav-hover) !important;
+}
+
+.glassy-tab-item:hover:not(.is-active) .glassy-tab-icon-wrap {
+    transform: translateY(-2px) !important;
+}
+
+/* TIPOGRAFÍA: Réplica exacta de la referencia visual */
+.glassy-tab-label {
+    font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Inter", "Segoe UI", Roboto, sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.015em !important;
+    line-height: 1.1 !important;
+    color: inherit !important;
+    white-space: nowrap !important;
+    transition:
+        color 240ms ease,
+        font-weight 240ms ease,
+        text-shadow 240ms ease !important;
+}
+
+.glassy-tab-item.is-active .glassy-tab-label,
+.dining-client .glassy-tab-item.is-active .glassy-tab-label {
+    color: var(--nav-primary) !important;
+    font-weight: 650 !important;
+    text-shadow: 0 0 10px rgba(0, 212, 255, 0.45) !important;
+}
+
+/* Badges de notificación de comanda y pedidos */
+.glassy-badge-dot {
+    position: absolute !important;
+    top: -2px !important;
+    right: -3px !important;
+    width: 7.5px !important;
+    height: 7.5px !important;
+    border-radius: 50% !important;
+    background: #ff4757 !important;
+    border: 1.5px solid var(--nav-white) !important;
+    box-shadow: 0 0 6px rgba(255, 71, 87, 0.9) !important;
+}
+
+.glassy-badge-counter {
+    position: absolute !important;
+    top: -5px !important;
+    right: -8px !important;
+    min-width: 16px !important;
+    height: 16px !important;
+    padding: 0 4px !important;
+    border-radius: 999px !important;
+    background: #ff4757 !important;
+    color: var(--nav-white) !important;
+    font-size: 9px !important;
+    font-weight: 800 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 1.5px solid var(--nav-white) !important;
+    box-shadow: 0 0 8px rgba(255, 71, 87, 0.75) !important;
+}
+
+/* ==========================================================
+   RESPONSIVE DESIGN
+   ========================================================== */
+@media (max-width: 440px) {
+    .glassy-nav-wrapper {
+        left: 10px !important;
+        right: 10px !important;
+        bottom: max(16px, env(safe-area-inset-bottom)) !important;
+    }
+    .glassy-nav-dock {
+        height: 64px !important;
+    }
+    .glassy-neon-dynamic-svg {
+        left: 12px !important;
+        right: 12px !important;
+        width: calc(100% - 24px) !important;
+    }
+    .glassy-tabs-row {
+        padding: 0 12px !important;
+    }
+    .glassy-tab-label {
+        font-size: 10px !important;
+    }
+    .glassy-tab-item.is-active .glassy-tab-icon-wrap {
+        transform: translateY(-5px) scale(1.08) !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .glassy-tab-item .glassy-tab-icon-wrap,
+    .glassy-active-radial-glow {
+        transition: none !important;
+        transform: none !important;
+    }
+}

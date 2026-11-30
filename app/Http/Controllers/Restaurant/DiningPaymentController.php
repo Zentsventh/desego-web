@@ -3,25 +3,82 @@
 namespace App\Http\Controllers\Restaurant;
 
 use App\Http\Controllers\Controller;
-use App\Services\NiubizDiningPayment;
+use App\Services\Compartido\IdentidadService;
+use App\Services\Pagos\PagoService;
+use App\Services\Salon\SalonService;
+use App\Support\Desego\Domain\MedioPago;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
 class DiningPaymentController extends Controller
 {
-    public function start(Request $request, NiubizDiningPayment $payments): JsonResponse
-    {
-        return response()->json($payments->start((string) $request->header('X-Dining-Token'), $request->all(), $request->ip()));
+    public function start(
+        Request $request,
+        SalonService $salon,
+        PagoService $pagos,
+        IdentidadService $identidad,
+    ): JsonResponse {
+        abort_unless($pagos->disponiblePasarela(), 503, 'El pago en línea con Niubiz no está disponible.');
+
+        $token = (string) $request->header('X-Dining-Token', '');
+        $estado = $salon->estadoSesionPorToken($token);
+        $cuentaId = (int) ($estado['cuenta']['id'] ?? 0);
+        abort_unless($cuentaId > 0, 409, 'La mesa no cuenta con una sesión activa para cobro.');
+
+        $alcance = (string) $request->input('scope', 'all');
+        $saldoCuenta = (float) ($estado['totales']['saldo_exigible'] ?? 0);
+        $miConsumo = (float) ($estado['mi_consumo'] ?? 0);
+
+        $montoSolicitado = $alcance === 'mine' && $miConsumo > 0 && $miConsumo <= $saldoCuenta
+            ? number_format($miConsumo, 2, '.', '')
+            : null;
+
+        $clave = (string) ($request->header('Idempotency-Key') ?: Str::uuid());
+        $pago = $pagos->iniciarPagoCuenta(
+            $cuentaId,
+            MedioPago::TarjetaNiubiz,
+            $clave,
+            null,
+            $identidad->actor($request),
+            $montoSolicitado,
+        );
+
+        $url = URL::temporarySignedRoute('dining.payment.checkout', now()->addMinutes(15), [
+            'attempt' => $pago['intento_id'],
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'checkout_url' => $url,
+            'pago_id' => $pago['pago_id'],
+            'intento_id' => $pago['intento_id'],
+        ]);
     }
 
-    public function checkout(string $attempt, NiubizDiningPayment $payments): View
+    public function checkout(string $attempt, PagoService $pagos): View
     {
-        return view('desego.dining-payment', $payments->checkout($attempt));
+        abort_unless(ctype_digit($attempt), 404);
+        $datos = $pagos->datosCheckout((int) $attempt, 'dining.payment.return', (string) request()->ip());
+        $datos['attempt']->amount_cents = (int) round((float) $datos['attempt']->monto_solicitado * 100);
+        $datos['attempt']->purchase_number = $datos['attempt']->referencia;
+
+        return view('desego.dining-payment', $datos);
     }
 
-    public function complete(Request $request, string $attempt, NiubizDiningPayment $payments): View
+    public function complete(Request $request, string $attempt, PagoService $pagos): View
     {
-        return view('desego.dining-payment-result', $payments->complete($attempt, (string) $request->input('transactionToken')));
+        abort_unless(ctype_digit($attempt), 404);
+        $token = (string) $request->input('transactionToken', '');
+        abort_if($token === '', 422, 'Falta el token de transacción de Niubiz.');
+
+        $resultado = $pagos->completarIntentoPasarela((int) $attempt, $token);
+
+        return view('desego.dining-payment-result', [
+            'paid' => (bool) ($resultado['paid'] ?? false),
+            'message' => (string) ($resultado['message'] ?? 'Operación procesada.'),
+        ]);
     }
 }

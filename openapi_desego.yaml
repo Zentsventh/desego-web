@@ -1,0 +1,317 @@
+openapi: 3.1.0
+info:
+  title: DESEGO Cevichería — API REST Omnicanal
+  version: 1.0.0
+  description: >
+    Contrato REST versionado (/api/v1) de 33 operaciones para la aplicación móvil Flutter (perfiles Cliente y Mozo)
+    y proveedores externos autorizados (Niubiz, WhatsApp Business). Identificadores BIGINT como cadenas, moneda PEN
+    con dos decimales textuales, instantes ISO 8601 UTC, correlación X-Correlation-ID e idempotencia Idempotency-Key.
+servers:
+  - url: /api/v1
+    description: API v1 del monolito modular Laravel DESEGO
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token opaco revocable validado contra sha256 en sesiones_acceso.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        maxLength: 130
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      schema:
+        type: string
+        maxLength: 80
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[0-9]+$'
+  schemas:
+    ErrorApi:
+      type: object
+      required: [status, code, message, correlation_id]
+      properties:
+        status:
+          type: integer
+        code:
+          type: string
+        message:
+          type: string
+        correlation_id:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+paths:
+  /auth/login:
+    post:
+      tags: [Identidad]
+      summary: Iniciar sesión móvil (cliente o mozo)
+      responses:
+        '200': { description: Sesión emitida con token opaco revocable }
+        '401': { description: Credenciales inválidas }
+        '429': { description: Bloqueo proporcional por intentos }
+  /auth/registro:
+    post:
+      tags: [Identidad]
+      summary: Registrar nueva cuenta de cliente
+      responses:
+        '201': { description: Cuenta creada }
+        '422': { description: Error de validación }
+  /me:
+    get:
+      tags: [Identidad]
+      summary: Consultar identidad, roles y permisos vigentes
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Perfil autenticado }
+        '401': { description: No autenticado }
+  /auth/logout:
+    post:
+      tags: [Identidad]
+      summary: Revocar token de sesión actual
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Sesión revocada }
+  /perfil:
+    patch:
+      tags: [Identidad]
+      summary: Actualizar perfil y consentimientos del cliente autenticado
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Perfil actualizado }
+  /catalogo/productos:
+    get:
+      tags: [Catalogo]
+      summary: Consultar carta comercial paginada con precios y disponibilidad real
+      responses:
+        '200': { description: Carta publicada }
+  /catalogo/productos/{id}:
+    get:
+      tags: [Catalogo]
+      summary: Consultar detalle de variante/producto
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '200': { description: Detalle del producto }
+        '404': { description: Producto no encontrado }
+  /pedidos/cotizacion:
+    post:
+      tags: [Pedidos]
+      summary: Calcular cotización en servidor sin confirmar pedido
+      responses:
+        '200': { description: Cotización calculada en PEN }
+        '422': { description: Producto o zona no disponible }
+  /pedidos:
+    get:
+      tags: [Pedidos]
+      summary: Listar historial paginado de pedidos autorizados
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Historial de pedidos }
+    post:
+      tags: [Pedidos]
+      summary: Registrar pedido una sola vez mediante Idempotency-Key
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '201': { description: Pedido registrado }
+        '409': { description: Conflicto de idempotencia o estado }
+  /pedidos/{id}:
+    get:
+      tags: [Pedidos]
+      summary: Consultar estado y detalle de pedido propio o autorizado
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '200': { description: Detalle del pedido }
+        '404': { description: No encontrado o sin titularidad }
+  /pedidos/{id}/cancelar:
+    post:
+      tags: [Pedidos]
+      summary: Cancelar pedido según estado permitido
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '200': { description: Pedido cancelado }
+        '409': { description: Estado no admite cancelación }
+  /pedidos/{id}/preparaciones:
+    get:
+      tags: [Pedidos]
+      summary: Consultar seguimiento de preparaciones KDS por estación
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '200': { description: Preparaciones por estación }
+  /reservas/disponibilidad:
+    get:
+      tags: [Reservas]
+      summary: Consultar capacidad y franjas horarias disponibles
+      responses:
+        '200': { description: Disponibilidad calculada }
+  /reservas:
+    get:
+      tags: [Reservas]
+      summary: Listar reservas del titular o panel autorizado
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Lista paginada de reservas }
+    post:
+      tags: [Reservas]
+      summary: Solicitar reserva y bloqueo temporal determinista
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '201': { description: Retención o reserva registrada }
+        '409': { description: Sin capacidad disponible }
+  /reservas/{id}:
+    get:
+      tags: [Reservas]
+      summary: Consultar detalle de reserva
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '200': { description: Detalle de reserva }
+  /reservas/{id}/confirmacion:
+    post:
+      tags: [Reservas]
+      summary: Revalidar y confirmar reserva
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '200': { description: Reserva confirmada }
+        '409': { description: Retención vencida o anticipo pendiente }
+  /reservas/{id}/pagos:
+    post:
+      tags: [Reservas]
+      summary: Iniciar intento de cobro del anticipo de reserva
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '201': { description: Intento de pasarela generado }
+  /reservas/{id}/cancelar:
+    post:
+      tags: [Reservas]
+      summary: Cancelar reserva y liberar bloqueos de mesa
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '200': { description: Reserva cancelada }
+  /mesas:
+    get:
+      tags: [Salon]
+      summary: Consultar estado de mesas o vista previa pública por QR (?qr=)
+      responses:
+        '200': { description: Estado de mesas }
+  /mesas/{id}/sesiones:
+    post:
+      tags: [Salon]
+      summary: Abrir sesión de consumo validada por personal con mesa.atender
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '201': { description: Sesión y cuenta abiertas }
+        '403': { description: Sin permiso mesa.atender }
+        '409': { description: Mesa ocupada o pendiente de limpieza }
+  /sesiones/{id}/participantes:
+    post:
+      tags: [Salon]
+      summary: Incorporar comensal a sesión abierta con token temporal
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '201': { description: Participante registrado }
+  /sesiones/{id}:
+    get:
+      tags: [Salon]
+      summary: Consultar estado completo de sesión, comandas y saldo
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '200': { description: Estado de sesión }
+  /sesiones/{id}/solicitudes:
+    post:
+      tags: [Salon]
+      summary: Solicitar atención al mozo, cuenta o enviar comanda presencial
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '201': { description: Solicitud o comanda registrada }
+  /pedidos/{id}/pagos:
+    post:
+      tags: [Pagos]
+      summary: Iniciar intento de cobro asociado a un pedido
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '201': { description: Intento de pago iniciado }
+  /cuentas/{id}/pagos:
+    post:
+      tags: [Pagos]
+      summary: Iniciar intento de cobro sobre el saldo exigible de una cuenta
+      parameters:
+        - { $ref: '#/components/parameters/ResourceId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      responses:
+        '201': { description: Intento de pago iniciado }
+  /pagos/{id}:
+    get:
+      tags: [Pagos]
+      summary: Consultar resultado persistido y verificado de un pago
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '200': { description: Estado verificado del pago }
+  /webhooks/niubiz:
+    post:
+      tags: [Pagos]
+      summary: Recibir notificación autenticada y deduplicada de Niubiz
+      responses:
+        '200': { description: Evento procesado }
+        '401': { description: Firma inválida }
+  /atencion/consultas:
+    post:
+      tags: [Atencion]
+      summary: Enviar consulta informativa al asistente IA omnicanal
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Respuesta sustentada o derivación humana }
+  /atencion/conversaciones/{id}:
+    get:
+      tags: [Atencion]
+      summary: Consultar mensajes de conversación autorizada
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '200': { description: Historial de conversación }
+  /atencion/conversaciones/{id}/derivar:
+    post:
+      tags: [Atencion]
+      summary: Derivar conversación a atención humana
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+      responses:
+        '200': { description: Conversación derivada }
+  /webhooks/whatsapp:
+    get:
+      tags: [Integraciones]
+      summary: Verificar desafío de webhook oficial de WhatsApp Business
+      responses:
+        '200': { description: Desafío verificado }
+    post:
+      tags: [Integraciones]
+      summary: Recibir evento autenticado y deduplicado de WhatsApp Business
+      responses:
+        '200': { description: Evento procesado }

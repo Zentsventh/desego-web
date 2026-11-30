@@ -1,4 +1,8 @@
 {
+    "agents": [
+        "claude_code",
+        "codex"
+    ],
     "guidelines": true,
     "mcp": true,
     "nightwatch": false,

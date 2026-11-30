@@ -1,0 +1,1 @@
+import{t as e}from"./vendor-react-DUEik32K.js";var t=e();function n({errors:e={}}){let n=Object.entries(e);return n.length===0?null:(0,t.jsx)(`div`,{className:`dg-error`,role:`alert`,children:n.map(([e,n])=>(0,t.jsx)(`p`,{children:n},e))})}export{n as t};

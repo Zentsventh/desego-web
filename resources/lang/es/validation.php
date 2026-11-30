@@ -41,6 +41,9 @@ return [
         'array' => 'El campo :attribute debe tener :size elementos.',
         'file' => 'El archivo :attribute debe tener :size kilobytes.',
     ],
+    'custom' => [
+        'mesa_not_found' => 'La mesa solicitada no existe o el código QR no es válido.',
+    ],
     'attributes' => [
         'name' => 'nombre', 'full_name' => 'nombre completo', 'email' => 'correo electrónico',
         'password' => 'contraseña', 'password_confirmation' => 'confirmación de contraseña',
@@ -50,6 +53,6 @@ return [
         'ingredient_id' => 'ingrediente', 'opening_amount' => 'monto de apertura',
         'counted_closing' => 'efectivo contado', 'customer_name' => 'nombre del cliente',
         'order_type' => 'tipo de pedido', 'payment_method' => 'medio de pago', 'payment_status' => 'estado del pago',
-        'table_label' => 'mesa', 'document_type' => 'tipo de documento', 'document_number' => 'número de documento',
+        'table_label' => 'mesa', 'document_type' => 'tipo de documento', 'document_number' => 'número de documento', 'default_address' => 'dirección predeterminada',
     ],
 ];

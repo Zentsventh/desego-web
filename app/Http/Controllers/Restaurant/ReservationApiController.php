@@ -3,84 +3,69 @@
 namespace App\Http\Controllers\Restaurant;
 
 use App\Http\Controllers\Controller;
-use App\Services\NiubizReservationPayment;
-use App\Services\ReservationAvailabilityService;
+use App\Services\Compartido\IdentidadService;
+use App\Services\Compartido\ParametrosNegocio;
+use App\Services\Pagos\PagoService;
+use App\Services\Reservas\DisponibilidadReservaService;
+use App\Services\Reservas\ReservaService;
+use App\Support\Desego\Domain\EstadoReserva;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
 class ReservationApiController extends Controller
 {
-    public function disponibilidad(
-        Request $request,
-        ReservationAvailabilityService $service,
-        NiubizReservationPayment $payments
-    ): JsonResponse {
-        $data = $request->validate([
-            'date' => 'required|date_format:Y-m-d',
-            'time' => 'nullable|date_format:H:i',
-            'people' => 'nullable|integer|min:1|max:40',
-        ]);
-
-        $res = $service->availability(
-            $data['date'],
-            $data['time'] ?? null,
-            (int) ($data['people'] ?? 2)
-        );
-
-        return response()->json([
-            ...$res,
-            'niubiz_available' => $payments->available(),
-        ])->header('Cache-Control', 'no-store');
-    }
-
-    public function cotizacion(Request $request, ReservationAvailabilityService $service): JsonResponse
+    public function disponibilidad(Request $request, DisponibilidadReservaService $disponibilidad): JsonResponse
     {
         $data = $request->validate([
-            'people' => 'required|integer|min:1|max:40',
-            'date' => 'required|date_format:Y-m-d',
-            'time' => 'required|date_format:H:i',
-            'table_ids' => 'sometimes|nullable|array|min:1|max:50',
-            'table_ids.*' => 'required|integer|distinct|min:1',
+            'date' => ['required', 'date_format:Y-m-d'],
+            'time' => ['nullable', 'date_format:H:i'],
+            'people' => ['nullable', 'integer', 'min:1', 'max:40'],
         ]);
 
-        $config = $service->config();
-        $duration = $service->estimateDuration((int) $data['people']);
-        $advancePerTable = (float) $config->advance_amount; // Cobro de S/ 10.00 por mesa
+        return response()->json($disponibilidad->availability(
+            $data['date'],
+            $data['time'] ?? null,
+            (int) ($data['people'] ?? 2),
+        ))->header('Cache-Control', 'no-store');
+    }
 
-        $tablesCount = 1;
-        $preferredIds = ! empty($data['table_ids']) ? array_map('intval', $data['table_ids']) : null;
+    public function cotizacion(
+        Request $request,
+        DisponibilidadReservaService $disponibilidad,
+        ParametrosNegocio $parametros,
+    ): JsonResponse {
+        $data = $request->validate([
+            'people' => ['required', 'integer', 'min:1', 'max:40'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'time' => ['required', 'date_format:H:i'],
+            'table_ids' => ['sometimes', 'nullable', 'array', 'min:1', 'max:50'],
+            'table_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
+        ]);
 
-        if ($preferredIds) {
-            $tablesCount = count($preferredIds);
-        } else {
-            try {
-                $startUtc = $service->start($data['date'], $data['time'], (int) $data['people']);
-                $tables = $service->findCompatibleTables((int) $data['people'], $startUtc, $duration);
-                $tablesCount = max(1, count($tables));
-            } catch (\Throwable $e) {
-                $tablesCount = max(1, (int) ceil((int) $data['people'] / 4));
-            }
-        }
-
-        $totalAdvance = round($tablesCount * $advancePerTable, 2);
+        $consulta = $disponibilidad->consultarApi($data['date'], $data['time'], (int) $data['people']);
+        $cantidad = ! empty($data['table_ids']) ? count($data['table_ids']) : max(1, count($consulta['combinacion_sugerida']));
+        $configuracion = $parametros->reservas();
+        $anticipoUnitario = (float) $configuracion['anticipo_monto'];
+        $totalAnticipo = round($cantidad * $anticipoUnitario, 2);
 
         return response()->json([
             'ok' => true,
-            'advance_amount' => $totalAdvance,
-            'advance_per_table' => $advancePerTable,
-            'tables_count' => $tablesCount,
+            'advance_amount' => $totalAnticipo,
+            'advance_per_table' => $anticipoUnitario,
+            'tables_count' => $cantidad,
             'currency' => 'PEN',
-            'estimated_duration_minutes' => $duration,
-            'tolerance_minutes' => (int) $config->tolerance_minutes,
-            'hold_duration_minutes' => (int) $config->hold_duration_minutes,
+            'estimated_duration_minutes' => $disponibilidad->duracionConsumo((int) $data['people']),
+            'tolerance_minutes' => $configuracion['tolerancia_minutos'],
+            'hold_duration_minutes' => $configuracion['retencion_minutos'],
             'policy' => [
-                'advance_credit' => 'El anticipo de S/ '.number_format($advancePerTable, 2).' por mesa (total S/ '.number_format($totalAdvance, 2).') se descontará automáticamente de tu consumo final en el restaurante.',
-                'tolerance' => "Cuentas con {$config->tolerance_minutes} minutos de tolerancia posterior a la hora reservada.",
-                'cancellation' => "Cancelación con reembolso disponible hasta {$config->cancellation_deadline_hours} horas antes de la reserva.",
+                'advance_credit' => 'El anticipo de S/ '.number_format($anticipoUnitario, 2).' por mesa (total S/ '.number_format($totalAnticipo, 2).') se descontará automáticamente de tu consumo final.',
+                'tolerance' => "Cuentas con {$configuracion['tolerancia_minutos']} minutos de tolerancia posterior a la hora reservada.",
+                'cancellation' => "Cancelación disponible hasta {$configuracion['plazo_cancelacion_horas']} horas antes de la reserva.",
             ],
         ]);
     }
@@ -88,10 +73,10 @@ class ReservationApiController extends Controller
     public function verificarCliente(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'phone' => 'required|string|min:7|max:20',
+            'phone' => ['required', 'string', 'min:7', 'max:20'],
         ]);
 
-        $phone = preg_replace('/[^0-9]/', '', $data['phone']);
+        $phone = (string) preg_replace('/[^0-9]/', '', $data['phone']);
         $rateKey = 'otp_request:'.$phone.':'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($rateKey, 4)) {
@@ -105,28 +90,19 @@ class ReservationApiController extends Controller
 
         RateLimiter::hit($rateKey, 300);
 
-        // Generar código de 6 dígitos
         $otp = (string) random_int(100000, 999999);
-        $codeHash = Hash::make($otp);
-        $expiresAt = now()->addMinutes(10);
+        $expiresAt = CarbonImmutable::now('UTC')->addMinutes(10);
 
-        DB::table('customer_verification_codes')->insert([
-            'phone' => $phone,
-            'code_hash' => $codeHash,
+        Cache::put('desego:otp:'.$phone, [
+            'hash' => Hash::make($otp),
             'attempts' => 0,
-            'resends' => 1,
-            'verified' => false,
-            'ip_address' => $request->ip(),
-            'expires_at' => $expiresAt,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+            'expires_at' => $expiresAt->toIso8601String(),
+        ], $expiresAt);
 
         return response()->json([
             'ok' => true,
             'message' => 'Código de verificación generado.',
             'expires_at' => $expiresAt->toIso8601String(),
-            // En entorno local / sandbox permitimos devolver el código para pruebas
             'debug_code' => config('app.debug') || app()->environment('testing', 'local') ? $otp : null,
         ]);
     }
@@ -134,21 +110,22 @@ class ReservationApiController extends Controller
     public function validarOtp(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'phone' => 'required|string',
-            'code' => 'required|digits:6',
+            'phone' => ['required', 'string'],
+            'code' => ['required', 'digits:6'],
         ]);
 
-        $phone = preg_replace('/[^0-9]/', '', $data['phone']);
-        $record = DB::table('customer_verification_codes')
-            ->where('phone', $phone)
-            ->where('verified', false)
-            ->where('expires_at', '>', now())
-            ->orderByDesc('id')
-            ->first();
+        $phone = (string) preg_replace('/[^0-9]/', '', $data['phone']);
+        $claveCache = 'desego:otp:'.$phone;
+        $registro = Cache::get($claveCache);
 
-        if (! $record || ! Hash::check($data['code'], $record->code_hash)) {
-            if ($record) {
-                DB::table('customer_verification_codes')->where('id', $record->id)->increment('attempts');
+        if (! is_array($registro) || ! isset($registro['hash']) || ! Hash::check($data['code'], (string) $registro['hash'])) {
+            if (is_array($registro)) {
+                $registro['attempts'] = ((int) ($registro['attempts'] ?? 0)) + 1;
+                if ($registro['attempts'] >= 5) {
+                    Cache::forget($claveCache);
+                } else {
+                    Cache::put($claveCache, $registro, now()->addMinutes(5));
+                }
             }
 
             return response()->json([
@@ -157,10 +134,7 @@ class ReservationApiController extends Controller
             ], 422);
         }
 
-        DB::table('customer_verification_codes')->where('id', $record->id)->update([
-            'verified' => true,
-            'updated_at' => now(),
-        ]);
+        Cache::forget($claveCache);
 
         return response()->json([
             'ok' => true,
@@ -168,110 +142,111 @@ class ReservationApiController extends Controller
         ]);
     }
 
-    public function crearBloqueo(Request $request, ReservationAvailabilityService $service): JsonResponse
-    {
-        $result = $service->createHold($request->all(), $request->ip());
+    public function crearBloqueo(
+        Request $request,
+        ReservaService $reservas,
+        IdentidadService $identidad,
+    ): JsonResponse {
+        $reserva = $reservas->crearRetencion($request->all(), $identidad->actor($request));
+        $token = bin2hex(random_bytes(32));
+        $request->session()->put('reservas_retenciones.'.$token, $reserva['id']);
 
-        return response()->json($result);
+        return response()->json([
+            'ok' => true,
+            'hold_token' => $token,
+            'advance_amount' => $reserva['advance_amount'],
+            'tables' => array_column($reserva['tables'], 'label'),
+            'guest_count' => $reserva['guest_count'],
+            'date' => $request->input('date'),
+            'time' => $request->input('time'),
+            'expires_at' => $reserva['retencion_expira_en'],
+            'expires_in_seconds' => $reserva['retencion_expira_en'] !== null
+                ? max(0, CarbonImmutable::parse((string) $reserva['retencion_expira_en'], 'UTC')->getTimestamp() - now()->getTimestamp())
+                : 0,
+        ]);
     }
 
-    public function iniciarPago(Request $request, ReservationAvailabilityService $service): JsonResponse
-    {
+    public function iniciarPago(
+        Request $request,
+        ParametrosNegocio $parametros,
+        PagoService $pagos,
+    ): JsonResponse {
         $data = $request->validate([
-            'hold_token' => 'required|string',
-            'payment_method' => 'nullable|string|in:niubiz,direct,yape,plin,tarjeta',
+            'hold_token' => ['required', 'string'],
+            'payment_method' => ['nullable', 'string', 'in:niubiz,direct,yape,plin,tarjeta'],
         ]);
 
-        $hold = DB::table('reservation_holds')->where('hold_token', $data['hold_token'])->first();
-        abort_unless($hold, 404, 'Bloqueo de reserva no encontrado.');
+        $reservaId = $request->session()->get('reservas_retenciones.'.$data['hold_token']);
+        abort_unless(is_numeric($reservaId), 404, 'Bloqueo de reserva no encontrado.');
 
-        if ($hold->status === 'EXPIRED' || CarbonImmutable::parse($hold->expires_at)->lessThan(now())) {
+        $reserva = DB::table('reservas')->where('id', (int) $reservaId)->first();
+        abort_unless($reserva !== null, 404, 'Reserva no encontrada.');
+
+        if (
+            $reserva->estado === EstadoReserva::Expirada->value
+            || ($reserva->retencion_expira_en !== null && CarbonImmutable::parse((string) $reserva->retencion_expira_en, 'UTC')->lessThanOrEqualTo(now()->utc()))
+        ) {
             return response()->json([
                 'ok' => false,
                 'message' => 'El tiempo para completar el pago de este anticipo ha expirado. Por favor, selecciona tu horario nuevamente.',
             ], 409);
         }
 
-        $config = $service->config();
+        $mesasBloqueadas = max(1, DB::table('bloqueos_mesa')->where('reserva_id', (int) $reservaId)->count());
+        $montoAnticipo = round($mesasBloqueadas * (float) $parametros->reservas()['anticipo_monto'], 2);
 
         return response()->json([
             'ok' => true,
-            'hold_token' => $hold->hold_token,
-            'amount' => (float) $config->advance_amount,
+            'hold_token' => $data['hold_token'],
+            'amount' => $montoAnticipo,
             'currency' => 'PEN',
             'merchant_name' => 'DESEGO CEVICHERÍA PERUANA',
-            'direct_payment' => config('dining.direct_payment'),
-            'niubiz_available' => app(NiubizReservationPayment::class)->available(),
+            'direct_payment' => ! (bool) $reserva->anticipo_requerido,
+            'niubiz_available' => $pagos->disponiblePasarela(),
             'checkout_ready' => true,
         ]);
     }
 
-    public function detalle(string $codigo): JsonResponse
+    public function detalle(string $codigo, Request $request, ReservaService $reservas, IdentidadService $identidad): JsonResponse
     {
-        $res = DB::table('reservations as r')
-            ->where('r.reservation_code', $codigo)
-            ->first();
-
-        abort_unless($res, 404, 'Reserva no encontrada.');
-
-        $tables = DB::table('restaurant_tables as t')
-            ->where(function ($q) use ($res): void {
-                $q->where('t.id', $res->table_id)
-                    ->orWhereIn('t.id', DB::table('reservation_tables')->where('reservation_id', $res->id)->select('table_id'));
-            })
-            ->get(['t.table_number', 't.label', 't.capacity'])
-            ->all();
-
-        $payment = DB::table('reservation_payments')
-            ->where('reservation_id', $res->id)
-            ->orderByDesc('id')
-            ->first();
+        $id = $this->resolverReservaAutorizada($codigo, $request, $identidad);
 
         return response()->json([
             'ok' => true,
-            'codigo' => $res->reservation_code,
-            'cliente' => $res->customer_name,
-            'personas' => (int) $res->guest_count,
-            'fecha_hora' => $res->reservation_at,
-            'limite_llegada' => $res->arrival_deadline,
-            'estado' => $res->status,
-            'anticipo' => (float) $res->advance_amount,
-            'credito_aplicado' => (float) $res->applied_credit_amount,
-            'mesas' => $tables,
-            'pago' => $payment ? [
-                'monto' => (float) $payment->amount,
-                'estado' => $payment->status,
-                'proveedor' => $payment->provider,
-                'referencia' => $payment->external_reference,
-            ] : null,
+            ...$reservas->obtenerDetalle($id, $identidad->actor($request)),
         ]);
     }
 
-    public function cancelar(Request $request, string $codigo, ReservationAvailabilityService $service): JsonResponse
+    public function cancelar(string $codigo, Request $request, ReservaService $reservas, IdentidadService $identidad): JsonResponse
     {
-        $data = $request->validate([
-            'phone' => 'required|string',
-            'reason' => 'nullable|string|max:300',
+        $id = $this->resolverReservaAutorizada($codigo, $request, $identidad);
+        $actor = $identidad->actor($request);
+
+        return response()->json([
+            'ok' => true,
+            ...$reservas->cancelarReserva($id, $actor, $request->input('reason')),
         ]);
+    }
 
-        $res = DB::table('reservations')->where('reservation_code', $codigo)->first();
-        abort_unless($res, 404, 'Reserva no encontrada.');
+    private function resolverReservaAutorizada(string $codigo, Request $request, IdentidadService $identidad): int
+    {
+        $limpio = trim($codigo);
+        $id = ctype_digit($limpio)
+            ? (int) $limpio
+            : (preg_match('/(\d+)$/', $limpio, $m) === 1 ? (int) $m[1] : 0);
+        abort_unless($id > 0, 404, 'Reserva no encontrada.');
 
-        $cleanPhoneInput = preg_replace('/[^0-9]/', '', $data['phone']);
-        $cleanPhoneDb = preg_replace('/[^0-9]/', '', (string) $res->customer_phone);
+        $reserva = DB::table('reservas')->where('id', $id)->first();
+        abort_unless($reserva !== null, 404, 'Reserva no encontrada.');
 
-        $matches = $cleanPhoneInput === $cleanPhoneDb
-            || (strlen($cleanPhoneInput) >= 9 && strlen($cleanPhoneDb) >= 9 && substr($cleanPhoneInput, -9) === substr($cleanPhoneDb, -9));
+        $actor = $identidad->actor($request);
+        $enSesion = in_array($id, array_map('intval', array_values((array) $request->session()->get('reservas_retenciones', []))), true);
+        $autorizado = $enSesion
+            || ($actor !== null && $actor->esPersonal())
+            || ($actor !== null && $actor->clienteId !== null && (int) $reserva->cliente_id === $actor->clienteId);
 
-        if (! $matches) {
-            return response()->json([
-                'ok' => false,
-                'message' => 'El teléfono ingresado no coincide con el registrado en la reserva.',
-            ], 403);
-        }
+        abort_unless($autorizado, 404, 'Reserva no encontrada.');
 
-        $result = $service->cancelReservation((int) $res->id, $data['reason'] ?? 'Cancelada por el cliente', false);
-
-        return response()->json($result);
+        return $id;
     }
 }

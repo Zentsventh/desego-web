@@ -2,30 +2,23 @@
 
 namespace App\Console\Commands;
 
-use App\Services\ReservationAvailabilityService;
+use App\Services\Reservas\ReservaService;
 use Illuminate\Console\Command;
 
 class ProcessReservationExpirations extends Command
 {
     protected $signature = 'reservations:process-expirations';
 
-    protected $description = 'Expira bloqueos de pago vencidos y procesa inasistencias tras la tolerancia de 15 minutos';
+    protected $description = 'Expira retenciones de reservas vencidas y libera sus bloqueos temporales de mesa.';
 
-    public function handle(ReservationAvailabilityService $service): int
+    public function handle(ReservaService $reservas): int
     {
-        $expiredHolds = $service->expireStaleHolds();
-        if ($expiredHolds > 0) {
-            $this->info("Se expiraron {$expiredHolds} bloqueos temporales vencidos.");
-        }
+        $expiradas = $reservas->expirarRetencionesVencidas();
 
-        $noShows = $service->processNoShows();
-        if (! empty($noShows)) {
-            $codes = implode(', ', $noShows);
-            $this->warn("Reservas marcadas como NO_SHOW por superar la tolerancia: {$codes}");
-        }
-
-        if ($expiredHolds === 0 && empty($noShows)) {
-            $this->line('No hay reservas ni bloqueos vencidos en este ciclo.');
+        if ($expiradas > 0) {
+            $this->info("Se expiraron {$expiradas} retenciones de reserva vencidas.");
+        } else {
+            $this->line('No hay retenciones vencidas en este ciclo.');
         }
 
         return self::SUCCESS;

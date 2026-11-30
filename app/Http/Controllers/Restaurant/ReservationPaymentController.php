@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Restaurant;
 
 use App\Http\Controllers\Controller;
-use App\Services\NiubizReservationPayment;
-use App\Services\ReservationAvailabilityService;
+use App\Services\Pagos\PagoService;
+use App\Services\Reservas\ReservaService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,19 +12,29 @@ use Illuminate\Support\Facades\DB;
 
 class ReservationPaymentController extends Controller
 {
-    public function start(Request $request, NiubizReservationPayment $payments): JsonResponse
+    public function start(Request $request, PagoService $pagos): JsonResponse
     {
-        $data = $request->validate(['hold_token' => 'required|string|max:64']);
+        $data = $request->validate(['hold_token' => ['required', 'string', 'max:64']]);
+        $reservaId = $request->session()->get('reservas_retenciones.'.$data['hold_token']);
+        abort_unless(is_numeric($reservaId), 404, 'Retención no encontrada.');
+        abort_unless($pagos->disponiblePasarela(), 503, 'El pago en línea no está disponible en este momento.');
 
-        return response()->json($payments->start($data['hold_token'], (string) $request->ip()));
+        $pago = $pagos->iniciarPagoReserva((int) $reservaId, 'reserva:'.$data['hold_token']);
+
+        return response()->json(['ok' => true, ...$pago]);
     }
 
-    public function checkout(string $attempt, NiubizReservationPayment $payments): View
+    public function checkout(string $attempt, PagoService $pagos): View
     {
-        return view('desego.reservation-payment', $payments->checkout($attempt));
+        abort_unless(ctype_digit($attempt), 404);
+        $datos = $pagos->datosCheckout((int) $attempt, 'reservation.payment.return', (string) request()->ip(), true);
+        $datos['attempt']->amount_cents = (int) round((float) $datos['attempt']->monto_solicitado * 100);
+        $datos['attempt']->purchase_number = $datos['attempt']->referencia;
+
+        return view('desego.reservation-payment', $datos);
     }
 
-    public function complete(Request $request, string $attempt, NiubizReservationPayment $payments): View
+    public function complete(Request $request, string $attempt, PagoService $pagos, ReservaService $reservas): View
     {
         $transactionToken = $request->input('transactionToken', $request->input('transactionCode'));
         if (! is_string($transactionToken) || $transactionToken === '') {
@@ -37,23 +47,26 @@ class ReservationPaymentController extends Controller
             ]);
         }
 
-        $result = $payments->complete($attempt, $transactionToken);
+        abort_unless(ctype_digit($attempt), 404);
+        $result = $pagos->completarIntentoPasarela((int) $attempt, $transactionToken);
+        $reservaId = DB::table('pagos')
+            ->join('intentos_pasarela', 'intentos_pasarela.pago_id', '=', 'pagos.id')
+            ->where('intentos_pasarela.id', (int) $attempt)
+            ->value('pagos.reserva_id');
+
+        $result['reservation'] = $reservaId !== null ? $reservas->obtenerDetalle((int) $reservaId) : null;
 
         return view('desego.reservation-payment-result', ['result' => $result]);
     }
 
-    public function confirmWithoutAdvance(
-        Request $request,
-        ReservationAvailabilityService $reservations
-    ): JsonResponse {
-        $data = $request->validate(['hold_token' => 'required|string|max:64']);
-        $hold = DB::table('reservation_holds')->where('hold_token', $data['hold_token'])->first() ?? abort(404);
-        abort_unless(
-            (int) round((float) $hold->advance_amount * 100) === 0,
-            422,
-            'Esta reserva requiere el pago del anticipo mediante Niubiz.'
-        );
+    public function confirmWithoutAdvance(Request $request, ReservaService $reservas): JsonResponse
+    {
+        $data = $request->validate(['hold_token' => ['required', 'string', 'max:64']]);
+        $reservaId = $request->session()->get('reservas_retenciones.'.$data['hold_token']);
+        abort_unless(is_numeric($reservaId), 404, 'Retención no encontrada.');
 
-        return response()->json($reservations->confirmPayment($data['hold_token'], 'direct'));
+        $reserva = $reservas->confirmarReserva((int) $reservaId);
+
+        return response()->json(['ok' => true, 'reservation' => $reserva]);
     }
 }

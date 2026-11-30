@@ -2,26 +2,25 @@
 
 namespace App\Models;
 
-use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password_hash', 'role_id', 'status'])]
-#[Hidden(['password_hash'])]
+/**
+ * Cuenta de acceso (tabla usuarios). El nombre visible vive en clientes.nombre o empleados.nombre.
+ */
+#[Table('usuarios', timestamps: false)]
+#[Fillable(['correo', 'clave_hash', 'estado', 'creado_en', 'ultimo_acceso_en'])]
+#[Hidden(['clave_hash'])]
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
-
-    protected $authPasswordName = 'password_hash';
+    protected $authPasswordName = 'clave_hash';
 
     protected $rememberTokenName = '';
 
     protected function casts(): array
     {
-        return ['password_hash' => 'hashed', 'locked_until' => 'datetime', 'last_login_at' => 'datetime'];
+        return ['clave_hash' => 'hashed', 'creado_en' => 'datetime', 'ultimo_acceso_en' => 'datetime'];
     }
 }

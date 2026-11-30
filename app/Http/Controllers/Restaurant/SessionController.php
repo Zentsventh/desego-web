@@ -3,16 +3,16 @@
 namespace App\Http\Controllers\Restaurant;
 
 use App\Http\Controllers\Controller;
-use App\Services\RestaurantPortal;
-use App\Support\Desego\LegacyEndpoint;
+use App\Http\Requests\AuthenticateRequest;
+use App\Http\Requests\CompletePasswordResetRequest;
+use App\Http\Requests\RegisterAccountRequest;
+use App\Http\Requests\SendPasswordResetLinkRequest;
+use App\Services\Identidad\AutenticacionService;
+use App\Services\Identidad\RecuperacionClaveService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpKernel\Exception\HttpException;
-
-use function App\Support\Desego\current_user;
 
 class SessionController extends Controller
 {
@@ -30,42 +30,20 @@ class SessionController extends Controller
         return Inertia::render('Restaurant/Auth', ['register' => true, 'staff' => false]);
     }
 
-    public function login(Request $request, RestaurantPortal $portal): RedirectResponse
+    public function login(AuthenticateRequest $request, AutenticacionService $autenticacion): RedirectResponse
     {
-        return $this->authenticate($request, $portal, false);
+        $datos = $request->validated();
+        $autenticacion->iniciarSesionWeb($request, $datos['email'], $datos['password'], false);
+
+        return redirect('/cuenta');
     }
 
-    public function staffLogin(Request $request, RestaurantPortal $portal): RedirectResponse
+    public function staffLogin(AuthenticateRequest $request, AutenticacionService $autenticacion): RedirectResponse
     {
-        return $this->authenticate($request, $portal, true);
-    }
+        $datos = $request->validated();
+        $autenticacion->iniciarSesionWeb($request, $datos['email'], $datos['password'], true);
 
-    private function authenticate(Request $request, RestaurantPortal $portal, bool $staff): RedirectResponse
-    {
-        $data = $request->validate(['email' => 'required|email|max:190', 'password' => 'required|string|max:4096', 'remember' => 'boolean']);
-        try {
-            $portal->login($data);
-        } catch (HttpException $exception) {
-            if ($exception->getStatusCode() !== 401) {
-                throw $exception;
-            }
-            throw ValidationException::withMessages(['email' => 'El correo o la contraseña no son correctos, o la cuenta está temporalmente bloqueada.']);
-        }
-        $user = current_user();
-
-        $isStaff = ($user['role_code'] ?? null) !== 'customer'
-            && ! empty($user['permissions'] ?? []);
-        if ($staff !== $isStaff) {
-            $portal->logout();
-
-            throw ValidationException::withMessages([
-                'email' => $staff
-                    ? 'Esta cuenta no tiene acceso al panel del equipo. Ingresa desde el acceso de clientes.'
-                    : 'Esta cuenta pertenece al equipo DESEGO. Ingresa desde el acceso del personal.',
-            ]);
-        }
-
-        return redirect($staff ? '/admin' : '/cuenta');
+        return redirect('/admin');
     }
 
     public function forgotPassword(): Response
@@ -78,35 +56,32 @@ class SessionController extends Controller
         return Inertia::render('Restaurant/Auth', ['reset' => true, 'token' => (string) $request->query('token', '')]);
     }
 
-    public function sendResetLink(Request $request, LegacyEndpoint $legacy): RedirectResponse
+    public function sendResetLink(SendPasswordResetLinkRequest $request, RecuperacionClaveService $recuperacion): RedirectResponse
     {
-        $data = $request->validate(['email' => 'required|email|max:190']);
-        $result = $legacy->call('password-reset', $data, ['action' => 'request'], 'POST');
+        $mensaje = $recuperacion->solicitarEnlace($request->validated()['email']);
 
-        return back()->with('success', $result['message']);
+        return back()->with('success', $mensaje);
     }
 
-    public function resetPassword(Request $request, LegacyEndpoint $legacy): RedirectResponse
+    public function resetPassword(CompletePasswordResetRequest $request, RecuperacionClaveService $recuperacion): RedirectResponse
     {
-        $data = $request->validate(['token' => 'required|string|size:64|regex:/\A[a-f0-9]{64}\z/', 'password' => 'required|string|min:12|max:4096|confirmed', 'password_confirmation' => 'required|string']);
-        $result = $legacy->call('password-reset', ['token' => $data['token'], 'password' => $data['password'], 'confirmPassword' => $data['password_confirmation']], ['action' => 'complete'], 'POST');
+        $datos = $request->validated();
+        $recuperacion->restablecerClave($datos['token'], $datos['password']);
 
-        return redirect()->route('restaurant.login')->with('success', $result['message']);
+        return redirect()->route('restaurant.login')->with('success', 'Tu contrasena se restablecio correctamente.');
     }
 
-    public function register(Request $request, RestaurantPortal $portal): RedirectResponse
+    public function register(RegisterAccountRequest $request, AutenticacionService $autenticacion): RedirectResponse
     {
-        $portal->register($request->all());
+        $autenticacion->registrarCliente($request, $request->validated());
 
         return redirect('/cuenta')->with('success', 'Tu cuenta ya esta lista.');
     }
 
-    public function logout(RestaurantPortal $portal): RedirectResponse
+    public function logout(Request $request, AutenticacionService $autenticacion): RedirectResponse
     {
-        $user = current_user();
-        $wasStaff = ($user['role_code'] ?? null) !== 'customer';
-        $portal->logout();
+        $actor = $autenticacion->cerrarSesionWeb($request);
 
-        return redirect($wasStaff ? route('admin.home') : '/');
+        return redirect($actor?->esPersonal() ? route('admin.home') : '/');
     }
 }

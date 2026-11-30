@@ -6,16 +6,14 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-use function App\Support\Desego\current_user;
-
 class DesegoHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $request->session()->put('csrf_token', $request->session()->token());
-        if ($request->session()->has('user_id')) {
-            current_user();
+        if ($request->hasSession()) {
+            $request->session()->put('csrf_token', $request->session()->token());
         }
+
         $response = $next($request);
         $response->headers->add([
             'X-Content-Type-Options' => 'nosniff',
@@ -25,10 +23,12 @@ class DesegoHeaders
             'Cross-Origin-Resource-Policy' => 'same-origin',
             'Cache-Control' => 'no-store, max-age=0',
         ]);
+
         foreach ($request->attributes->get('desego_headers', []) as $name => $value) {
             $response->headers->set($name, $value);
         }
-        if ($request->isSecure()) {
+
+        if ($request->isSecure() || str_starts_with((string) config('app.url'), 'https://')) {
             $response->headers->set('Strict-Transport-Security', 'max-age=15552000');
         }
 

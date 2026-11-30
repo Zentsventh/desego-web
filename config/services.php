@@ -41,12 +41,6 @@ return [
         'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
     ],
 
-    'groq' => [
-        'api_key' => env('GROQ_API_KEY'),
-        'api_key_secondary' => env('GROQ_API_KEY_SECONDARY'),
-        'model' => env('GROQ_MODEL', 'openai/gpt-oss-20b'),
-    ],
-
     'apiperu' => [
         'token' => env('API_PERU_TOKEN'),
         'document_url' => env('API_PERU_DOCUMENT_URL', 'https://api.apis.net.pe/v2'),
@@ -67,6 +61,12 @@ return [
         'password' => env('NIUBIZ_PASSWORD'),
         'merchant_id' => env('NIUBIZ_MERCHANT_ID'),
         'env' => env('NIUBIZ_ENV', 'sandbox'),
+    ],
+
+    'elevenlabs' => [
+        'api_key' => env('ELEVENLABS_API_KEY'),
+        'voice_id' => env('ELEVENLABS_VOICE_ID', 'JBFqnCBsd6RMkjVDRZzb'),
+        'model_id' => env('ELEVENLABS_MODEL_ID', 'eleven_multilingual_v2'),
     ],
 
 ];

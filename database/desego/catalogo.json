@@ -1,0 +1,537 @@
+{
+ "categorias": {
+  "entradas": {
+   "nombre": "Entradas",
+   "descripcion": "Entradas y porciones marinas para empezar o compartir."
+  },
+  "ceviches": {
+   "nombre": "Ceviches",
+   "descripcion": "El auténtico sabor mundial del ceviche peruano y especialidades frescas."
+  },
+  "duos-trios-marinos": {
+   "nombre": "Dúos y Tríos Marinos",
+   "descripcion": "Combina lo mejor de nuestra carta en un solo plato."
+  },
+  "sopas": {
+   "nombre": "Sopas",
+   "descripcion": "Parihuelas, sudados y caldos reconfortantes de pura esencia marina."
+  },
+  "arroces": {
+   "nombre": "Arroces",
+   "descripcion": "Arroces marinos y chaufas salteados al fuego vivo."
+  },
+  "pastas": {
+   "nombre": "Pastas",
+   "descripcion": "Descubre la fusión marino italiana en Desego"
+  },
+  "frituras": {
+   "nombre": "Frituras",
+   "descripcion": "Chicharrones y jaleas doradas y crocantes al punto exacto."
+  },
+  "bebidas": {
+   "nombre": "Bebidas",
+   "descripcion": "Bebidas tradicionales y refrescantes para acompañar tu mesa."
+  },
+  "cervezas": {
+   "nombre": "Cervezas",
+   "descripcion": "Cervezas en botella bien heladas disponibles en el restaurante."
+  }
+ },
+ "productos": [
+  {
+   "codigo": "EN001",
+   "nombre": "Causa",
+   "categoria": "entradas",
+   "precio": 12.0,
+   "descripcion": "Tradicional causa limeña de papa amarilla con toque cítrico y relleno criollo.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "EN002",
+   "nombre": "Causa acevichada",
+   "categoria": "entradas",
+   "precio": 25.0,
+   "descripcion": "Cremosa causa rellena coronada con ceviche fresco de pescado y salsa acevichada.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "EN003",
+   "nombre": "Leche de Tigre Mixta",
+   "categoria": "entradas",
+   "precio": 18.0,
+   "descripcion": "Potente concentrado marino con trozos de pescado y mixtura de mariscos recién extraídos.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "EN004",
+   "nombre": "Leche de Tigre",
+   "categoria": "entradas",
+   "precio": 15.0,
+   "descripcion": "El clásico jugo vigorizante de ceviche fresco con choclo y canchita serrana.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "EN005",
+   "nombre": "Yucas Fritas",
+   "categoria": "entradas",
+   "precio": 7.0,
+   "descripcion": "Porción de crocantes y doradas yucas fritas servidas con salsas de la casa.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "EN006",
+   "nombre": "Choritos a la Chalaca",
+   "categoria": "entradas",
+   "precio": 15.0,
+   "descripcion": "Choritos jugosos y suculentos acompañados de los mejores ingredientes del mercado.",
+   "disponible": false,
+   "incluye": null
+  },
+  {
+   "codigo": "EN007",
+   "nombre": "Conchitas a la Chalaca",
+   "categoria": "entradas",
+   "precio": 15.0,
+   "descripcion": "Conchitas jugosas y suculentas acompañadas de los mejores ingredientes del mercado.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "CV001",
+   "nombre": "Ceviche Clásico de Pescado",
+   "categoria": "ceviches",
+   "precio": 25.0,
+   "descripcion": "El clásico sabor mundial del ceviche",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "CV002",
+   "nombre": "Ceviche Mixto",
+   "categoria": "ceviches",
+   "precio": 32.0,
+   "descripcion": "Ceviche clásico con mixtura de mariscos recién extraídos del mar",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "CV003",
+   "nombre": "Ceviche de Pota",
+   "categoria": "ceviches",
+   "precio": 22.0,
+   "descripcion": "Delicioso y jugoso ceviche de pota fresco y con bastante sabor marino.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "CV004",
+   "nombre": "Ceviche de Langostinos",
+   "categoria": "ceviches",
+   "precio": 39.0,
+   "descripcion": "Frescos y seleccionados langostinos marinados al limón peruano con sazón DeSego.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "CV005",
+   "nombre": "Ceviche Desego",
+   "categoria": "ceviches",
+   "precio": 32.0,
+   "descripcion": "EL plato de la casa, un sabor sinigual",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "CV006",
+   "nombre": "Ceviche de Conchas Negras",
+   "categoria": "ceviches",
+   "precio": 38.0,
+   "descripcion": "Deliciosa y jugosa conchas negras",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "CV007",
+   "nombre": "Leche de Pantera",
+   "categoria": "ceviches",
+   "precio": 38.0,
+   "descripcion": "Concentrado potente de conchas negras y pesca marina con puro poder afrodisíaco.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "CV008",
+   "nombre": "Tiradito en Crema de Rocoto",
+   "categoria": "ceviches",
+   "precio": 35.0,
+   "descripcion": "Finas láminas de pescado blanco del día, meticulosamente cortadas al estilo sashimi, bañadas en una cremosa emulsión de rocoto ahumado y cítricos. Acompañado de cubos de camote glaseado y tierno choclo desgranado. Una entrada fresca, vibrante y con el picor justo de nuestra tierra.",
+   "disponible": false,
+   "incluye": null
+  },
+  {
+   "codigo": "CV009",
+   "nombre": "Tiradito en Salsa de Ají Amarillo",
+   "categoria": "ceviches",
+   "precio": 35.0,
+   "descripcion": "Finas láminas de pesca del día marinadas al momento en una sedosa emulsión cítrica de ají amarillo aromático, acompañadas de choclo desgranado, texturas de camote dulce y un toque sutil de culantro orgánico. Una joya de frescura y balance.",
+   "disponible": false,
+   "incluye": null
+  },
+  {
+   "codigo": "DT001",
+   "nombre": "Trío Marino",
+   "categoria": "duos-trios-marinos",
+   "precio": 35.0,
+   "descripcion": "Arroz con mariscos + Ceviche + chicharrón",
+   "disponible": true,
+   "incluye": "Arroz con mariscos + Ceviche + chicharrón"
+  },
+  {
+   "codigo": "DT002",
+   "nombre": "Trío Chaufa",
+   "categoria": "duos-trios-marinos",
+   "precio": 35.0,
+   "descripcion": "Arroz Chaufa de Mariscos + Ceviche y Chicharrón.",
+   "disponible": true,
+   "incluye": "Arroz Chaufa de Mariscos + Ceviche + Chicharrón"
+  },
+  {
+   "codigo": "DT003",
+   "nombre": "Dúo Marino",
+   "categoria": "duos-trios-marinos",
+   "precio": 30.0,
+   "descripcion": "Arroz con Mariscos + ceviche de pescado",
+   "disponible": true,
+   "incluye": "Arroz con Mariscos + ceviche de pescado"
+  },
+  {
+   "codigo": "DT004",
+   "nombre": "Festín Marino",
+   "categoria": "duos-trios-marinos",
+   "precio": 38.0,
+   "descripcion": "Elige varias opciones en un solo plato",
+   "disponible": true,
+   "incluye": "Combinación especial a elección"
+  },
+  {
+   "codigo": "DT005",
+   "nombre": "Dúo Chaufa",
+   "categoria": "duos-trios-marinos",
+   "precio": 30.0,
+   "descripcion": "Arroz Chaufa de Mariscos + ceviche",
+   "disponible": true,
+   "incluye": "Arroz Chaufa de Mariscos + ceviche"
+  },
+  {
+   "codigo": "DT006",
+   "nombre": "Dúo Ceviche",
+   "categoria": "duos-trios-marinos",
+   "precio": 30.0,
+   "descripcion": "Ceviche de pescado + chicharrón a elección",
+   "disponible": true,
+   "incluye": "Ceviche de pescado + chicharrón a elección"
+  },
+  {
+   "codigo": "DT007",
+   "nombre": "Ronda Marina",
+   "categoria": "duos-trios-marinos",
+   "precio": 79.0,
+   "descripcion": "Plato Colosal que incluye Arroz con Mariscos + Ceviche + Chicharrón de Pescado + Arroz chaufa de mariscos + Leche de Tigre",
+   "disponible": true,
+   "incluye": "Arroz con Mariscos + Ceviche + Chicharrón de Pescado + Arroz chaufa de mariscos + Leche de Tigre"
+  },
+  {
+   "codigo": "DT008",
+   "nombre": "Duo Selva",
+   "categoria": "duos-trios-marinos",
+   "precio": 35.0,
+   "descripcion": "Delicioso Arroz chaufa de cecina con ceviche",
+   "disponible": true,
+   "incluye": "Arroz chaufa de cecina con ceviche"
+  },
+  {
+   "codigo": "DT009",
+   "nombre": "Duo Marino 2",
+   "categoria": "duos-trios-marinos",
+   "precio": 30.0,
+   "descripcion": "Arroz con Mariscos + Chicharrón",
+   "disponible": true,
+   "incluye": "Arroz con Mariscos + Chicharrón"
+  },
+  {
+   "codigo": "SO001",
+   "nombre": "Sudado de Pescado",
+   "categoria": "sopas",
+   "precio": 29.0,
+   "descripcion": "sudado",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "SO002",
+   "nombre": "Parihuela de Pescado",
+   "categoria": "sopas",
+   "precio": 29.0,
+   "descripcion": "Sopa de pura esencia con un pescado entero del dia.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "SO003",
+   "nombre": "Chilcano de Pescado",
+   "categoria": "sopas",
+   "precio": 12.0,
+   "descripcion": "Concentrado de caldo de pescado acompañado de ceviche y chicharrón",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "SO004",
+   "nombre": "Parihuela Mixta",
+   "categoria": "sopas",
+   "precio": 25.0,
+   "descripcion": "Reconfortante y sustanciosa sopa marina con variedad de mariscos frescos.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "SO005",
+   "nombre": "Parihuela Fileteada",
+   "categoria": "sopas",
+   "precio": 29.0,
+   "descripcion": "Deliciosa parihuela marina servida con filete de pescado fresco sin espinas.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "AR001",
+   "nombre": "Arroz Con Mariscos",
+   "categoria": "arroces",
+   "precio": 28.0,
+   "descripcion": "Arroz criollo tradicional cocido en caldo de mariscos con ají amarillo y vino blanco.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "AR002",
+   "nombre": "Arroz con pato",
+   "categoria": "arroces",
+   "precio": 30.0,
+   "descripcion": "Arroz verde norteño al culantro y cerveza negra, servido con tierna presa de pato.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "AR003",
+   "nombre": "Arroz Chaufa de Mariscos",
+   "categoria": "arroces",
+   "precio": 22.0,
+   "descripcion": "Arroz chaufa salteado a fuego alto con mixtura de mariscos y aroma al wok.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "AR004",
+   "nombre": "Arroz Chaufa de Langostinos",
+   "categoria": "arroces",
+   "precio": 32.0,
+   "descripcion": "Chaufa oriental salteado al wok con langostinos enteros y cebollita china.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "AR005",
+   "nombre": "Arroz Chaufa de Pescado",
+   "categoria": "arroces",
+   "precio": 23.0,
+   "descripcion": "Arroz chaufa salteado al wok con trozos dorados de pescado y sazón de casa.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "AR006",
+   "nombre": "Arroz Chaufa de Cecina",
+   "categoria": "arroces",
+   "precio": 28.0,
+   "descripcion": "Exquisita fusión amazónica de arroz chaufa salteado con auténtica cecina de la selva.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "PA001",
+   "nombre": "Spaghetti en salsa de mariscos",
+   "categoria": "pastas",
+   "precio": 28.0,
+   "descripcion": "Pasta al dente en salsa marina cremosa y concentrada con mariscos seleccionados.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "PA002",
+   "nombre": "Tallarín Saltado de Pescado",
+   "categoria": "pastas",
+   "precio": 28.0,
+   "descripcion": "Tallarines criollos salteados al wok con pescado, cebolla, tomate y ají amarillo.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "PA003",
+   "nombre": "Spaghetti de langostinos, salchicha ahumada en salsa blanca",
+   "categoria": "pastas",
+   "precio": 32.0,
+   "descripcion": "Spaghetti cremoso en salsa blanca artesanal con langostinos y salchicha ahumada.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "FR001",
+   "nombre": "Chicharrón de Pescado",
+   "categoria": "frituras",
+   "precio": 25.0,
+   "descripcion": "Trozos de pescado marinados y fritos al punto dorado y crocante, servidos con yuca y sarza criolla.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "FR002",
+   "nombre": "Chicharrón de Pota",
+   "categoria": "frituras",
+   "precio": 24.0,
+   "descripcion": "Aros de pota tierna y crocante apanada, acompañada de yucas fritas y crema tártara.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "FR003",
+   "nombre": "Jalea Mixta",
+   "categoria": "frituras",
+   "precio": 43.0,
+   "descripcion": "Colosal bandeja de mariscos y pescado crocante con chifles, yucas doradas y sarza criolla.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "FR004",
+   "nombre": "Jalea de Pescado",
+   "categoria": "frituras",
+   "precio": 39.0,
+   "descripcion": "Filetes y trozos de pescado crocante apanado servidos con yucas y sarza criolla.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "FR005",
+   "nombre": "Chicharrón Mixto",
+   "categoria": "frituras",
+   "precio": 30.0,
+   "descripcion": "Combinación crocante de pescado y mixtura de mariscos fritos con tártara y ají de casa.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "FR006",
+   "nombre": "Chicharrón de Langostinos",
+   "categoria": "frituras",
+   "precio": 34.0,
+   "descripcion": "Langostinos seleccionados apanados y dorados servidos con yucas fritas y salsas caseras.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "FR007",
+   "nombre": "Chicharrón de Calamar",
+   "categoria": "frituras",
+   "precio": 32.0,
+   "descripcion": "Deliciosa y crocante anillos de calamar fresco sazonado en ajo, mostaza, huevo y chuño.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "BE001",
+   "nombre": "Bebidas Refrescantes",
+   "categoria": "bebidas",
+   "precio": 9.9,
+   "descripcion": "Bebidas naturales gasificadas S/9.90",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "BE002",
+   "nombre": "Chicha Morada",
+   "categoria": "bebidas",
+   "precio": 7.0,
+   "descripcion": "Elaborada con maíz morado, piña, manzana, canela y clavo de olor.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "BE003",
+   "nombre": "Chicha de Jora",
+   "categoria": "bebidas",
+   "precio": 9.0,
+   "descripcion": "Bebida ancestral fermentada de maíz con sabor tradicional andino.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "BE004",
+   "nombre": "Limonada",
+   "categoria": "bebidas",
+   "precio": 9.0,
+   "descripcion": "Refrescante limonada natural recién exprimida.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "BE005",
+   "nombre": "Maracuyá",
+   "categoria": "bebidas",
+   "precio": 7.0,
+   "descripcion": "Jugo natural de maracuyá fresco, cítrico y equilibrado.",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "CZ001",
+   "nombre": "Artesanales",
+   "categoria": "cervezas",
+   "precio": 15.0,
+   "descripcion": "Botella 330ml s/15.00",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "CZ002",
+   "nombre": "Heineken",
+   "categoria": "cervezas",
+   "precio": 9.0,
+   "descripcion": "Botella 330ml",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "CZ003",
+   "nombre": "Corona",
+   "categoria": "cervezas",
+   "precio": 9.0,
+   "descripcion": "Botella 330ml",
+   "disponible": true,
+   "incluye": null
+  },
+  {
+   "codigo": "CZ004",
+   "nombre": "Flying Fish",
+   "categoria": "cervezas",
+   "precio": 9.0,
+   "descripcion": "Combina el cuerpo tradicional de la cerveza con un toque cítrico y dulce de lima-limón.",
+   "disponible": true,
+   "incluye": null
+  }
+ ]
+}

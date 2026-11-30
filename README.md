@@ -1,69 +1,71 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# DESEGO Cevichería
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicación web para la tienda, pedidos, reservas y operación interna de DESEGO. Está construida con Laravel 13, PHP 8.3+, Inertia, React y TypeScript.
 
-## About Laravel
+## Requisitos
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.3 o superior y Composer 2.
+- Node.js 22 y npm.
+- MySQL para producción. Las pruebas backend usan SQLite en memoria.
+- Extensiones PHP habituales de Laravel, además de `pdo_mysql` en producción.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Preparar un entorno local
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+npm ci
+cp .env.example .env
+php artisan key:generate
 ```
 
-## Pruebas de pagos Niubiz
+Configura una base MySQL local y los valores de `.env`. Para inicializar el catálogo y el primer administrador, establece `DESEGO_ADMIN_EMAIL` y `DESEGO_ADMIN_PASSWORD` (mínimo 12 caracteres) y ejecuta:
 
-Las reservas con anticipo usan el checkout web de Niubiz y solo se confirman después de verificar la autorización del proveedor. Para probarlo:
+```bash
+php artisan migrate --seed
+```
 
-1. Configura `NIUBIZ_ENV=sandbox`, `NIUBIZ_MERCHANT_ID=456879856` (comercio oficial de prueba en soles con liquidación manual), `NIUBIZ_USER` y `NIUBIZ_PASSWORD` en `.env`. Mantén las credenciales del servidor fuera del navegador, del repositorio y de los registros.
-2. Usa la sección de pruebas que aparece en el checkout para confirmar el código de comercio y consultar la información oficial.
-3. La página oficial de [datos de prueba de Niubiz](https://desarrolladores.niubiz.com.pe/docs/data-para-pruebas) publica códigos de comercio y credenciales sandbox, pero no publica una tarjeta ni un OTP de prueba. Solicita esos datos directamente a Niubiz; no uses números de tarjeta inventados ni eludas la pasarela.
-4. Las credenciales de producción y el código de comercio de producción deben configurarse por separado antes de habilitar `NIUBIZ_ENV=production`.
+En terminales separadas, inicia Laravel y Vite:
 
-La integración sigue la [documentación oficial de Botón de Pago Web](https://desarrolladores.niubiz.com.pe/docs/bot%C3%B3n-de-pago-1) y envía la confirmación de captura manual indicada por Niubiz. La [API de autorización e-commerce](https://desarrolladores.niubiz.com.pe/docs/api-de-autorizaci%C3%B3n-copy) tiene requisitos PCI DSS y de aprobación de seguridad; confirma con Niubiz que la cuenta esté habilitada para ese endpoint antes de producción.
+```bash
+php artisan serve
+npm run dev
+```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+No uses credenciales reales de producción en desarrollo ni subas archivos `.env` al repositorio.
 
-## Contributing
+## Comprobaciones locales
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+composer test
+npm run lint
+npm run typecheck
+npm run format:check
+npm run test:frontend
+npm run build
+```
 
-## Code of Conduct
+El workflow **Quality checks** ejecuta estas comprobaciones en pull requests y al actualizar `main`. Configura protección de rama para exigir sus trabajos `Backend tests` y `Frontend checks`. El workflow de assets publica un commit generado por GitHub Actions en `main`; habilita permisos de escritura para el token de Actions y permite esa escritura en las reglas de la rama, o cambia el proceso de publicación antes de activar el bloqueo.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Oxlint conserva una línea base temporal de 81 advertencias existentes y falla si aparece una nueva. Reduce ese límite al corregir advertencias, especialmente las de accesibilidad, hasta llegar a cero.
 
-## Security Vulnerabilities
+## Despliegue en cPanel
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+El workflow **Build cPanel production assets** compila los assets solo después de que el workflow de calidad termine correctamente. Descarga el artefacto de esa ejecución de calidad, publica un commit con los archivos compilados y registra la revisión fuente usada para generarlos. El script de despliegue rechaza assets ausentes o asociados a otra revisión.
 
-## License
+Antes de habilitar el despliegue:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+1. Revisa y configura las rutas del repositorio, document root y binario PHP en `deploy-cpanel.sh` para la cuenta de hosting.
+2. Instala `vendor/` con dependencias de producción. El hosting debe usar PHP 8.3+ y tener las extensiones que requiere Laravel.
+3. Configura el `.env` del servidor fuera del repositorio: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` HTTPS, `APP_KEY`, `DB_CONNECTION=mysql`, `SESSION_SECURE_COOKIE=true`, `SESSION_HTTP_ONLY=true` y `DESEGO_UPLOAD_PATH` con la ruta absoluta a `<document-root>/uploads`. Esa carpeta debe ser escribible por PHP para que las imágenes queden visibles sin esperar otro despliegue.
+4. Asegura que `storage`, `bootstrap/cache` y el document root sean escribibles por la cuenta de despliegue.
+5. Programa un respaldo verificable de la base de datos y los archivos subidos antes del primer despliegue y antes de cambios de esquema importantes. Conserva una vía de restauración probada.
+6. Espera a que finalicen los workflows de calidad y compilación antes de ejecutar el despliegue. El script prepara el nuevo contenido en un directorio temporal junto al document root, aplica las migraciones con `php artisan migrate --force` y sustituye el document root conservando el anterior como `*.previous-<commit>`. Si la sustitución falla, intenta restaurar la raíz anterior.
+7. Configura el cron de Laravel Scheduler cada minuto con el usuario y la versión de PHP del hosting. El scheduler procesa expiraciones de reservas y ejecuta tareas de respaldo y limpieza.
+
+El despliegue conserva copias completas del document root anterior, incluidas las cargas de `uploads`; vigila el espacio disponible y define una retención antes de automatizar su limpieza. Esta restauración cubre archivos públicos, no revierte cambios de base de datos ni el código actualizado en el checkout del repositorio. Trata cada migración como una operación de producción: respalda primero la base de datos y comprueba que el esquema siga siendo compatible con la versión anterior y la nueva de la aplicación.
+
+## Pagos Niubiz
+
+Las reservas con anticipo usan el checkout web de Niubiz y solo se confirman después de verificar la autorización del proveedor. Para pruebas, configura `NIUBIZ_ENV=sandbox`, las credenciales sandbox y el código de comercio de prueba publicado por Niubiz. Consulta la [información oficial de pruebas](https://desarrolladores.niubiz.com.pe/docs/data-para-pruebas) y la documentación de [Botón de Pago Web](https://desarrolladores.niubiz.com.pe/docs/bot%C3%B3n-de-pago-1). Mantén las credenciales del servidor fuera del navegador, del repositorio y de los registros.
+
+Niubiz no publica una tarjeta ni un OTP de prueba en su documentación general; solicita esos datos directamente al proveedor. Antes de habilitar producción, configura por separado las credenciales y el código de comercio de producción y confirma con Niubiz la habilitación de la [API de autorización](https://desarrolladores.niubiz.com.pe/docs/api-de-autorizaci%C3%B3n-copy) y los requisitos de seguridad aplicables a la cuenta.

@@ -1,15 +1,16 @@
 name: Build cPanel production assets
 
 on:
-  push:
+  workflow_run:
+    workflows:
+      - Quality checks
+    types:
+      - completed
     branches:
       - main
-    paths-ignore:
-      - public/build/**
-  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: cpanel-production-assets
@@ -17,18 +18,20 @@ concurrency:
 
 jobs:
   build-assets:
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
 
     steps:
-      - name: Check out main
+      - name: Check out the tested source
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: npm
 
       - name: Install frontend dependencies
@@ -37,7 +40,62 @@ jobs:
       - name: Build production assets
         run: npm run build
 
+      - name: Record the source commit used for this build
+        env:
+          SOURCE_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: printf '%s\n' "$SOURCE_COMMIT" > public/build/source-commit.txt
+
+      - name: Upload production assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpanel-production-assets
+          path: public/build/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-assets:
+    needs: build-assets
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+
+    steps:
+      - name: Check out the tested source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Confirm the tested source is still on main
+        id: freshness
+        env:
+          SOURCE_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          git fetch --quiet origin main
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$SOURCE_COMMIT" ]]; then
+            echo "A newer commit reached main; its successful quality run will build the assets."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Remove old compiled assets
+        if: steps.freshness.outputs.current == 'true'
+        run: git rm -r -f public/build
+
+      - name: Download production assets
+        if: steps.freshness.outputs.current == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: cpanel-production-assets
+          path: public/build
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
       - name: Commit compiled assets for cPanel polling deploy
+        if: steps.freshness.outputs.current == 'true'
+        env:
+          SOURCE_COMMIT: ${{ github.event.workflow_run.head_sha }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

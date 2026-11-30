@@ -8,7 +8,7 @@ export default defineConfig({
     resolve: {
         alias: {
             '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
-            'lucide-react': fileURLToPath(new URL('./resources/js/Components/Restaurant/Icons.jsx', import.meta.url)),
+            'lucide-react': fileURLToPath(new URL('./resources/js/Components/Restaurant/Icons.tsx', import.meta.url)),
             'gsap': fileURLToPath(new URL('./node_modules/gsap', import.meta.url)),
             'lenis': fileURLToPath(new URL('./node_modules/lenis', import.meta.url)),
         },
@@ -33,13 +33,18 @@ export default defineConfig({
     },
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.jsx'],
+            input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
         }),
         react(),
         tailwindcss(),
     ],
     server: {
+        host: 'localhost',
+        cors: true,
+        hmr: {
+            host: 'localhost',
+        },
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },

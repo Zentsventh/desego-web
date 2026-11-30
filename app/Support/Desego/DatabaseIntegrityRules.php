@@ -2,6 +2,8 @@
 
 namespace App\Support\Desego;
 
+use Illuminate\Support\Facades\Schema;
+
 class DatabaseIntegrityRules
 {
     /** @var array<string, array{0: string, 1: string}> */
@@ -43,6 +45,7 @@ class DatabaseIntegrityRules
         'details' => ['reservation_audit_logs', 'json_valid(details)'],
         'duration_rules' => ['reservation_configurations', 'json_valid(duration_rules)'],
         'raw_response' => ['reservation_payments', 'json_valid(raw_response)'],
+        'shape_data' => ['delivery_zones', 'json_valid(shape_data)'],
     ];
 
     /** @var array<string, array{0: string, 1: string, 2: string}> */
@@ -54,7 +57,12 @@ class DatabaseIntegrityRules
     /** @return array<string, array{0: string, 1: string}> */
     public static function checks(): array
     {
-        return self::RESTORED_CHECKS + self::PAYMENT_CHECKS + self::JSON_CHECKS;
+        $checks = self::RESTORED_CHECKS + self::PAYMENT_CHECKS + self::JSON_CHECKS;
+        if (! Schema::hasColumn('delivery_zones', 'shape_data')) {
+            unset($checks['shape_data']);
+        }
+
+        return $checks;
     }
 
     public static function normalizedExpression(string $expression): string

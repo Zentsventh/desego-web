@@ -1,1544 +1,854 @@
-CREATE TABLE `allergens` (
-  `id` int(10) UNSIGNED NOT NULL,
-  `name` varchar(80) NOT NULL,
-  `description` varchar(255) DEFAULT NULL,
-  `status` enum('active','inactive') NOT NULL DEFAULT 'active',
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `analytics_preferences` (
-  `user_id` bigint(20) UNSIGNED NOT NULL,
-  `metric_code` varchar(50) NOT NULL,
-  `is_visible` tinyint(1) NOT NULL DEFAULT 1,
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `api_access_tokens` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `name` varchar(120) NOT NULL,
-  `token_prefix` varchar(20) NOT NULL,
-  `token_hash` char(64) NOT NULL,
-  `scopes_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`scopes_json`)),
-  `status` enum('active','revoked') NOT NULL DEFAULT 'active',
-  `expires_at` datetime DEFAULT NULL,
-  `last_used_at` datetime DEFAULT NULL,
-  `created_by` bigint(20) UNSIGNED NOT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `revoked_at` datetime DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `api_rate_limit_windows` (
-  `token_id` bigint(20) UNSIGNED NOT NULL,
-  `window_start` datetime NOT NULL,
-  `request_count` int(10) UNSIGNED NOT NULL DEFAULT 1,
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `attendance_events` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `shift_id` bigint(20) UNSIGNED NOT NULL,
-  `employee_id` bigint(20) UNSIGNED NOT NULL,
-  `branch_id` bigint(20) UNSIGNED NOT NULL,
-  `event_type` enum('clock_in','clock_out','manual_adjustment') NOT NULL,
-  `recorded_at` datetime NOT NULL,
-  `recorded_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `source` enum('web','admin') NOT NULL DEFAULT 'web',
-  `notes` varchar(500) DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `audit_logs` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `event_code` varchar(100) NOT NULL,
-  `details` text DEFAULT NULL,
-  `ip_address` varchar(45) DEFAULT NULL,
-  `created_at` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `backup_history` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `file_name` varchar(180) DEFAULT NULL,
-  `secondary_file_name` varchar(180) DEFAULT NULL,
-  `backup_kind` enum('manual','automatic','pre_restore') NOT NULL DEFAULT 'manual',
-  `status` enum('completed','failed','deleted') NOT NULL DEFAULT 'completed',
-  `size_bytes` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
-  `sha256_hash` char(64) DEFAULT NULL,
-  `is_encrypted` tinyint(1) NOT NULL DEFAULT 1,
-  `verification_status` enum('pending','valid','invalid','deleted','not_available') NOT NULL DEFAULT 'pending',
-  `verified_at` datetime DEFAULT NULL,
-  `error_message` varchar(500) DEFAULT NULL,
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `branches` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `code` varchar(30) NOT NULL,
-  `name` varchar(150) NOT NULL,
-  `tax_id` varchar(20) DEFAULT NULL,
-  `phone` varchar(40) DEFAULT NULL,
-  `email` varchar(190) DEFAULT NULL,
-  `address` varchar(255) DEFAULT NULL,
-  `district` varchar(100) DEFAULT NULL,
-  `province` varchar(100) DEFAULT NULL,
-  `region` varchar(100) DEFAULT NULL,
-  `opening_time` time DEFAULT NULL,
-  `closing_time` time DEFAULT NULL,
-  `is_main` tinyint(1) NOT NULL DEFAULT 0,
-  `status` enum('active','inactive') NOT NULL DEFAULT 'active',
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `cash_movements` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `session_id` bigint(20) UNSIGNED NOT NULL,
-  `user_id` bigint(20) UNSIGNED NOT NULL,
-  `movement_type` enum('income','expense') NOT NULL,
-  `amount` decimal(12,2) NOT NULL,
-  `reference` varchar(120) DEFAULT NULL,
-  `notes` varchar(500) NOT NULL,
-  `created_at` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `cash_register_mutex` (
-  `id` tinyint(3) UNSIGNED NOT NULL,
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `cash_sessions` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `opened_by` bigint(20) UNSIGNED NOT NULL,
-  `closed_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `opening_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `expected_closing` decimal(12,2) DEFAULT NULL,
-  `counted_closing` decimal(12,2) DEFAULT NULL,
-  `difference_amount` decimal(12,2) DEFAULT NULL,
-  `status` enum('open','closed') NOT NULL DEFAULT 'open',
-  `opening_notes` varchar(500) DEFAULT NULL,
-  `closing_notes` varchar(500) DEFAULT NULL,
-  `opened_at` datetime NOT NULL,
-  `closed_at` datetime DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `categories` (
-  `id` int(10) UNSIGNED NOT NULL,
-  `slug` varchar(100) NOT NULL,
-  `name` varchar(80) NOT NULL,
-  `description` varchar(255) DEFAULT NULL,
-  `status` enum('active','inactive') NOT NULL DEFAULT 'active',
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `customers` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `customer_code` varchar(24) DEFAULT NULL,
-  `full_name` varchar(120) NOT NULL,
-  `document_type` enum('DNI','RUC','CE','PASAPORTE','OTRO','SIN_DOCUMENTO') NOT NULL DEFAULT 'SIN_DOCUMENTO',
-  `document_number` varchar(30) DEFAULT NULL,
-  `phone` varchar(30) DEFAULT NULL,
-  `email` varchar(190) DEFAULT NULL,
-  `birth_date` date DEFAULT NULL,
-  `notes` varchar(500) DEFAULT NULL,
-  `status` enum('active','inactive') NOT NULL DEFAULT 'active',
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `customer_addresses` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `customer_id` bigint(20) UNSIGNED NOT NULL,
-  `label` varchar(60) NOT NULL DEFAULT 'Casa',
-  `recipient_name` varchar(120) DEFAULT NULL,
-  `phone` varchar(30) DEFAULT NULL,
-  `address_line` varchar(255) NOT NULL,
-  `reference` varchar(255) DEFAULT NULL,
-  `district` varchar(100) DEFAULT NULL,
-  `province` varchar(100) DEFAULT NULL,
-  `department` varchar(100) DEFAULT NULL,
-  `postal_code` varchar(20) DEFAULT NULL,
-  `latitude` decimal(10,7) DEFAULT NULL,
-  `longitude` decimal(10,7) DEFAULT NULL,
-  `is_default` tinyint(1) NOT NULL DEFAULT 0,
-  `status` enum('active','inactive') NOT NULL DEFAULT 'active',
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `employees` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `employee_code` varchar(30) DEFAULT NULL,
-  `full_name` varchar(150) NOT NULL,
-  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `branch_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `job_title` varchar(100) NOT NULL,
-  `phone` varchar(40) DEFAULT NULL,
-  `email` varchar(190) DEFAULT NULL,
-  `employment_type` enum('full_time','part_time','temporary','contractor') NOT NULL DEFAULT 'full_time',
-  `hire_date` date DEFAULT NULL,
-  `hourly_rate` decimal(12,2) DEFAULT NULL,
-  `status` enum('active','inactive') NOT NULL DEFAULT 'active',
-  `notes` varchar(1000) DEFAULT NULL,
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `employee_shifts` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `employee_id` bigint(20) UNSIGNED NOT NULL,
-  `branch_id` bigint(20) UNSIGNED NOT NULL,
-  `shift_date` date NOT NULL,
-  `start_time` time NOT NULL,
-  `end_time` time NOT NULL,
-  `break_minutes` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
-  `status` enum('scheduled','in_progress','completed','cancelled') NOT NULL DEFAULT 'scheduled',
-  `actual_start_at` datetime DEFAULT NULL,
-  `actual_end_at` datetime DEFAULT NULL,
-  `notes` varchar(1000) DEFAULT NULL,
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `ingredients` (
-  `id` int(10) UNSIGNED NOT NULL,
-  `name` varchar(100) NOT NULL,
-  `description` varchar(255) DEFAULT NULL,
-  `unit` varchar(12) NOT NULL DEFAULT 'g',
-  `stock_quantity` decimal(14,3) NOT NULL DEFAULT 0.000,
-  `min_stock` decimal(14,3) NOT NULL DEFAULT 0.000,
-  `cost_per_unit` decimal(14,4) NOT NULL DEFAULT 0.0000,
-  `status` enum('active','inactive') NOT NULL DEFAULT 'active',
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `ingredient_allergens` (
-  `ingredient_id` int(10) UNSIGNED NOT NULL,
-  `allergen_id` int(10) UNSIGNED NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `ingredient_cost_history` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `ingredient_id` int(10) UNSIGNED NOT NULL,
-  `supplier_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `purchase_order_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `receipt_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `previous_unit_cost` decimal(14,4) NOT NULL,
-  `new_unit_cost` decimal(14,4) NOT NULL,
-  `quantity_received` decimal(14,3) NOT NULL DEFAULT 0.000,
-  `costing_method` enum('FIFO','LIFO','AVG') NOT NULL DEFAULT 'FIFO',
-  `reason` varchar(255) NOT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `integration_events` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `integration_code` varchar(60) NOT NULL,
-  `event_code` varchar(80) NOT NULL,
-  `status` enum('success','warning','error') NOT NULL,
-  `message` varchar(500) NOT NULL,
-  `details_json` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`details_json`)),
-  `actor_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `integration_registry` (
-  `id` int(10) UNSIGNED NOT NULL,
-  `integration_code` varchar(60) NOT NULL,
-  `name` varchar(120) NOT NULL,
-  `category` enum('email','messaging','maps','payments','webhook','api','other') NOT NULL DEFAULT 'other',
-  `description` varchar(500) DEFAULT NULL,
-  `endpoint_url` varchar(500) DEFAULT NULL,
-  `environment_key` varchar(100) DEFAULT NULL COMMENT 'Nombre de variable de entorno. Nunca guardar secretos aquí.',
-  `is_enabled` tinyint(1) NOT NULL DEFAULT 0,
-  `last_check_status` enum('not_checked','configured','needs_configuration','invalid','error') NOT NULL DEFAULT 'not_checked',
-  `last_check_message` varchar(500) DEFAULT NULL,
-  `last_checked_at` datetime DEFAULT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `inventory_cost_layers` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `ingredient_id` int(10) UNSIGNED NOT NULL,
-  `layer_type` enum('opening','purchase','adjustment') NOT NULL DEFAULT 'purchase',
-  `receipt_item_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `quantity_received` decimal(14,3) NOT NULL,
-  `quantity_remaining` decimal(14,3) NOT NULL,
-  `unit_cost` decimal(14,4) NOT NULL,
-  `notes` varchar(255) DEFAULT NULL,
-  `received_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `inventory_movements` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `ingredient_id` int(10) UNSIGNED NOT NULL,
-  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `movement_type` enum('initial','entry','exit','adjustment','waste','sale') NOT NULL,
-  `quantity_delta` decimal(14,3) NOT NULL,
-  `previous_quantity` decimal(14,3) NOT NULL,
-  `new_quantity` decimal(14,3) NOT NULL,
-  `unit_cost` decimal(14,4) NOT NULL DEFAULT 0.0000,
-  `reference` varchar(120) DEFAULT NULL,
-  `notes` varchar(500) DEFAULT NULL,
-  `created_at` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `invoices` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `order_id` bigint(20) UNSIGNED NOT NULL,
-  `document_type` enum('boleta','factura') NOT NULL,
-  `series` varchar(4) NOT NULL,
-  `sequential_number` bigint(20) UNSIGNED NOT NULL,
-  `document_number` varchar(24) NOT NULL,
-  `buyer_name` varchar(160) NOT NULL,
-  `buyer_document_type` enum('DNI','RUC','CE','Pasaporte','Sin documento') NOT NULL DEFAULT 'Sin documento',
-  `buyer_document` varchar(20) DEFAULT NULL,
-  `buyer_address` varchar(255) DEFAULT NULL,
-  `currency` char(3) NOT NULL DEFAULT 'PEN',
-  `order_subtotal` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `order_discount` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `taxable_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `igv_rate` decimal(5,2) NOT NULL DEFAULT 18.00,
-  `igv_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `total` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `status` enum('issued','voided') NOT NULL DEFAULT 'issued',
-  `notes` varchar(500) DEFAULT NULL,
-  `issued_by` bigint(20) UNSIGNED NOT NULL,
-  `issued_at` datetime NOT NULL,
-  `voided_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `voided_at` datetime DEFAULT NULL,
-  `void_reason` varchar(255) DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `invoice_items` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `invoice_id` bigint(20) UNSIGNED NOT NULL,
-  `product_name` varchar(120) NOT NULL,
-  `quantity` int(10) UNSIGNED NOT NULL,
-  `unit_price` decimal(12,2) NOT NULL,
-  `line_total` decimal(12,2) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `invoice_sequences` (
-  `document_type` enum('boleta','factura') NOT NULL,
-  `series` varchar(4) NOT NULL,
-  `current_number` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `loyalty_accounts` (
-  `customer_id` bigint(20) UNSIGNED NOT NULL,
-  `points_balance` int(11) NOT NULL DEFAULT 0,
-  `lifetime_earned` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
-  `lifetime_redeemed` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `loyalty_redemptions` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `redemption_code` char(12) NOT NULL,
-  `customer_id` bigint(20) UNSIGNED NOT NULL,
-  `reward_id` bigint(20) UNSIGNED NOT NULL,
-  `points_spent` int(10) UNSIGNED NOT NULL,
-  `status` enum('issued','used','cancelled') NOT NULL DEFAULT 'issued',
-  `issued_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `used_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `issued_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `used_at` datetime DEFAULT NULL,
-  `cancelled_at` datetime DEFAULT NULL,
-  `notes` varchar(255) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `loyalty_rewards` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `reward_code` varchar(32) NOT NULL,
-  `name` varchar(120) NOT NULL,
-  `description` varchar(255) DEFAULT NULL,
-  `reward_type` enum('discount','free_product') NOT NULL DEFAULT 'discount',
-  `points_cost` int(10) UNSIGNED NOT NULL,
-  `discount_amount` decimal(10,2) NOT NULL DEFAULT 0.00,
-  `product_id` int(10) UNSIGNED DEFAULT NULL,
-  `stock_limit` int(10) UNSIGNED DEFAULT NULL,
-  `redeemed_count` int(10) UNSIGNED NOT NULL DEFAULT 0,
-  `starts_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `ends_at` datetime DEFAULT NULL,
-  `status` enum('active','inactive') NOT NULL DEFAULT 'active',
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `loyalty_settings` (
-  `id` tinyint(3) UNSIGNED NOT NULL,
-  `soles_per_point` decimal(10,2) NOT NULL DEFAULT 10.00,
-  `minimum_eligible_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `points_expiry_days` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0 = los puntos no vencen automáticamente en esta versión',
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `loyalty_transactions` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `customer_id` bigint(20) UNSIGNED NOT NULL,
-  `order_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `reward_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `redemption_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `transaction_type` enum('earn','redeem','adjustment','order_refund','reward_cancel') NOT NULL,
-  `points_delta` int(11) NOT NULL,
-  `balance_after` int(11) NOT NULL,
-  `description` varchar(255) NOT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `notifications` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `recipient_user_id` bigint(20) UNSIGNED DEFAULT NULL COMMENT 'NULL significa aviso para todos los usuarios activos',
-  `title` varchar(150) NOT NULL,
-  `message` varchar(1000) NOT NULL,
-  `category` enum('info','success','warning','error') NOT NULL DEFAULT 'info',
-  `target_view` varchar(40) DEFAULT NULL,
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `notification_reads` (
-  `notification_id` bigint(20) UNSIGNED NOT NULL,
-  `user_id` bigint(20) UNSIGNED NOT NULL,
-  `read_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `orders` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `order_number` varchar(24) DEFAULT NULL,
-  `customer_name` varchar(100) NOT NULL DEFAULT 'Consumidor final',
-  `customer_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `order_type` enum('Mesa','Delivery','Para llevar') NOT NULL DEFAULT 'Mesa',
-  `order_channel` enum('admin','web') NOT NULL DEFAULT 'admin',
-  `web_checkout_key` varchar(64) DEFAULT NULL,
-  `table_label` varchar(40) DEFAULT NULL,
-  `notes` varchar(500) DEFAULT NULL,
-  `status` enum('Pendiente','Preparando','Listo','En reparto','Entregado','Cancelado') NOT NULL DEFAULT 'Pendiente',
-  `payment_status` enum('Pendiente','Pagado','Reembolsado') NOT NULL DEFAULT 'Pendiente',
-  `payment_method` varchar(30) DEFAULT NULL,
-  `payment_preference` varchar(30) DEFAULT NULL,
-  `subtotal` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `discount` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `promotion_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `promotion_code` varchar(40) DEFAULT NULL,
-  `total` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `created_by` bigint(20) UNSIGNED NOT NULL,
-  `cash_session_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL,
-  `paid_at` datetime DEFAULT NULL,
-  `completed_at` datetime DEFAULT NULL,
-  `cancelled_at` datetime DEFAULT NULL,
-  `updated_at` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `order_delivery_details` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `order_id` bigint(20) UNSIGNED NOT NULL,
-  `customer_address_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `recipient_phone` varchar(30) DEFAULT NULL,
-  `address_line` varchar(255) DEFAULT NULL,
-  `zone` varchar(100) DEFAULT NULL,
-  `courier_user_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `delivery_fee` decimal(10,2) NOT NULL DEFAULT 0.00,
-  `status` enum('Pendiente','Asignado','En reparto','Entregado','Incidencia') NOT NULL DEFAULT 'Pendiente',
-  `estimated_delivery_at` datetime DEFAULT NULL,
-  `picked_up_at` datetime DEFAULT NULL,
-  `delivered_at` datetime DEFAULT NULL,
-  `incident_notes` varchar(500) DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `order_ingredients` (
-  `order_id` bigint(20) UNSIGNED NOT NULL,
-  `ingredient_id` int(10) UNSIGNED NOT NULL,
-  `consumed_quantity` decimal(14,3) NOT NULL,
-  `unit` varchar(12) NOT NULL,
-  `unit_cost` decimal(14,4) NOT NULL DEFAULT 0.0000,
-  `restored_at` datetime DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `order_items` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `order_id` bigint(20) UNSIGNED NOT NULL,
-  `product_id` int(10) UNSIGNED NOT NULL,
-  `product_name` varchar(100) NOT NULL,
-  `unit_price` decimal(10,2) NOT NULL,
-  `quantity` int(10) UNSIGNED NOT NULL,
-  `line_total` decimal(12,2) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `password_reset_tokens` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `email_hash` char(64) NOT NULL,
-  `token_hash` char(64) DEFAULT NULL,
-  `request_ip_hash` char(64) NOT NULL,
-  `expires_at` datetime DEFAULT NULL,
-  `used_at` datetime DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `payments` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `order_id` bigint(20) UNSIGNED NOT NULL,
-  `cash_session_id` bigint(20) UNSIGNED NOT NULL,
-  `user_id` bigint(20) UNSIGNED NOT NULL,
-  `payment_type` enum('payment','refund') NOT NULL DEFAULT 'payment',
-  `method` enum('Efectivo','Yape/Plin','Tarjeta','Transferencia') NOT NULL,
-  `amount` decimal(12,2) NOT NULL,
-  `notes` varchar(255) DEFAULT NULL,
-  `created_at` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `permissions` (
-  `id` int(10) UNSIGNED NOT NULL,
-  `code` varchar(80) NOT NULL,
-  `name` varchar(120) NOT NULL,
-  `module` varchar(60) NOT NULL,
-  `description` varchar(255) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `products` (
-  `id` int(10) UNSIGNED NOT NULL,
-  `category_id` int(10) UNSIGNED NOT NULL,
-  `slug` varchar(120) NOT NULL,
-  `name` varchar(100) NOT NULL,
-  `description` varchar(500) DEFAULT NULL,
-  `price` decimal(10,2) NOT NULL DEFAULT 0.00,
-  `emoji` varchar(16) NOT NULL DEFAULT '',
-  `status` enum('available','unavailable') NOT NULL DEFAULT 'available',
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `product_ingredients` (
-  `product_id` int(10) UNSIGNED NOT NULL,
-  `ingredient_id` int(10) UNSIGNED NOT NULL,
-  `quantity` decimal(14,3) NOT NULL DEFAULT 0.000 COMMENT 'Cantidad de ingrediente utilizada por una porción; usa la unidad base del ingrediente.'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `product_reviews` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `order_id` bigint(20) UNSIGNED NOT NULL,
-  `product_id` int(10) UNSIGNED NOT NULL,
-  `customer_id` bigint(20) UNSIGNED NOT NULL,
-  `reviewer_name` varchar(120) NOT NULL,
-  `rating` tinyint(3) UNSIGNED NOT NULL,
-  `title` varchar(120) DEFAULT NULL,
-  `comment` varchar(1000) NOT NULL,
-  `status` enum('pending','approved','rejected') NOT NULL DEFAULT 'pending',
-  `moderated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `moderated_at` datetime DEFAULT NULL,
-  `moderator_note` varchar(500) DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-);
-
-CREATE TABLE `promotions` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `name` varchar(120) NOT NULL,
-  `description` varchar(255) DEFAULT NULL,
-  `promotion_type` enum('coupon','automatic') NOT NULL DEFAULT 'coupon',
-  `code` varchar(40) DEFAULT NULL,
-  `discount_type` enum('percentage','fixed') NOT NULL DEFAULT 'percentage',
-  `discount_value` decimal(10,2) NOT NULL,
-  `max_discount` decimal(10,2) DEFAULT NULL,
-  `min_subtotal` decimal(10,2) NOT NULL DEFAULT 0.00,
-  `starts_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `ends_at` datetime DEFAULT NULL,
-  `usage_limit` int(10) UNSIGNED DEFAULT NULL,
-  `usage_count` int(10) UNSIGNED NOT NULL DEFAULT 0,
-  `per_customer_limit` int(10) UNSIGNED NOT NULL DEFAULT 1,
-  `status` enum('active','inactive') NOT NULL DEFAULT 'active',
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `promotion_redemptions` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `promotion_id` bigint(20) UNSIGNED NOT NULL,
-  `order_id` bigint(20) UNSIGNED NOT NULL,
-  `customer_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `customer_key` char(64) DEFAULT NULL,
-  `code_snapshot` varchar(40) DEFAULT NULL,
-  `discount_amount` decimal(12,2) NOT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `purchase_orders` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `order_number` varchar(32) NOT NULL,
-  `supplier_id` bigint(20) UNSIGNED NOT NULL,
-  `status` enum('draft','sent','partially_received','received','cancelled') NOT NULL DEFAULT 'draft',
-  `order_date` date NOT NULL,
-  `expected_date` date DEFAULT NULL,
-  `supplier_reference` varchar(120) DEFAULT NULL,
-  `notes` varchar(1000) DEFAULT NULL,
-  `subtotal` decimal(14,2) NOT NULL DEFAULT 0.00,
-  `tax_rate` decimal(5,2) NOT NULL DEFAULT 0.00,
-  `tax_amount` decimal(14,2) NOT NULL DEFAULT 0.00,
-  `shipping_cost` decimal(14,2) NOT NULL DEFAULT 0.00,
-  `total_amount` decimal(14,2) NOT NULL DEFAULT 0.00,
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `sent_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `sent_at` datetime DEFAULT NULL,
-  `received_at` datetime DEFAULT NULL,
-  `cancelled_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `cancelled_at` datetime DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `purchase_order_items` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `purchase_order_id` bigint(20) UNSIGNED NOT NULL,
-  `ingredient_id` int(10) UNSIGNED NOT NULL,
-  `ingredient_name_snapshot` varchar(100) NOT NULL,
-  `unit` varchar(12) NOT NULL,
-  `ordered_quantity` decimal(14,3) NOT NULL,
-  `received_quantity` decimal(14,3) NOT NULL DEFAULT 0.000,
-  `unit_cost` decimal(14,4) NOT NULL,
-  `line_total` decimal(14,2) NOT NULL,
-  `notes` varchar(255) DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `purchase_receipts` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `receipt_number` varchar(32) NOT NULL,
-  `purchase_order_id` bigint(20) UNSIGNED NOT NULL,
-  `supplier_id` bigint(20) UNSIGNED NOT NULL,
-  `supplier_invoice` varchar(120) DEFAULT NULL,
-  `notes` varchar(1000) DEFAULT NULL,
-  `received_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `received_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `purchase_receipt_items` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `receipt_id` bigint(20) UNSIGNED NOT NULL,
-  `purchase_order_item_id` bigint(20) UNSIGNED NOT NULL,
-  `ingredient_id` int(10) UNSIGNED NOT NULL,
-  `quantity` decimal(14,3) NOT NULL,
-  `unit_cost` decimal(14,4) NOT NULL,
-  `line_total` decimal(14,2) NOT NULL,
-  `stock_before` decimal(14,3) NOT NULL,
-  `stock_after` decimal(14,3) NOT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `remember_tokens` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `user_id` bigint(20) UNSIGNED NOT NULL,
-  `selector` char(24) NOT NULL,
-  `token_hash` char(64) NOT NULL,
-  `expires_at` datetime NOT NULL,
-  `created_at` datetime NOT NULL,
-  `last_used_at` datetime DEFAULT NULL,
-  `revoked_at` datetime DEFAULT NULL,
-  `user_agent` varchar(255) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `reservations` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `reservation_code` varchar(32) DEFAULT NULL,
-  `customer_name` varchar(100) NOT NULL,
-  `customer_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `customer_phone` varchar(30) DEFAULT NULL,
-  `customer_email` varchar(190) DEFAULT NULL,
-  `table_id` int(10) UNSIGNED NOT NULL,
-  `guest_count` tinyint(3) UNSIGNED NOT NULL,
-  `reservation_at` datetime NOT NULL,
-  `duration_minutes` smallint(5) UNSIGNED NOT NULL DEFAULT 120,
-  `status` enum('Pendiente','Confirmada','Sentada','Completada','Cancelada','No asistió') NOT NULL DEFAULT 'Confirmada',
-  `notes` varchar(500) DEFAULT NULL,
-  `created_by` bigint(20) UNSIGNED NOT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `restaurant_tables` (
-  `id` int(10) UNSIGNED NOT NULL,
-  `table_number` smallint(5) UNSIGNED NOT NULL,
-  `label` varchar(40) NOT NULL,
-  `zone` varchar(80) NOT NULL DEFAULT 'Salón principal',
-  `capacity` tinyint(3) UNSIGNED NOT NULL DEFAULT 4,
-  `operational_status` enum('available','occupied','maintenance') NOT NULL DEFAULT 'available',
-  `is_active` tinyint(1) NOT NULL DEFAULT 1,
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- DESEGO | Modelo físico revisado 2026-11-24
+-- MySQL 8.4 LTS, InnoDB. Ejecutar en una base NUEVA de pruebas; no elimina ni modifica tablas existentes.
+-- 61 tablas de negocio, 394 atributos lógicos + 1 columna generada; 94 FK.
+-- DDL revisado estáticamente, no ejecutado en MySQL. No sustituye migraciones Laravel ni pruebas de concurrencia.
+SET time_zone = '+00:00';
 
 CREATE TABLE `roles` (
-  `id` int(10) UNSIGNED NOT NULL,
-  `code` varchar(40) NOT NULL,
-  `name` varchar(80) NOT NULL,
-  `description` varchar(255) DEFAULT NULL,
-  `is_system` tinyint(1) NOT NULL DEFAULT 0,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `role_permissions` (
-  `role_id` int(10) UNSIGNED NOT NULL,
-  `permission_id` int(10) UNSIGNED NOT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `storefront_favorites` (
-  `visitor_key` char(64) NOT NULL,
-  `product_id` int(10) UNSIGNED NOT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `suppliers` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `name` varchar(160) NOT NULL,
-  `tax_id` varchar(20) DEFAULT NULL,
-  `contact_name` varchar(120) DEFAULT NULL,
-  `email` varchar(190) DEFAULT NULL,
-  `phone` varchar(40) DEFAULT NULL,
-  `address` varchar(255) DEFAULT NULL,
-  `city` varchar(100) DEFAULT NULL,
-  `notes` varchar(1000) DEFAULT NULL,
-  `rating` decimal(2,1) DEFAULT NULL COMMENT 'Valor manual opcional de 1 a 5 estrellas',
-  `status` enum('active','inactive') NOT NULL DEFAULT 'active',
-  `created_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `support_tickets` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `ticket_number` varchar(24) DEFAULT NULL,
-  `created_by` bigint(20) UNSIGNED NOT NULL,
-  `assigned_to` bigint(20) UNSIGNED DEFAULT NULL,
-  `subject` varchar(180) NOT NULL,
-  `category` enum('technical','orders','inventory','billing','access','other') NOT NULL DEFAULT 'other',
-  `priority` enum('low','normal','high','urgent') NOT NULL DEFAULT 'normal',
-  `status` enum('open','in_progress','waiting_user','resolved','closed') NOT NULL DEFAULT 'open',
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  `resolved_at` datetime DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `support_ticket_messages` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `ticket_id` bigint(20) UNSIGNED NOT NULL,
-  `author_id` bigint(20) UNSIGNED DEFAULT NULL,
-  `author_name` varchar(100) NOT NULL,
-  `message` text NOT NULL,
-  `is_internal` tinyint(1) NOT NULL DEFAULT 0,
-  `created_at` datetime NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `system_settings` (
-  `setting_key` varchar(80) NOT NULL,
-  `setting_value` varchar(500) NOT NULL,
-  `updated_by` bigint(20) UNSIGNED DEFAULT NULL,
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `users` (
-  `id` bigint(20) UNSIGNED NOT NULL,
-  `name` varchar(100) NOT NULL,
-  `email` varchar(190) NOT NULL,
-  `password_hash` varchar(255) NOT NULL,
-  `role_id` int(10) UNSIGNED NOT NULL,
-  `status` enum('active','inactive') NOT NULL DEFAULT 'active',
-  `failed_login_count` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
-  `locked_until` datetime DEFAULT NULL,
-  `last_login_at` datetime DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `user_preferences` (
-  `user_id` bigint(20) UNSIGNED NOT NULL,
-  `theme_tone` tinyint(3) UNSIGNED NOT NULL DEFAULT 72,
-  `show_notification_badge` tinyint(1) NOT NULL DEFAULT 1,
-  `desktop_notifications` tinyint(1) NOT NULL DEFAULT 0,
-  `sound_notifications` tinyint(1) NOT NULL DEFAULT 0,
-  `default_view` varchar(20) NOT NULL DEFAULT 'home',
-  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-);
-
-ALTER TABLE `allergens`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_allergens_name` (`name`),
-  ADD KEY `idx_allergens_status` (`status`);
-
-ALTER TABLE `analytics_preferences`
-  ADD PRIMARY KEY (`user_id`,`metric_code`);
-
-ALTER TABLE `api_access_tokens`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_api_access_token_hash` (`token_hash`),
-  ADD KEY `idx_api_tokens_status_expiry` (`status`,`expires_at`),
-  ADD KEY `fk_api_tokens_creator` (`created_by`);
-
-ALTER TABLE `api_rate_limit_windows`
-  ADD PRIMARY KEY (`token_id`,`window_start`),
-  ADD KEY `idx_api_rate_window_start` (`window_start`);
-
-ALTER TABLE `attendance_events`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_step14_attendance_employee_date` (`employee_id`,`recorded_at`),
-  ADD KEY `idx_step14_attendance_shift` (`shift_id`,`recorded_at`),
-  ADD KEY `fk_step14_attendance_branch` (`branch_id`),
-  ADD KEY `fk_step14_attendance_user` (`recorded_by`);
-
-ALTER TABLE `audit_logs`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_audit_event_date` (`event_code`,`created_at`),
-  ADD KEY `idx_audit_user_date` (`user_id`,`created_at`);
-
-ALTER TABLE `backup_history`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_step12_backup_date` (`created_at`,`status`),
-  ADD KEY `idx_step12_backup_status` (`status`,`backup_kind`),
-  ADD KEY `fk_step12_backup_user` (`created_by`);
-
-ALTER TABLE `branches`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_step14_branch_code` (`code`),
-  ADD KEY `idx_step14_branch_status` (`status`,`name`),
-  ADD KEY `fk_step14_branch_created_by` (`created_by`),
-  ADD KEY `fk_step14_branch_updated_by` (`updated_by`);
-
-ALTER TABLE `cash_movements`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_cash_movements_session_date` (`session_id`,`created_at`),
-  ADD KEY `fk_cash_movements_user` (`user_id`);
-
-ALTER TABLE `cash_register_mutex`
-  ADD PRIMARY KEY (`id`);
-
-ALTER TABLE `cash_sessions`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_cash_sessions_status` (`status`,`opened_at`),
-  ADD KEY `idx_cash_sessions_date` (`opened_at`),
-  ADD KEY `fk_cash_sessions_opened_by` (`opened_by`),
-  ADD KEY `fk_cash_sessions_closed_by` (`closed_by`);
-
-ALTER TABLE `categories`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_categories_slug` (`slug`),
-  ADD UNIQUE KEY `uq_categories_name` (`name`),
-  ADD KEY `idx_categories_status` (`status`);
-
-ALTER TABLE `customers`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_customers_code` (`customer_code`),
-  ADD UNIQUE KEY `uq_customers_document` (`document_type`,`document_number`),
-  ADD KEY `idx_customers_name` (`full_name`),
-  ADD KEY `idx_customers_phone` (`phone`),
-  ADD KEY `idx_customers_email` (`email`),
-  ADD KEY `idx_customers_status` (`status`),
-  ADD KEY `fk_customers_created_by` (`created_by`),
-  ADD KEY `fk_customers_updated_by` (`updated_by`);
-
-ALTER TABLE `customer_addresses`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_customer_addresses_customer` (`customer_id`,`status`,`is_default`),
-  ADD KEY `idx_customer_addresses_district` (`district`),
-  ADD KEY `fk_customer_addresses_created_by` (`created_by`),
-  ADD KEY `fk_customer_addresses_updated_by` (`updated_by`);
-
-ALTER TABLE `employees`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_step14_employee_code` (`employee_code`),
-  ADD UNIQUE KEY `uq_step14_employee_user` (`user_id`),
-  ADD KEY `idx_step14_employee_status_branch` (`status`,`branch_id`),
-  ADD KEY `idx_step14_employee_name` (`full_name`),
-  ADD KEY `fk_step14_employee_branch` (`branch_id`),
-  ADD KEY `fk_step14_employee_created_by` (`created_by`),
-  ADD KEY `fk_step14_employee_updated_by` (`updated_by`);
-
-ALTER TABLE `employee_shifts`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_step14_shift_date_status` (`shift_date`,`status`),
-  ADD KEY `idx_step14_shift_employee_date` (`employee_id`,`shift_date`,`status`),
-  ADD KEY `idx_step14_shift_branch_date` (`branch_id`,`shift_date`),
-  ADD KEY `fk_step14_shift_created_by` (`created_by`),
-  ADD KEY `fk_step14_shift_updated_by` (`updated_by`);
-
-ALTER TABLE `ingredients`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_ingredients_name` (`name`),
-  ADD KEY `idx_ingredients_status_stock` (`status`,`stock_quantity`,`min_stock`);
-
-ALTER TABLE `ingredient_allergens`
-  ADD PRIMARY KEY (`ingredient_id`,`allergen_id`),
-  ADD KEY `fk_ingredient_allergens_allergen` (`allergen_id`);
-
-ALTER TABLE `ingredient_cost_history`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_step13_cost_history_ingredient_date` (`ingredient_id`,`created_at`),
-  ADD KEY `idx_step13_cost_history_supplier_date` (`supplier_id`,`created_at`),
-  ADD KEY `fk_step13_cost_hist_order` (`purchase_order_id`),
-  ADD KEY `fk_step13_cost_hist_receipt` (`receipt_id`),
-  ADD KEY `fk_step13_cost_hist_user` (`user_id`);
-
-ALTER TABLE `integration_events`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_integration_events_code_date` (`integration_code`,`created_at`),
-  ADD KEY `fk_integration_events_actor` (`actor_id`);
-
-ALTER TABLE `integration_registry`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_integration_registry_code` (`integration_code`),
-  ADD KEY `fk_integration_registry_updated_by` (`updated_by`);
-
-ALTER TABLE `inventory_cost_layers`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_step13_cost_layer_receipt_item` (`receipt_item_id`),
-  ADD KEY `idx_step13_cost_layer_fifo` (`ingredient_id`,`received_at`,`id`),
-  ADD KEY `idx_step13_cost_layer_remaining` (`ingredient_id`,`quantity_remaining`);
-
-ALTER TABLE `inventory_movements`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_inventory_ingredient_date` (`ingredient_id`,`created_at`),
-  ADD KEY `idx_inventory_type_date` (`movement_type`,`created_at`),
-  ADD KEY `fk_inventory_user` (`user_id`);
-
-ALTER TABLE `invoices`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_step11_invoice_order` (`order_id`),
-  ADD UNIQUE KEY `uq_step11_invoice_number` (`document_type`,`series`,`sequential_number`),
-  ADD UNIQUE KEY `uq_step11_invoice_document` (`document_number`),
-  ADD KEY `idx_step11_invoice_date` (`issued_at`,`status`),
-  ADD KEY `idx_step11_invoice_buyer` (`buyer_document`,`buyer_name`),
-  ADD KEY `fk_step11_invoice_issuer` (`issued_by`),
-  ADD KEY `fk_step11_invoice_voider` (`voided_by`);
-
-ALTER TABLE `invoice_items`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_step11_invoice_items_invoice` (`invoice_id`);
-
-ALTER TABLE `invoice_sequences`
-  ADD PRIMARY KEY (`document_type`),
-  ADD UNIQUE KEY `uq_step11_invoice_series` (`series`);
-
-ALTER TABLE `loyalty_accounts`
-  ADD PRIMARY KEY (`customer_id`),
-  ADD KEY `idx_step9_loyalty_balance` (`points_balance`);
-
-ALTER TABLE `loyalty_redemptions`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_step9_loyalty_redemption_code` (`redemption_code`),
-  ADD KEY `idx_step9_redemption_customer` (`customer_id`,`issued_at`),
-  ADD KEY `idx_step9_redemption_status` (`status`,`issued_at`),
-  ADD KEY `fk_step9_redemption_reward` (`reward_id`),
-  ADD KEY `fk_step9_redemption_issued_by` (`issued_by`),
-  ADD KEY `fk_step9_redemption_used_by` (`used_by`);
-
-ALTER TABLE `loyalty_rewards`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_step9_loyalty_reward_code` (`reward_code`),
-  ADD KEY `idx_step9_loyalty_rewards_state` (`status`,`starts_at`,`ends_at`),
-  ADD KEY `fk_step9_loyalty_reward_product` (`product_id`),
-  ADD KEY `fk_step9_loyalty_reward_created_by` (`created_by`),
-  ADD KEY `fk_step9_loyalty_reward_updated_by` (`updated_by`);
-
-ALTER TABLE `loyalty_settings`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `fk_step9_loyalty_settings_user` (`updated_by`);
-
-ALTER TABLE `loyalty_transactions`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_step9_loyalty_order_type` (`order_id`,`transaction_type`),
-  ADD KEY `idx_step9_loyalty_customer_date` (`customer_id`,`created_at`),
-  ADD KEY `idx_step9_loyalty_type_date` (`transaction_type`,`created_at`),
-  ADD KEY `fk_step9_loyalty_tx_reward` (`reward_id`),
-  ADD KEY `fk_step9_loyalty_tx_redemption` (`redemption_id`),
-  ADD KEY `fk_step9_loyalty_tx_user` (`user_id`);
-
-ALTER TABLE `notifications`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_notifications_recipient_created` (`recipient_user_id`,`created_at`),
-  ADD KEY `idx_notifications_created` (`created_at`),
-  ADD KEY `fk_notifications_creator` (`created_by`);
-
-ALTER TABLE `notification_reads`
-  ADD PRIMARY KEY (`notification_id`,`user_id`),
-  ADD KEY `idx_notification_reads_user` (`user_id`,`read_at`);
-
-ALTER TABLE `orders`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_orders_number` (`order_number`),
-  ADD UNIQUE KEY `uq_orders_web_checkout_key` (`web_checkout_key`),
-  ADD KEY `idx_orders_status_date` (`status`,`created_at`),
-  ADD KEY `idx_orders_payment_date` (`payment_status`,`created_at`),
-  ADD KEY `idx_orders_customer` (`customer_name`),
-  ADD KEY `fk_orders_created_by` (`created_by`),
-  ADD KEY `fk_orders_cash_session` (`cash_session_id`),
-  ADD KEY `idx_orders_customer_id` (`customer_id`),
-  ADD KEY `idx_orders_channel_date` (`order_channel`,`created_at`),
-  ADD KEY `idx_orders_promotion` (`promotion_id`,`created_at`);
-
-ALTER TABLE `order_delivery_details`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_order_delivery_order` (`order_id`),
-  ADD KEY `idx_delivery_status_updated` (`status`,`updated_at`),
-  ADD KEY `idx_delivery_courier_status` (`courier_user_id`,`status`),
-  ADD KEY `idx_order_delivery_customer_address` (`customer_address_id`);
-
-ALTER TABLE `order_ingredients`
-  ADD PRIMARY KEY (`order_id`,`ingredient_id`),
-  ADD KEY `fk_order_ingredients_ingredient` (`ingredient_id`);
-
-ALTER TABLE `order_items`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_order_items_order` (`order_id`),
-  ADD KEY `idx_order_items_product` (`product_id`);
-
-ALTER TABLE `password_reset_tokens`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_password_reset_token_hash` (`token_hash`),
-  ADD KEY `idx_password_reset_user_created` (`user_id`,`created_at`),
-  ADD KEY `idx_password_reset_ip_created` (`request_ip_hash`,`created_at`),
-  ADD KEY `idx_password_reset_email_created` (`email_hash`,`created_at`),
-  ADD KEY `idx_password_reset_expiry` (`expires_at`,`used_at`);
-
-ALTER TABLE `payments`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_payments_session_date` (`cash_session_id`,`created_at`),
-  ADD KEY `idx_payments_order` (`order_id`,`payment_type`),
-  ADD KEY `idx_payments_method_date` (`method`,`created_at`),
-  ADD KEY `fk_payments_user` (`user_id`);
-
-ALTER TABLE `permissions`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_permissions_code` (`code`),
-  ADD KEY `idx_permissions_module` (`module`);
-
-ALTER TABLE `products`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_products_slug` (`slug`),
-  ADD KEY `idx_products_category_status` (`category_id`,`status`);
-
-ALTER TABLE `product_ingredients`
-  ADD PRIMARY KEY (`product_id`,`ingredient_id`),
-  ADD KEY `idx_product_ingredients_ingredient` (`ingredient_id`);
-
-ALTER TABLE `product_reviews`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_step10_review_order_product` (`order_id`,`product_id`),
-  ADD KEY `idx_step10_reviews_product_status` (`product_id`,`status`,`created_at`),
-  ADD KEY `idx_step10_reviews_customer` (`customer_id`,`created_at`),
-  ADD KEY `idx_step10_reviews_status_date` (`status`,`created_at`),
-  ADD KEY `fk_step10_review_moderator` (`moderated_by`);
-
-ALTER TABLE `promotions`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_promotions_code` (`code`),
-  ADD KEY `idx_promotions_status_dates` (`status`,`starts_at`,`ends_at`),
-  ADD KEY `idx_promotions_type_status` (`promotion_type`,`status`),
-  ADD KEY `fk_promotions_created_by` (`created_by`),
-  ADD KEY `fk_promotions_updated_by` (`updated_by`);
-
-ALTER TABLE `promotion_redemptions`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_promotion_redemptions_order` (`order_id`),
-  ADD KEY `idx_promotion_redemptions_promo_customer` (`promotion_id`,`customer_key`),
-  ADD KEY `idx_promotion_redemptions_customer` (`customer_id`,`created_at`);
-
-ALTER TABLE `purchase_orders`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_step13_purchase_order_number` (`order_number`),
-  ADD KEY `idx_step13_po_supplier_date` (`supplier_id`,`order_date`),
-  ADD KEY `idx_step13_po_status_date` (`status`,`order_date`),
-  ADD KEY `fk_step13_po_created_by` (`created_by`),
-  ADD KEY `fk_step13_po_sent_by` (`sent_by`),
-  ADD KEY `fk_step13_po_cancelled_by` (`cancelled_by`);
-
-ALTER TABLE `purchase_order_items`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_step13_poi_order` (`purchase_order_id`),
-  ADD KEY `idx_step13_poi_ingredient` (`ingredient_id`);
-
-ALTER TABLE `purchase_receipts`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_step13_receipt_number` (`receipt_number`),
-  ADD KEY `idx_step13_receipt_order` (`purchase_order_id`,`received_at`),
-  ADD KEY `fk_step13_receipt_supplier` (`supplier_id`),
-  ADD KEY `fk_step13_receipt_user` (`received_by`);
-
-ALTER TABLE `purchase_receipt_items`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_step13_receipt_item_receipt` (`receipt_id`),
-  ADD KEY `idx_step13_receipt_item_ingredient` (`ingredient_id`,`created_at`),
-  ADD KEY `fk_step13_receipt_item_order_item` (`purchase_order_item_id`);
-
-ALTER TABLE `remember_tokens`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_remember_selector` (`selector`),
-  ADD KEY `idx_remember_user_expiry` (`user_id`,`expires_at`);
-
-ALTER TABLE `reservations`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_reservations_code` (`reservation_code`),
-  ADD KEY `idx_reservations_table_time` (`table_id`,`reservation_at`,`status`),
-  ADD KEY `idx_reservations_time_status` (`reservation_at`,`status`),
-  ADD KEY `idx_reservations_customer_phone` (`customer_phone`),
-  ADD KEY `fk_reservations_created_by` (`created_by`),
-  ADD KEY `fk_reservations_updated_by` (`updated_by`),
-  ADD KEY `idx_reservations_customer_id` (`customer_id`);
-
-ALTER TABLE `restaurant_tables`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_restaurant_tables_number` (`table_number`),
-  ADD UNIQUE KEY `uq_restaurant_tables_label` (`label`),
-  ADD KEY `idx_restaurant_tables_status` (`is_active`,`operational_status`,`zone`),
-  ADD KEY `fk_restaurant_tables_created_by` (`created_by`),
-  ADD KEY `fk_restaurant_tables_updated_by` (`updated_by`);
-
-ALTER TABLE `roles`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_roles_code` (`code`);
-
-ALTER TABLE `role_permissions`
-  ADD PRIMARY KEY (`role_id`,`permission_id`),
-  ADD KEY `fk_role_permissions_permission` (`permission_id`);
-
-ALTER TABLE `storefront_favorites`
-  ADD PRIMARY KEY (`visitor_key`,`product_id`),
-  ADD KEY `idx_step10_favorites_product` (`product_id`);
-
-ALTER TABLE `suppliers`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_suppliers_tax_id` (`tax_id`),
-  ADD KEY `idx_suppliers_status_name` (`status`,`name`),
-  ADD KEY `idx_suppliers_email` (`email`),
-  ADD KEY `fk_step13_supplier_created_by` (`created_by`),
-  ADD KEY `fk_step13_supplier_updated_by` (`updated_by`);
-
-ALTER TABLE `support_tickets`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_support_ticket_number` (`ticket_number`),
-  ADD KEY `idx_support_ticket_status_priority` (`status`,`priority`,`updated_at`),
-  ADD KEY `idx_support_ticket_owner` (`created_by`,`updated_at`),
-  ADD KEY `fk_support_ticket_assignee` (`assigned_to`);
-
-ALTER TABLE `support_ticket_messages`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `idx_support_messages_ticket` (`ticket_id`,`created_at`),
-  ADD KEY `fk_support_message_author` (`author_id`);
-
-ALTER TABLE `system_settings`
-  ADD PRIMARY KEY (`setting_key`),
-  ADD KEY `fk_step12_setting_user` (`updated_by`);
-
-ALTER TABLE `users`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `uq_users_email` (`email`),
-  ADD KEY `idx_users_role_status` (`role_id`,`status`);
-
-ALTER TABLE `user_preferences`
-  ADD PRIMARY KEY (`user_id`);
-
-ALTER TABLE `allergens`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
-
-ALTER TABLE `api_access_tokens`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `attendance_events`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `audit_logs`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `backup_history`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `branches`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
-
-ALTER TABLE `cash_movements`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `cash_sessions`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `categories`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
-
-ALTER TABLE `customers`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `customer_addresses`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `employees`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `employee_shifts`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `ingredients`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=33;
-
-ALTER TABLE `ingredient_cost_history`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `integration_events`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `integration_registry`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
-
-ALTER TABLE `inventory_cost_layers`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=32;
-
-ALTER TABLE `inventory_movements`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=32;
-
-ALTER TABLE `invoices`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `invoice_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `loyalty_redemptions`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `loyalty_rewards`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
-
-ALTER TABLE `loyalty_transactions`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `notifications`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `orders`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `order_delivery_details`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `order_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `password_reset_tokens`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `payments`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `permissions`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=85;
-
-ALTER TABLE `products`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
-
-ALTER TABLE `product_reviews`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `promotions`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `promotion_redemptions`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `purchase_orders`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `purchase_order_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `purchase_receipts`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `purchase_receipt_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `remember_tokens`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `reservations`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `restaurant_tables`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=49;
-
-ALTER TABLE `roles`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
-
-ALTER TABLE `suppliers`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `support_tickets`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `support_ticket_messages`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `users`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `analytics_preferences`
-  ADD CONSTRAINT `fk_step12_analytics_pref_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `api_access_tokens`
-  ADD CONSTRAINT `fk_api_tokens_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`);
-
-ALTER TABLE `api_rate_limit_windows`
-  ADD CONSTRAINT `fk_api_rate_limit_token` FOREIGN KEY (`token_id`) REFERENCES `api_access_tokens` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `attendance_events`
-  ADD CONSTRAINT `fk_step14_attendance_branch` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`),
-  ADD CONSTRAINT `fk_step14_attendance_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`),
-  ADD CONSTRAINT `fk_step14_attendance_shift` FOREIGN KEY (`shift_id`) REFERENCES `employee_shifts` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_step14_attendance_user` FOREIGN KEY (`recorded_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `audit_logs`
-  ADD CONSTRAINT `fk_audit_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `backup_history`
-  ADD CONSTRAINT `fk_step12_backup_user` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `branches`
-  ADD CONSTRAINT `fk_step14_branch_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step14_branch_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `cash_movements`
-  ADD CONSTRAINT `fk_cash_movements_session` FOREIGN KEY (`session_id`) REFERENCES `cash_sessions` (`id`),
-  ADD CONSTRAINT `fk_cash_movements_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
-
-ALTER TABLE `cash_sessions`
-  ADD CONSTRAINT `fk_cash_sessions_closed_by` FOREIGN KEY (`closed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_cash_sessions_opened_by` FOREIGN KEY (`opened_by`) REFERENCES `users` (`id`);
-
-ALTER TABLE `customers`
-  ADD CONSTRAINT `fk_customers_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_customers_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `customer_addresses`
-  ADD CONSTRAINT `fk_customer_addresses_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_customer_addresses_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_customer_addresses_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `employees`
-  ADD CONSTRAINT `fk_step14_employee_branch` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step14_employee_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step14_employee_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step14_employee_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `employee_shifts`
-  ADD CONSTRAINT `fk_step14_shift_branch` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`),
-  ADD CONSTRAINT `fk_step14_shift_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step14_shift_employee` FOREIGN KEY (`employee_id`) REFERENCES `employees` (`id`),
-  ADD CONSTRAINT `fk_step14_shift_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `ingredient_allergens`
-  ADD CONSTRAINT `fk_ingredient_allergens_allergen` FOREIGN KEY (`allergen_id`) REFERENCES `allergens` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_ingredient_allergens_ingredient` FOREIGN KEY (`ingredient_id`) REFERENCES `ingredients` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `ingredient_cost_history`
-  ADD CONSTRAINT `fk_step13_cost_hist_ingredient` FOREIGN KEY (`ingredient_id`) REFERENCES `ingredients` (`id`),
-  ADD CONSTRAINT `fk_step13_cost_hist_order` FOREIGN KEY (`purchase_order_id`) REFERENCES `purchase_orders` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step13_cost_hist_receipt` FOREIGN KEY (`receipt_id`) REFERENCES `purchase_receipts` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step13_cost_hist_supplier` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step13_cost_hist_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `integration_events`
-  ADD CONSTRAINT `fk_integration_events_actor` FOREIGN KEY (`actor_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `integration_registry`
-  ADD CONSTRAINT `fk_integration_registry_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `inventory_cost_layers`
-  ADD CONSTRAINT `fk_step13_cost_layer_ingredient` FOREIGN KEY (`ingredient_id`) REFERENCES `ingredients` (`id`),
-  ADD CONSTRAINT `fk_step13_cost_layer_receipt_item` FOREIGN KEY (`receipt_item_id`) REFERENCES `purchase_receipt_items` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `inventory_movements`
-  ADD CONSTRAINT `fk_inventory_ingredient` FOREIGN KEY (`ingredient_id`) REFERENCES `ingredients` (`id`),
-  ADD CONSTRAINT `fk_inventory_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `invoices`
-  ADD CONSTRAINT `fk_step11_invoice_issuer` FOREIGN KEY (`issued_by`) REFERENCES `users` (`id`),
-  ADD CONSTRAINT `fk_step11_invoice_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`),
-  ADD CONSTRAINT `fk_step11_invoice_voider` FOREIGN KEY (`voided_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `invoice_items`
-  ADD CONSTRAINT `fk_step11_invoice_items_invoice` FOREIGN KEY (`invoice_id`) REFERENCES `invoices` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `loyalty_accounts`
-  ADD CONSTRAINT `fk_step9_loyalty_account_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `loyalty_redemptions`
-  ADD CONSTRAINT `fk_step9_redemption_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`),
-  ADD CONSTRAINT `fk_step9_redemption_issued_by` FOREIGN KEY (`issued_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step9_redemption_reward` FOREIGN KEY (`reward_id`) REFERENCES `loyalty_rewards` (`id`),
-  ADD CONSTRAINT `fk_step9_redemption_used_by` FOREIGN KEY (`used_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `loyalty_rewards`
-  ADD CONSTRAINT `fk_step9_loyalty_reward_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step9_loyalty_reward_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step9_loyalty_reward_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `loyalty_settings`
-  ADD CONSTRAINT `fk_step9_loyalty_settings_user` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `loyalty_transactions`
-  ADD CONSTRAINT `fk_step9_loyalty_tx_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_step9_loyalty_tx_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step9_loyalty_tx_redemption` FOREIGN KEY (`redemption_id`) REFERENCES `loyalty_redemptions` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step9_loyalty_tx_reward` FOREIGN KEY (`reward_id`) REFERENCES `loyalty_rewards` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step9_loyalty_tx_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `notifications`
-  ADD CONSTRAINT `fk_notifications_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_notifications_recipient` FOREIGN KEY (`recipient_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `notification_reads`
-  ADD CONSTRAINT `fk_notification_reads_notification` FOREIGN KEY (`notification_id`) REFERENCES `notifications` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_notification_reads_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `orders`
-  ADD CONSTRAINT `fk_orders_cash_session` FOREIGN KEY (`cash_session_id`) REFERENCES `cash_sessions` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_orders_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
-  ADD CONSTRAINT `fk_orders_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_orders_promotion` FOREIGN KEY (`promotion_id`) REFERENCES `promotions` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `order_delivery_details`
-  ADD CONSTRAINT `fk_delivery_courier` FOREIGN KEY (`courier_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_delivery_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_order_delivery_customer_address` FOREIGN KEY (`customer_address_id`) REFERENCES `customer_addresses` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `order_ingredients`
-  ADD CONSTRAINT `fk_order_ingredients_ingredient` FOREIGN KEY (`ingredient_id`) REFERENCES `ingredients` (`id`),
-  ADD CONSTRAINT `fk_order_ingredients_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `order_items`
-  ADD CONSTRAINT `fk_order_items_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_order_items_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`);
-
-ALTER TABLE `password_reset_tokens`
-  ADD CONSTRAINT `fk_password_reset_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `payments`
-  ADD CONSTRAINT `fk_payments_cash_session` FOREIGN KEY (`cash_session_id`) REFERENCES `cash_sessions` (`id`),
-  ADD CONSTRAINT `fk_payments_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`),
-  ADD CONSTRAINT `fk_payments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
-
-ALTER TABLE `products`
-  ADD CONSTRAINT `fk_products_category` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`);
-
-ALTER TABLE `product_ingredients`
-  ADD CONSTRAINT `fk_product_ingredients_ingredient` FOREIGN KEY (`ingredient_id`) REFERENCES `ingredients` (`id`),
-  ADD CONSTRAINT `fk_product_ingredients_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `product_reviews`
-  ADD CONSTRAINT `fk_step10_review_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_step10_review_moderator` FOREIGN KEY (`moderated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step10_review_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_step10_review_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `promotions`
-  ADD CONSTRAINT `fk_promotions_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_promotions_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `promotion_redemptions`
-  ADD CONSTRAINT `fk_promotion_redemptions_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_promotion_redemptions_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_promotion_redemptions_promotion` FOREIGN KEY (`promotion_id`) REFERENCES `promotions` (`id`);
-
-ALTER TABLE `purchase_orders`
-  ADD CONSTRAINT `fk_step13_po_cancelled_by` FOREIGN KEY (`cancelled_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step13_po_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step13_po_sent_by` FOREIGN KEY (`sent_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step13_po_supplier` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`);
-
-ALTER TABLE `purchase_order_items`
-  ADD CONSTRAINT `fk_step13_poi_ingredient` FOREIGN KEY (`ingredient_id`) REFERENCES `ingredients` (`id`),
-  ADD CONSTRAINT `fk_step13_poi_order` FOREIGN KEY (`purchase_order_id`) REFERENCES `purchase_orders` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `purchase_receipts`
-  ADD CONSTRAINT `fk_step13_receipt_order` FOREIGN KEY (`purchase_order_id`) REFERENCES `purchase_orders` (`id`),
-  ADD CONSTRAINT `fk_step13_receipt_supplier` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers` (`id`),
-  ADD CONSTRAINT `fk_step13_receipt_user` FOREIGN KEY (`received_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `purchase_receipt_items`
-  ADD CONSTRAINT `fk_step13_receipt_item_ingredient` FOREIGN KEY (`ingredient_id`) REFERENCES `ingredients` (`id`),
-  ADD CONSTRAINT `fk_step13_receipt_item_order_item` FOREIGN KEY (`purchase_order_item_id`) REFERENCES `purchase_order_items` (`id`),
-  ADD CONSTRAINT `fk_step13_receipt_item_receipt` FOREIGN KEY (`receipt_id`) REFERENCES `purchase_receipts` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `remember_tokens`
-  ADD CONSTRAINT `fk_remember_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `reservations`
-  ADD CONSTRAINT `fk_reservations_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
-  ADD CONSTRAINT `fk_reservations_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_reservations_table` FOREIGN KEY (`table_id`) REFERENCES `restaurant_tables` (`id`),
-  ADD CONSTRAINT `fk_reservations_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `restaurant_tables`
-  ADD CONSTRAINT `fk_restaurant_tables_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_restaurant_tables_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `role_permissions`
-  ADD CONSTRAINT `fk_role_permissions_permission` FOREIGN KEY (`permission_id`) REFERENCES `permissions` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_role_permissions_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `storefront_favorites`
-  ADD CONSTRAINT `fk_step10_favorite_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `suppliers`
-  ADD CONSTRAINT `fk_step13_supplier_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_step13_supplier_updated_by` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `support_tickets`
-  ADD CONSTRAINT `fk_support_ticket_assignee` FOREIGN KEY (`assigned_to`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_support_ticket_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`);
-
-ALTER TABLE `support_ticket_messages`
-  ADD CONSTRAINT `fk_support_message_author` FOREIGN KEY (`author_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_support_message_ticket` FOREIGN KEY (`ticket_id`) REFERENCES `support_tickets` (`id`) ON DELETE CASCADE;
-
-ALTER TABLE `system_settings`
-  ADD CONSTRAINT `fk_step12_setting_user` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
-
-ALTER TABLE `users`
-  ADD CONSTRAINT `fk_users_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`);
-
-ALTER TABLE `user_preferences`
-  ADD CONSTRAINT `fk_user_preferences_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `codigo` VARCHAR(40) NOT NULL,
+  `descripcion` VARCHAR(200) NULL,
+  `activo` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_roles_1` (`codigo`),
+  CONSTRAINT `ck_roles_1` CHECK (activo IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `permisos` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `codigo` VARCHAR(100) NOT NULL,
+  `descripcion` VARCHAR(220) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_permisos_1` (`codigo`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `roles_permisos` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `rol_id` BIGINT UNSIGNED NOT NULL,
+  `permiso_id` BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_roles_permisos_1` (`rol_id`, `permiso_id`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `usuarios` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `correo` VARCHAR(254) NOT NULL,
+  `clave_hash` VARCHAR(255) NOT NULL,
+  `estado` VARCHAR(20) NOT NULL,
+  `creado_en` DATETIME(6) NOT NULL,
+  `ultimo_acceso_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_usuarios_1` (`correo`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `usuarios_roles` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `usuario_id` BIGINT UNSIGNED NOT NULL,
+  `rol_id` BIGINT UNSIGNED NOT NULL,
+  `asignado_en` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_usuarios_roles_1` (`usuario_id`, `rol_id`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `sesiones_acceso` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `usuario_id` BIGINT UNSIGNED NOT NULL,
+  `token_hash` VARCHAR(128) NOT NULL,
+  `inicia_en` DATETIME(6) NOT NULL,
+  `expira_en` DATETIME(6) NOT NULL,
+  `revocada_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_sesiones_acceso_1` (`token_hash`),
+  CONSTRAINT `ck_sesiones_acceso_1` CHECK (expira_en > inicia_en),
+  CONSTRAINT `ck_sesiones_acceso_2` CHECK (revocada_en IS NULL OR revocada_en >= inicia_en)
+) ENGINE=InnoDB;
+
+CREATE TABLE `empleados` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `usuario_id` BIGINT UNSIGNED NULL,
+  `nombre` VARCHAR(160) NOT NULL,
+  `cargo` VARCHAR(100) NOT NULL,
+  `fecha_ingreso` DATE NOT NULL,
+  `estado` VARCHAR(20) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_empleados_1` (`usuario_id`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `turnos` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(80) NOT NULL,
+  `hora_inicio` TIME NOT NULL,
+  `hora_fin` TIME NOT NULL,
+  `activo` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `ck_turnos_1` CHECK (activo IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `asignaciones_turno` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `empleado_id` BIGINT UNSIGNED NOT NULL,
+  `turno_id` BIGINT UNSIGNED NOT NULL,
+  `fecha` DATE NOT NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_asignaciones_turno_1` (`empleado_id`, `turno_id`, `fecha`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `asistencias` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `asignacion_id` BIGINT UNSIGNED NOT NULL,
+  `entrada_en` DATETIME(6) NULL,
+  `salida_en` DATETIME(6) NULL,
+  `observacion` VARCHAR(255) NULL,
+  `registrada_por` BIGINT UNSIGNED NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_asistencias_1` (`asignacion_id`),
+  CONSTRAINT `ck_asistencias_1` CHECK (salida_en IS NULL OR (entrada_en IS NOT NULL AND salida_en > entrada_en))
+) ENGINE=InnoDB;
+
+CREATE TABLE `solicitudes_ausencia` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `empleado_id` BIGINT UNSIGNED NOT NULL,
+  `tipo` VARCHAR(30) NOT NULL,
+  `fecha_inicio` DATE NOT NULL,
+  `fecha_fin` DATE NOT NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `aprobada_por` BIGINT UNSIGNED NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `ck_solicitudes_ausencia_1` CHECK (fecha_inicio <= fecha_fin)
+) ENGINE=InnoDB;
+
+CREATE TABLE `auditoria_eventos` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `usuario_id` BIGINT UNSIGNED NULL,
+  `accion` VARCHAR(110) NOT NULL,
+  `entidad` VARCHAR(90) NOT NULL,
+  `registro_id` BIGINT UNSIGNED NULL,
+  `datos_resumen` JSON NULL,
+  `registrado_en` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_auditoria_eventos_1` (`entidad`, `registro_id`, `registrado_en`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `parametros_negocio` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `clave` VARCHAR(110) NOT NULL,
+  `valor` JSON NOT NULL,
+  `modificado_por` BIGINT UNSIGNED NOT NULL,
+  `modificado_en` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_parametros_negocio_1` (`clave`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `eventos_integracion` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `servicio` VARCHAR(60) NOT NULL,
+  `evento_externo` VARCHAR(170) NULL,
+  `resumen_hash` VARCHAR(128) NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `intentos` INT NOT NULL,
+  `siguiente_intento_en` DATETIME(6) NULL,
+  `recibido_en` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_eventos_integracion_1` (`servicio`, `evento_externo`),
+  KEY `ix_eventos_integracion_1` (`estado`, `siguiente_intento_en`),
+  CONSTRAINT `ck_eventos_integracion_1` CHECK (intentos >= 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE `solicitudes_idempotentes` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `operacion` VARCHAR(80) NOT NULL,
+  `clave` VARCHAR(130) NOT NULL,
+  `hash_solicitud` VARCHAR(128) NOT NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `respuesta_resumen` JSON NULL,
+  `creada_en` DATETIME(6) NOT NULL,
+  `completada_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_solicitudes_idempotentes_1` (`operacion`, `clave`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `notificaciones` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cliente_id` BIGINT UNSIGNED NULL,
+  `reserva_id` BIGINT UNSIGNED NULL,
+  `pedido_id` BIGINT UNSIGNED NULL,
+  `canal` VARCHAR(24) NOT NULL,
+  `tipo` VARCHAR(60) NOT NULL,
+  `estado` VARCHAR(22) NOT NULL,
+  `programada_en` DATETIME(6) NULL,
+  `destinatario` VARCHAR(254) NULL,
+  `referencia_proveedor` VARCHAR(160) NULL,
+  `ultimo_error` VARCHAR(300) NULL,
+  `enviada_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_notificaciones_1` (`estado`, `programada_en`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `clientes` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `usuario_id` BIGINT UNSIGNED NULL,
+  `nombre` VARCHAR(160) NOT NULL,
+  `telefono` VARCHAR(30) NULL,
+  `correo` VARCHAR(254) NULL,
+  `creado_en` DATETIME(6) NOT NULL,
+  `canal_contacto_preferido` VARCHAR(24) NULL,
+  `preferencias_declaradas` TEXT NULL,
+  `estado` VARCHAR(20) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_clientes_1` (`usuario_id`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `direcciones_cliente` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cliente_id` BIGINT UNSIGNED NOT NULL,
+  `etiqueta` VARCHAR(50) NULL,
+  `distrito` VARCHAR(90) NOT NULL,
+  `direccion` VARCHAR(240) NOT NULL,
+  `referencia` VARCHAR(240) NULL,
+  `activa` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `ck_direcciones_cliente_1` CHECK (activa IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `consentimientos_cliente` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cliente_id` BIGINT UNSIGNED NOT NULL,
+  `finalidad` VARCHAR(100) NOT NULL,
+  `concedido` TINYINT(1) NOT NULL,
+  `registrado_en` DATETIME(6) NOT NULL,
+  `revocado_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `ck_consentimientos_cliente_1` CHECK (concedido IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `solicitudes_privacidad` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cliente_id` BIGINT UNSIGNED NOT NULL,
+  `tipo` VARCHAR(40) NOT NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `solicitada_en` DATETIME(6) NOT NULL,
+  `atendida_en` DATETIME(6) NULL,
+  `responsable_id` BIGINT UNSIGNED NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `conversaciones` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cliente_id` BIGINT UNSIGNED NULL,
+  `canal` VARCHAR(24) NOT NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `asignado_a` BIGINT UNSIGNED NULL,
+  `iniciada_en` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `mensajes` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `conversacion_id` BIGINT UNSIGNED NOT NULL,
+  `autor_tipo` VARCHAR(24) NOT NULL,
+  `contenido` TEXT NOT NULL,
+  `autor_usuario_id` BIGINT UNSIGNED NULL,
+  `id_externo` VARCHAR(160) NULL,
+  `enviado_en` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_mensajes_1` (`conversacion_id`, `id_externo`),
+  KEY `ix_mensajes_1` (`conversacion_id`, `enviado_en`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `categorias_producto` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(120) NOT NULL,
+  `activa` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_categorias_producto_1` (`nombre`),
+  CONSTRAINT `ck_categorias_producto_1` CHECK (activa IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `estaciones_preparacion` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(90) NOT NULL,
+  `activa` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_estaciones_preparacion_1` (`nombre`),
+  CONSTRAINT `ck_estaciones_preparacion_1` CHECK (activa IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `productos` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `categoria_id` BIGINT UNSIGNED NOT NULL,
+  `estacion_id` BIGINT UNSIGNED NULL,
+  `nombre` VARCHAR(160) NOT NULL,
+  `descripcion` TEXT NULL,
+  `activo` TINYINT(1) NOT NULL,
+  `tipo` VARCHAR(20) NOT NULL,
+  `fotografia_url` VARCHAR(500) NULL,
+  `ingredientes_publicados` TEXT NULL,
+  `disponible` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `ck_productos_1` CHECK (activo IN (0, 1)),
+  CONSTRAINT `ck_productos_2` CHECK (disponible IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `variantes_producto` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `producto_id` BIGINT UNSIGNED NOT NULL,
+  `nombre` VARCHAR(100) NOT NULL,
+  `activa` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `ck_variantes_producto_1` CHECK (activa IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `opciones_producto` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(100) NOT NULL,
+  `precio_extra` DECIMAL(12,2) NOT NULL,
+  `activa` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `ck_opciones_producto_1` CHECK (precio_extra >= 0),
+  CONSTRAINT `ck_opciones_producto_2` CHECK (activa IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `variantes_opciones` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `variante_id` BIGINT UNSIGNED NOT NULL,
+  `opcion_id` BIGINT UNSIGNED NOT NULL,
+  `cantidad_min` INT NOT NULL,
+  `cantidad_max` INT NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_variantes_opciones_1` (`variante_id`, `opcion_id`),
+  CONSTRAINT `ck_variantes_opciones_1` CHECK (cantidad_min >= 0),
+  CONSTRAINT `ck_variantes_opciones_2` CHECK (cantidad_max >= cantidad_min)
+) ENGINE=InnoDB;
+
+CREATE TABLE `precios_variante` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `variante_id` BIGINT UNSIGNED NOT NULL,
+  `canal` VARCHAR(24) NOT NULL,
+  `precio` DECIMAL(12,2) NOT NULL,
+  `valido_desde` DATETIME(6) NOT NULL,
+  `valido_hasta` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_precios_variante_1` (`variante_id`, `canal`, `valido_desde`, `valido_hasta`),
+  CONSTRAINT `ck_precios_variante_1` CHECK (precio >= 0),
+  CONSTRAINT `ck_precios_variante_2` CHECK (valido_hasta IS NULL OR valido_hasta > valido_desde)
+) ENGINE=InnoDB;
+
+CREATE TABLE `promociones` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `codigo` VARCHAR(50) NOT NULL,
+  `nombre` VARCHAR(130) NOT NULL,
+  `descuento_pct` DECIMAL(7,2) NOT NULL,
+  `desde` DATETIME(6) NOT NULL,
+  `hasta` DATETIME(6) NOT NULL,
+  `activa` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_promociones_1` (`codigo`),
+  CONSTRAINT `ck_promociones_1` CHECK (descuento_pct BETWEEN 0 AND 100),
+  CONSTRAINT `ck_promociones_2` CHECK (desde < hasta),
+  CONSTRAINT `ck_promociones_3` CHECK (activa IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `promociones_variantes` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `promocion_id` BIGINT UNSIGNED NOT NULL,
+  `variante_id` BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_promociones_variantes_1` (`promocion_id`, `variante_id`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `alergenos` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(100) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_alergenos_1` (`nombre`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `productos_alergenos` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `producto_id` BIGINT UNSIGNED NOT NULL,
+  `alergeno_id` BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_productos_alergenos_1` (`producto_id`, `alergeno_id`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `componentes_combo` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `combo_variante_id` BIGINT UNSIGNED NOT NULL,
+  `componente_variante_id` BIGINT UNSIGNED NOT NULL,
+  `cantidad` INT NOT NULL,
+  `obligatorio` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_componentes_combo_1` (`combo_variante_id`, `componente_variante_id`),
+  CONSTRAINT `ck_componentes_combo_1` CHECK (cantidad > 0),
+  CONSTRAINT `ck_componentes_combo_2` CHECK (combo_variante_id <> componente_variante_id),
+  CONSTRAINT `ck_componentes_combo_3` CHECK (obligatorio IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `disponibilidades_variante` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `variante_id` BIGINT UNSIGNED NOT NULL,
+  `canal` VARCHAR(24) NOT NULL,
+  `disponible` TINYINT(1) NOT NULL,
+  `hora_desde` TIME NULL,
+  `hora_hasta` TIME NULL,
+  `actualizado_en` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_disponibilidades_variante_1` (`variante_id`, `canal`),
+  CONSTRAINT `ck_disponibilidades_variante_1` CHECK (disponible IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `respuestas_frecuentes` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `pregunta` VARCHAR(280) NOT NULL,
+  `respuesta` TEXT NOT NULL,
+  `estado` VARCHAR(20) NOT NULL,
+  `actualizada_en` DATETIME(6) NOT NULL,
+  `actualizada_por` BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_respuestas_frecuentes_1` (`pregunta`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `mesas` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `codigo` VARCHAR(20) NOT NULL,
+  `capacidad` INT NOT NULL,
+  `sector` VARCHAR(60) NULL,
+  `posicion_x` DECIMAL(8,2) NULL,
+  `posicion_y` DECIMAL(8,2) NULL,
+  `qr_codigo` VARCHAR(120) NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_mesas_1` (`codigo`),
+  UNIQUE KEY `uq_mesas_2` (`qr_codigo`),
+  CONSTRAINT `ck_mesas_1` CHECK (capacidad > 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE `reservas` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cliente_id` BIGINT UNSIGNED NULL,
+  `contacto_nombre` VARCHAR(160) NOT NULL,
+  `contacto_telefono` VARCHAR(30) NOT NULL,
+  `personas` INT NOT NULL,
+  `inicio_en` DATETIME(6) NOT NULL,
+  `fin_en` DATETIME(6) NOT NULL,
+  `retencion_expira_en` DATETIME(6) NULL,
+  `anticipo_requerido` TINYINT(1) NOT NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `creada_en` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_reservas_1` (`inicio_en`, `fin_en`, `estado`),
+  CONSTRAINT `ck_reservas_1` CHECK (personas > 0),
+  CONSTRAINT `ck_reservas_2` CHECK (inicio_en < fin_en),
+  CONSTRAINT `ck_reservas_3` CHECK (anticipo_requerido IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `bloqueos_mesa` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `reserva_id` BIGINT UNSIGNED NOT NULL,
+  `mesa_id` BIGINT UNSIGNED NOT NULL,
+  `inicio_en` DATETIME(6) NOT NULL,
+  `fin_en` DATETIME(6) NOT NULL,
+  `estado` VARCHAR(20) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_bloqueos_mesa_1` (`mesa_id`, `inicio_en`, `fin_en`, `estado`),
+  CONSTRAINT `ck_bloqueos_mesa_1` CHECK (inicio_en < fin_en)
+) ENGINE=InnoDB;
+
+CREATE TABLE `sesiones_consumo` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `reserva_id` BIGINT UNSIGNED NULL,
+  `abierta_por` BIGINT UNSIGNED NOT NULL,
+  `estado` VARCHAR(22) NOT NULL,
+  `abierta_en` DATETIME(6) NOT NULL,
+  `cerrada_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `ck_sesiones_consumo_1` CHECK (cerrada_en IS NULL OR cerrada_en >= abierta_en)
+) ENGINE=InnoDB;
+
+CREATE TABLE `ocupaciones_mesa` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `sesion_id` BIGINT UNSIGNED NOT NULL,
+  `mesa_id` BIGINT UNSIGNED NOT NULL,
+  `validada_por` BIGINT UNSIGNED NOT NULL,
+  `inicio_en` DATETIME(6) NOT NULL,
+  `fin_en` DATETIME(6) NULL,
+  `mesa_id_activa` BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN `fin_en` IS NULL THEN `mesa_id` ELSE NULL END) STORED,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ocupaciones_mesa_1` (`mesa_id_activa`),
+  CONSTRAINT `ck_ocupaciones_mesa_1` CHECK (fin_en IS NULL OR fin_en > inicio_en)
+) ENGINE=InnoDB;
+
+CREATE TABLE `participantes_sesion` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `sesion_id` BIGINT UNSIGNED NOT NULL,
+  `cliente_id` BIGINT UNSIGNED NULL,
+  `token_hash` VARCHAR(128) NOT NULL,
+  `expira_en` DATETIME(6) NOT NULL,
+  `estado` VARCHAR(20) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_participantes_sesion_1` (`token_hash`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `solicitudes_atencion` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `sesion_id` BIGINT UNSIGNED NOT NULL,
+  `tipo` VARCHAR(35) NOT NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `solicitada_en` DATETIME(6) NOT NULL,
+  `atendida_por` BIGINT UNSIGNED NULL,
+  `atendida_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `limpiezas_mesa` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ocupacion_id` BIGINT UNSIGNED NOT NULL,
+  `realizada_por` BIGINT UNSIGNED NOT NULL,
+  `completada_en` DATETIME(6) NOT NULL,
+  `validada` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_limpiezas_mesa_1` (`ocupacion_id`),
+  CONSTRAINT `ck_limpiezas_mesa_1` CHECK (validada IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `cuentas` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `sesion_id` BIGINT UNSIGNED NULL,
+  `cliente_id` BIGINT UNSIGNED NULL,
+  `estado` VARCHAR(22) NOT NULL,
+  `abierta_en` DATETIME(6) NOT NULL,
+  `cerrada_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_cuentas_1` (`sesion_id`),
+  CONSTRAINT `ck_cuentas_1` CHECK (cerrada_en IS NULL OR cerrada_en >= abierta_en)
+) ENGINE=InnoDB;
+
+CREATE TABLE `pedidos` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cuenta_id` BIGINT UNSIGNED NOT NULL,
+  `cliente_id` BIGINT UNSIGNED NULL,
+  `creado_por` BIGINT UNSIGNED NULL,
+  `canal` VARCHAR(20) NOT NULL,
+  `modalidad` VARCHAR(24) NOT NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `clave_idempotencia` VARCHAR(130) NOT NULL,
+  `creado_en` DATETIME(6) NOT NULL,
+  `participante_id` BIGINT UNSIGNED NULL,
+  `confirmado_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_pedidos_1` (`clave_idempotencia`),
+  KEY `ix_pedidos_1` (`cuenta_id`, `estado`),
+  KEY `ix_pedidos_2` (`canal`, `creado_en`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `detalles_pedido` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `pedido_id` BIGINT UNSIGNED NOT NULL,
+  `variante_id` BIGINT UNSIGNED NOT NULL,
+  `descripcion_snapshot` VARCHAR(220) NOT NULL,
+  `cantidad` INT NOT NULL,
+  `precio_unitario` DECIMAL(12,2) NOT NULL,
+  `descuento_unitario` DECIMAL(12,2) NOT NULL,
+  `observacion` VARCHAR(300) NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `ck_detalles_pedido_1` CHECK (cantidad > 0),
+  CONSTRAINT `ck_detalles_pedido_2` CHECK (precio_unitario >= 0),
+  CONSTRAINT `ck_detalles_pedido_3` CHECK (descuento_unitario BETWEEN 0 AND precio_unitario)
+) ENGINE=InnoDB;
+
+CREATE TABLE `opciones_detalle_pedido` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `detalle_id` BIGINT UNSIGNED NOT NULL,
+  `opcion_id` BIGINT UNSIGNED NOT NULL,
+  `cantidad` INT NOT NULL,
+  `precio_unitario` DECIMAL(12,2) NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `ck_opciones_detalle_pedido_1` CHECK (cantidad > 0),
+  CONSTRAINT `ck_opciones_detalle_pedido_2` CHECK (precio_unitario >= 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE `eventos_pedido` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `pedido_id` BIGINT UNSIGNED NOT NULL,
+  `usuario_id` BIGINT UNSIGNED NULL,
+  `estado_anterior` VARCHAR(24) NULL,
+  `estado_nuevo` VARCHAR(24) NOT NULL,
+  `motivo` VARCHAR(255) NULL,
+  `ocurrido_en` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_eventos_pedido_1` (`pedido_id`, `ocurrido_en`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `preparaciones` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `detalle_id` BIGINT UNSIGNED NOT NULL,
+  `estacion_id` BIGINT UNSIGNED NOT NULL,
+  `cantidad` INT NOT NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `inicio_en` DATETIME(6) NULL,
+  `fin_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_preparaciones_1` (`estacion_id`, `estado`),
+  CONSTRAINT `ck_preparaciones_1` CHECK (cantidad > 0),
+  CONSTRAINT `ck_preparaciones_2` CHECK (fin_en IS NULL OR (inicio_en IS NOT NULL AND fin_en >= inicio_en))
+) ENGINE=InnoDB;
+
+CREATE TABLE `eventos_preparacion` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `preparacion_id` BIGINT UNSIGNED NOT NULL,
+  `usuario_id` BIGINT UNSIGNED NOT NULL,
+  `estado_nuevo` VARCHAR(24) NOT NULL,
+  `motivo` VARCHAR(240) NULL,
+  `registrado_en` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_eventos_preparacion_1` (`preparacion_id`, `registrado_en`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `zonas_reparto` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(110) NOT NULL,
+  `tarifa` DECIMAL(12,2) NOT NULL,
+  `activa` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_zonas_reparto_1` (`nombre`),
+  CONSTRAINT `ck_zonas_reparto_1` CHECK (tarifa >= 0),
+  CONSTRAINT `ck_zonas_reparto_2` CHECK (activa IN (0, 1))
+) ENGINE=InnoDB;
+
+CREATE TABLE `despachos` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `pedido_id` BIGINT UNSIGNED NOT NULL,
+  `zona_id` BIGINT UNSIGNED NOT NULL,
+  `direccion_cliente_id` BIGINT UNSIGNED NULL,
+  `direccion_snapshot` VARCHAR(250) NOT NULL,
+  `repartidor_id` BIGINT UNSIGNED NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `empaquetado_por` BIGINT UNSIGNED NULL,
+  `salida_en` DATETIME(6) NULL,
+  `tarifa_aplicada` DECIMAL(12,2) NOT NULL,
+  `entrega_confirmada_por` BIGINT UNSIGNED NULL,
+  `liquidado_por` BIGINT UNSIGNED NULL,
+  `liquidado_en` DATETIME(6) NULL,
+  `entregado_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_despachos_1` (`pedido_id`),
+  KEY `ix_despachos_1` (`estado`, `salida_en`),
+  CONSTRAINT `ck_despachos_1` CHECK (tarifa_aplicada >= 0),
+  CONSTRAINT `ck_despachos_2` CHECK (entregado_en IS NULL OR entrega_confirmada_por IS NOT NULL),
+  CONSTRAINT `ck_despachos_3` CHECK ((liquidado_en IS NULL) = (liquidado_por IS NULL))
+) ENGINE=InnoDB;
+
+CREATE TABLE `incidencias_despacho` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `despacho_id` BIGINT UNSIGNED NOT NULL,
+  `reportada_por` BIGINT UNSIGNED NULL,
+  `categoria` VARCHAR(65) NOT NULL,
+  `detalle` TEXT NOT NULL,
+  `registrada_en` DATETIME(6) NOT NULL,
+  `resuelta_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `pagos` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cuenta_id` BIGINT UNSIGNED NULL,
+  `reserva_id` BIGINT UNSIGNED NULL,
+  `pedido_id` BIGINT UNSIGNED NULL,
+  `medio` VARCHAR(30) NOT NULL,
+  `monto` DECIMAL(12,2) NOT NULL,
+  `moneda` VARCHAR(3) NOT NULL,
+  `estado` VARCHAR(22) NOT NULL,
+  `clave_idempotencia` VARCHAR(130) NOT NULL,
+  `verificado_en` DATETIME(6) NULL,
+  `registrado_por` BIGINT UNSIGNED NULL,
+  `despacho_id` BIGINT UNSIGNED NULL,
+  `recaudado_por` BIGINT UNSIGNED NULL,
+  `creado_en` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_pagos_1` (`clave_idempotencia`),
+  KEY `ix_pagos_1` (`cuenta_id`, `estado`),
+  KEY `ix_pagos_2` (`pedido_id`, `estado`),
+  KEY `ix_pagos_3` (`reserva_id`, `estado`),
+  CONSTRAINT `ck_pagos_1` CHECK (monto > 0),
+  CONSTRAINT `ck_pagos_2` CHECK (moneda = 'PEN'),
+  CONSTRAINT `ck_pagos_3` CHECK ((cuenta_id IS NOT NULL) <> (reserva_id IS NOT NULL)),
+  CONSTRAINT `ck_pagos_4` CHECK (pedido_id IS NULL OR cuenta_id IS NOT NULL)
+) ENGINE=InnoDB;
+
+CREATE TABLE `intentos_pasarela` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `pago_id` BIGINT UNSIGNED NOT NULL,
+  `proveedor` VARCHAR(35) NOT NULL,
+  `referencia` VARCHAR(160) NOT NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `respuesta_hash` VARCHAR(128) NULL,
+  `confirmado_en` DATETIME(6) NULL,
+  `monto_solicitado` DECIMAL(12,2) NOT NULL,
+  `medio` VARCHAR(30) NOT NULL,
+  `creado_en` DATETIME(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_intentos_pasarela_1` (`proveedor`, `referencia`),
+  CONSTRAINT `ck_intentos_pasarela_1` CHECK (monto_solicitado > 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE `aplicaciones_anticipo` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `pago_id` BIGINT UNSIGNED NOT NULL,
+  `cuenta_id` BIGINT UNSIGNED NOT NULL,
+  `monto` DECIMAL(12,2) NOT NULL,
+  `aplicado_en` DATETIME(6) NOT NULL,
+  `revertido_en` DATETIME(6) NULL,
+  `revertido_por` BIGINT UNSIGNED NULL,
+  `motivo_reversion` VARCHAR(255) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_aplicaciones_anticipo_1` (`pago_id`),
+  CONSTRAINT `ck_aplicaciones_anticipo_1` CHECK (monto > 0),
+  CONSTRAINT `ck_aplicaciones_anticipo_2` CHECK ((revertido_en IS NULL AND revertido_por IS NULL AND motivo_reversion IS NULL) OR (revertido_en IS NOT NULL AND revertido_por IS NOT NULL AND motivo_reversion IS NOT NULL AND revertido_en >= aplicado_en))
+) ENGINE=InnoDB;
+
+CREATE TABLE `reembolsos` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `pago_id` BIGINT UNSIGNED NOT NULL,
+  `referencia` VARCHAR(160) NULL,
+  `monto` DECIMAL(12,2) NOT NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `solicitado_en` DATETIME(6) NOT NULL,
+  `confirmado_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_reembolsos_1` (`pago_id`, `referencia`),
+  KEY `ix_reembolsos_1` (`pago_id`, `estado`),
+  CONSTRAINT `ck_reembolsos_1` CHECK (monto > 0),
+  CONSTRAINT `ck_reembolsos_2` CHECK (confirmado_en IS NULL OR confirmado_en >= solicitado_en)
+) ENGINE=InnoDB;
+
+CREATE TABLE `conciliaciones` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `desde_en` DATETIME(6) NOT NULL,
+  `hasta_en` DATETIME(6) NOT NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `responsable_id` BIGINT UNSIGNED NULL,
+  `cerrada_en` DATETIME(6) NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `ck_conciliaciones_1` CHECK (desde_en < hasta_en)
+) ENGINE=InnoDB;
+
+CREATE TABLE `conciliacion_detalles` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `conciliacion_id` BIGINT UNSIGNED NOT NULL,
+  `pago_id` BIGINT UNSIGNED NOT NULL,
+  `importe` DECIMAL(12,2) NOT NULL,
+  `resultado` VARCHAR(24) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_conciliacion_detalles_1` (`conciliacion_id`, `pago_id`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `comprobantes` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cuenta_id` BIGINT UNSIGNED NOT NULL,
+  `tipo` VARCHAR(20) NOT NULL,
+  `serie` VARCHAR(20) NOT NULL,
+  `numero` VARCHAR(35) NOT NULL,
+  `importe` DECIMAL(12,2) NOT NULL,
+  `emitido_en` DATETIME(6) NULL,
+  `estado` VARCHAR(24) NOT NULL,
+  `referencia_externa` VARCHAR(160) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_comprobantes_1` (`tipo`, `serie`, `numero`),
+  CONSTRAINT `ck_comprobantes_1` CHECK (importe >= 0)
+) ENGINE=InnoDB;
+
+ALTER TABLE `roles_permisos` ADD CONSTRAINT `fk_001` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`id`);
+ALTER TABLE `roles_permisos` ADD CONSTRAINT `fk_002` FOREIGN KEY (`permiso_id`) REFERENCES `permisos` (`id`);
+ALTER TABLE `usuarios_roles` ADD CONSTRAINT `fk_003` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `usuarios_roles` ADD CONSTRAINT `fk_004` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`id`);
+ALTER TABLE `sesiones_acceso` ADD CONSTRAINT `fk_005` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `empleados` ADD CONSTRAINT `fk_006` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `asignaciones_turno` ADD CONSTRAINT `fk_007` FOREIGN KEY (`empleado_id`) REFERENCES `empleados` (`id`);
+ALTER TABLE `asignaciones_turno` ADD CONSTRAINT `fk_008` FOREIGN KEY (`turno_id`) REFERENCES `turnos` (`id`);
+ALTER TABLE `asistencias` ADD CONSTRAINT `fk_009` FOREIGN KEY (`asignacion_id`) REFERENCES `asignaciones_turno` (`id`);
+ALTER TABLE `asistencias` ADD CONSTRAINT `fk_010` FOREIGN KEY (`registrada_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `solicitudes_ausencia` ADD CONSTRAINT `fk_011` FOREIGN KEY (`empleado_id`) REFERENCES `empleados` (`id`);
+ALTER TABLE `solicitudes_ausencia` ADD CONSTRAINT `fk_012` FOREIGN KEY (`aprobada_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `auditoria_eventos` ADD CONSTRAINT `fk_013` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `parametros_negocio` ADD CONSTRAINT `fk_014` FOREIGN KEY (`modificado_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `notificaciones` ADD CONSTRAINT `fk_015` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`);
+ALTER TABLE `notificaciones` ADD CONSTRAINT `fk_016` FOREIGN KEY (`reserva_id`) REFERENCES `reservas` (`id`);
+ALTER TABLE `notificaciones` ADD CONSTRAINT `fk_017` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos` (`id`);
+ALTER TABLE `clientes` ADD CONSTRAINT `fk_018` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `direcciones_cliente` ADD CONSTRAINT `fk_019` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`);
+ALTER TABLE `consentimientos_cliente` ADD CONSTRAINT `fk_020` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`);
+ALTER TABLE `solicitudes_privacidad` ADD CONSTRAINT `fk_021` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`);
+ALTER TABLE `solicitudes_privacidad` ADD CONSTRAINT `fk_022` FOREIGN KEY (`responsable_id`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `conversaciones` ADD CONSTRAINT `fk_023` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`);
+ALTER TABLE `conversaciones` ADD CONSTRAINT `fk_024` FOREIGN KEY (`asignado_a`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `mensajes` ADD CONSTRAINT `fk_025` FOREIGN KEY (`conversacion_id`) REFERENCES `conversaciones` (`id`);
+ALTER TABLE `mensajes` ADD CONSTRAINT `fk_026` FOREIGN KEY (`autor_usuario_id`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `productos` ADD CONSTRAINT `fk_027` FOREIGN KEY (`categoria_id`) REFERENCES `categorias_producto` (`id`);
+ALTER TABLE `productos` ADD CONSTRAINT `fk_028` FOREIGN KEY (`estacion_id`) REFERENCES `estaciones_preparacion` (`id`);
+ALTER TABLE `variantes_producto` ADD CONSTRAINT `fk_029` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`);
+ALTER TABLE `variantes_opciones` ADD CONSTRAINT `fk_030` FOREIGN KEY (`variante_id`) REFERENCES `variantes_producto` (`id`);
+ALTER TABLE `variantes_opciones` ADD CONSTRAINT `fk_031` FOREIGN KEY (`opcion_id`) REFERENCES `opciones_producto` (`id`);
+ALTER TABLE `precios_variante` ADD CONSTRAINT `fk_032` FOREIGN KEY (`variante_id`) REFERENCES `variantes_producto` (`id`);
+ALTER TABLE `promociones_variantes` ADD CONSTRAINT `fk_033` FOREIGN KEY (`promocion_id`) REFERENCES `promociones` (`id`);
+ALTER TABLE `promociones_variantes` ADD CONSTRAINT `fk_034` FOREIGN KEY (`variante_id`) REFERENCES `variantes_producto` (`id`);
+ALTER TABLE `productos_alergenos` ADD CONSTRAINT `fk_035` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`);
+ALTER TABLE `productos_alergenos` ADD CONSTRAINT `fk_036` FOREIGN KEY (`alergeno_id`) REFERENCES `alergenos` (`id`);
+ALTER TABLE `componentes_combo` ADD CONSTRAINT `fk_037` FOREIGN KEY (`combo_variante_id`) REFERENCES `variantes_producto` (`id`);
+ALTER TABLE `componentes_combo` ADD CONSTRAINT `fk_038` FOREIGN KEY (`componente_variante_id`) REFERENCES `variantes_producto` (`id`);
+ALTER TABLE `disponibilidades_variante` ADD CONSTRAINT `fk_039` FOREIGN KEY (`variante_id`) REFERENCES `variantes_producto` (`id`);
+ALTER TABLE `respuestas_frecuentes` ADD CONSTRAINT `fk_040` FOREIGN KEY (`actualizada_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `reservas` ADD CONSTRAINT `fk_041` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`);
+ALTER TABLE `bloqueos_mesa` ADD CONSTRAINT `fk_042` FOREIGN KEY (`reserva_id`) REFERENCES `reservas` (`id`);
+ALTER TABLE `bloqueos_mesa` ADD CONSTRAINT `fk_043` FOREIGN KEY (`mesa_id`) REFERENCES `mesas` (`id`);
+ALTER TABLE `sesiones_consumo` ADD CONSTRAINT `fk_044` FOREIGN KEY (`reserva_id`) REFERENCES `reservas` (`id`);
+ALTER TABLE `sesiones_consumo` ADD CONSTRAINT `fk_045` FOREIGN KEY (`abierta_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `ocupaciones_mesa` ADD CONSTRAINT `fk_046` FOREIGN KEY (`sesion_id`) REFERENCES `sesiones_consumo` (`id`);
+ALTER TABLE `ocupaciones_mesa` ADD CONSTRAINT `fk_047` FOREIGN KEY (`mesa_id`) REFERENCES `mesas` (`id`);
+ALTER TABLE `ocupaciones_mesa` ADD CONSTRAINT `fk_048` FOREIGN KEY (`validada_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `participantes_sesion` ADD CONSTRAINT `fk_049` FOREIGN KEY (`sesion_id`) REFERENCES `sesiones_consumo` (`id`);
+ALTER TABLE `participantes_sesion` ADD CONSTRAINT `fk_050` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`);
+ALTER TABLE `solicitudes_atencion` ADD CONSTRAINT `fk_051` FOREIGN KEY (`sesion_id`) REFERENCES `sesiones_consumo` (`id`);
+ALTER TABLE `solicitudes_atencion` ADD CONSTRAINT `fk_052` FOREIGN KEY (`atendida_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `limpiezas_mesa` ADD CONSTRAINT `fk_053` FOREIGN KEY (`ocupacion_id`) REFERENCES `ocupaciones_mesa` (`id`);
+ALTER TABLE `limpiezas_mesa` ADD CONSTRAINT `fk_054` FOREIGN KEY (`realizada_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `cuentas` ADD CONSTRAINT `fk_055` FOREIGN KEY (`sesion_id`) REFERENCES `sesiones_consumo` (`id`);
+ALTER TABLE `cuentas` ADD CONSTRAINT `fk_056` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`);
+ALTER TABLE `pedidos` ADD CONSTRAINT `fk_057` FOREIGN KEY (`cuenta_id`) REFERENCES `cuentas` (`id`);
+ALTER TABLE `pedidos` ADD CONSTRAINT `fk_058` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`);
+ALTER TABLE `pedidos` ADD CONSTRAINT `fk_059` FOREIGN KEY (`creado_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `pedidos` ADD CONSTRAINT `fk_060` FOREIGN KEY (`participante_id`) REFERENCES `participantes_sesion` (`id`);
+ALTER TABLE `detalles_pedido` ADD CONSTRAINT `fk_061` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos` (`id`);
+ALTER TABLE `detalles_pedido` ADD CONSTRAINT `fk_062` FOREIGN KEY (`variante_id`) REFERENCES `variantes_producto` (`id`);
+ALTER TABLE `opciones_detalle_pedido` ADD CONSTRAINT `fk_063` FOREIGN KEY (`detalle_id`) REFERENCES `detalles_pedido` (`id`);
+ALTER TABLE `opciones_detalle_pedido` ADD CONSTRAINT `fk_064` FOREIGN KEY (`opcion_id`) REFERENCES `opciones_producto` (`id`);
+ALTER TABLE `eventos_pedido` ADD CONSTRAINT `fk_065` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos` (`id`);
+ALTER TABLE `eventos_pedido` ADD CONSTRAINT `fk_066` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `preparaciones` ADD CONSTRAINT `fk_067` FOREIGN KEY (`detalle_id`) REFERENCES `detalles_pedido` (`id`);
+ALTER TABLE `preparaciones` ADD CONSTRAINT `fk_068` FOREIGN KEY (`estacion_id`) REFERENCES `estaciones_preparacion` (`id`);
+ALTER TABLE `eventos_preparacion` ADD CONSTRAINT `fk_069` FOREIGN KEY (`preparacion_id`) REFERENCES `preparaciones` (`id`);
+ALTER TABLE `eventos_preparacion` ADD CONSTRAINT `fk_070` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `despachos` ADD CONSTRAINT `fk_071` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos` (`id`);
+ALTER TABLE `despachos` ADD CONSTRAINT `fk_072` FOREIGN KEY (`zona_id`) REFERENCES `zonas_reparto` (`id`);
+ALTER TABLE `despachos` ADD CONSTRAINT `fk_073` FOREIGN KEY (`direccion_cliente_id`) REFERENCES `direcciones_cliente` (`id`);
+ALTER TABLE `despachos` ADD CONSTRAINT `fk_074` FOREIGN KEY (`repartidor_id`) REFERENCES `empleados` (`id`);
+ALTER TABLE `despachos` ADD CONSTRAINT `fk_075` FOREIGN KEY (`empaquetado_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `despachos` ADD CONSTRAINT `fk_076` FOREIGN KEY (`entrega_confirmada_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `despachos` ADD CONSTRAINT `fk_077` FOREIGN KEY (`liquidado_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `incidencias_despacho` ADD CONSTRAINT `fk_078` FOREIGN KEY (`despacho_id`) REFERENCES `despachos` (`id`);
+ALTER TABLE `incidencias_despacho` ADD CONSTRAINT `fk_079` FOREIGN KEY (`reportada_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `pagos` ADD CONSTRAINT `fk_080` FOREIGN KEY (`cuenta_id`) REFERENCES `cuentas` (`id`);
+ALTER TABLE `pagos` ADD CONSTRAINT `fk_081` FOREIGN KEY (`reserva_id`) REFERENCES `reservas` (`id`);
+ALTER TABLE `pagos` ADD CONSTRAINT `fk_082` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos` (`id`);
+ALTER TABLE `pagos` ADD CONSTRAINT `fk_083` FOREIGN KEY (`registrado_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `pagos` ADD CONSTRAINT `fk_084` FOREIGN KEY (`despacho_id`) REFERENCES `despachos` (`id`);
+ALTER TABLE `pagos` ADD CONSTRAINT `fk_085` FOREIGN KEY (`recaudado_por`) REFERENCES `empleados` (`id`);
+ALTER TABLE `intentos_pasarela` ADD CONSTRAINT `fk_086` FOREIGN KEY (`pago_id`) REFERENCES `pagos` (`id`);
+ALTER TABLE `aplicaciones_anticipo` ADD CONSTRAINT `fk_087` FOREIGN KEY (`pago_id`) REFERENCES `pagos` (`id`);
+ALTER TABLE `aplicaciones_anticipo` ADD CONSTRAINT `fk_088` FOREIGN KEY (`cuenta_id`) REFERENCES `cuentas` (`id`);
+ALTER TABLE `aplicaciones_anticipo` ADD CONSTRAINT `fk_089` FOREIGN KEY (`revertido_por`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `reembolsos` ADD CONSTRAINT `fk_090` FOREIGN KEY (`pago_id`) REFERENCES `pagos` (`id`);
+ALTER TABLE `conciliaciones` ADD CONSTRAINT `fk_091` FOREIGN KEY (`responsable_id`) REFERENCES `usuarios` (`id`);
+ALTER TABLE `conciliacion_detalles` ADD CONSTRAINT `fk_092` FOREIGN KEY (`conciliacion_id`) REFERENCES `conciliaciones` (`id`);
+ALTER TABLE `conciliacion_detalles` ADD CONSTRAINT `fk_093` FOREIGN KEY (`pago_id`) REFERENCES `pagos` (`id`);
+ALTER TABLE `comprobantes` ADD CONSTRAINT `fk_094` FOREIGN KEY (`cuenta_id`) REFERENCES `cuentas` (`id`);

@@ -2,25 +2,34 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Compartido\IdentidadService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
-
-use function App\Support\Desego\current_user;
 
 class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
 
+    /**
+     * @return array<string, mixed>
+     */
     public function share(Request $request): array
     {
-        if (! current_user() && $request->cookie('DESEGO_REMEMBER')) {
-            \App\Support\Desego\restore_remembered_session(\App\Support\Desego\desego_db());
-        }
+        $identidad = app(IdentidadService::class);
 
-        return [...parent::share($request),
-            'auth' => ['user' => fn () => current_user()],
-            'csrfToken' => fn () => $request->session()->token(),
-            'flash' => ['success' => fn () => $request->session()->get('success'), 'result' => fn () => $request->session()->get('result')],
+        return [
+            ...parent::share($request),
+            'auth' => [
+                'user' => fn (): ?array => ($actor = $identidad->actor($request)) !== null
+                    ? $identidad->formatearUsuarioInertia($actor)
+                    : null,
+            ],
+            'csrfToken' => fn (): ?string => $request->hasSession() ? $request->session()->token() : null,
+            'flash' => [
+                'success' => fn (): mixed => $request->hasSession() ? $request->session()->get('success') : null,
+                'error' => fn (): mixed => $request->hasSession() ? $request->session()->get('error') : null,
+                'result' => fn (): mixed => $request->hasSession() ? $request->session()->get('result') : null,
+            ],
         ];
     }
 }

@@ -3,166 +3,174 @@
 namespace App\Http\Controllers\Restaurant;
 
 use App\Http\Controllers\Controller;
-use App\Services\RestaurantPortal;
+use App\Services\Compartido\Archivos;
+use App\Services\Compartido\IdentidadService;
+use App\Services\Identidad\CuentaClienteService;
+use App\Services\Pedidos\PedidoService;
+use App\Services\Reservas\ReservaService;
+use App\Support\Desego\Domain\TipoSolicitudPrivacidad;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
 use Inertia\Response;
 
-use function App\Support\Desego\current_user;
-
 class CustomerController extends Controller
 {
-    public function index(RestaurantPortal $portal): Response|RedirectResponse
+    public function __construct(
+        private IdentidadService $identidad,
+        private CuentaClienteService $cuenta,
+    ) {}
+
+    public function index(): Response|RedirectResponse
     {
-        if (! current_user()) {
+        if ($this->identidad->actor() === null) {
             return redirect()->route('restaurant.login');
         }
 
-        return Inertia::render('Restaurant/Account', ['account' => $portal->account()]);
+        return Inertia::render('Restaurant/Account', ['account' => $this->cuenta->datos()]);
     }
 
-    public function profile(Request $request, RestaurantPortal $portal): RedirectResponse
+    public function profile(Request $request, Archivos $archivos): RedirectResponse
     {
-        $portal->saveProfile($request->all(), $request->file('avatar'));
+        $datos = $request->all();
+        if ($request->hasFile('avatar')) {
+            $datos['avatar_url'] = $archivos->guardarImagen($request->file('avatar'), 'avatars');
+        }
+        $resultado = $this->cuenta->guardarPerfil($datos);
 
-        return back()->with('success', 'Perfil actualizado.');
+        return back()->with('success', $resultado['message']);
     }
 
-    public function password(Request $request, RestaurantPortal $portal): RedirectResponse
+    public function password(Request $request): RedirectResponse
     {
-        $result = $portal->changePassword($request->all());
+        $resultado = $this->cuenta->cambiarClave($request->all());
 
-        return back()->with('success', $result['message']);
+        return back()->with('success', $resultado['message']);
     }
 
-    public function address(Request $request, RestaurantPortal $portal): RedirectResponse
+    public function address(Request $request): RedirectResponse
     {
-        $portal->saveAddress($request->all());
+        $resultado = $this->cuenta->guardarDireccion($request->all());
 
-        return back()->with('success', 'Direccion guardada.');
+        return back()->with('success', $resultado['message']);
     }
 
-    public function defaultAddress(int $id, RestaurantPortal $portal): RedirectResponse
+    public function defaultAddress(Request $request, mixed $id = null): RedirectResponse
     {
-        $result = $portal->setDefaultAddress($id);
+        $validated = Validator::make(array_merge($request->all(), ['id' => $request->route('id') ?? $id]), [
+            'id' => ['required', 'integer', 'min:1'],
+        ])->validate();
 
-        return back()->with('success', $result['message']);
+        $resultado = $this->cuenta->predeterminarDireccion((int) $validated['id']);
+
+        return back()->with('success', $resultado['message']);
     }
 
-    public function deleteAddress(int $id, RestaurantPortal $portal): RedirectResponse
+    public function deleteAddress(int $id): RedirectResponse
     {
-        $portal->deleteAddress($id);
+        $resultado = $this->cuenta->eliminarDireccion($id);
 
-        return back()->with('success', 'Dirección eliminada.');
+        return back()->with('success', $resultado['message']);
     }
 
-    public function redeemReward(Request $request, RestaurantPortal $portal): RedirectResponse
+    public function paymentMethod(Request $request): RedirectResponse
     {
-        $data = $request->validate(['reward_id' => 'required|integer|min:1']);
-        $result = $portal->redeemReward((int) $data['reward_id']);
+        $resultado = $this->cuenta->guardarMetodoPago($request->all());
 
-        return back()->with('success', $result['message'])->with('result', $result);
+        return back()->with('success', $resultado['message']);
     }
 
-    public function cancelOrder(int $id, RestaurantPortal $portal): RedirectResponse
+    public function defaultPaymentMethod(string $id): RedirectResponse
     {
-        $portal->cancelOrder($id);
+        $resultado = $this->cuenta->actualizarMetodoPago($id, false);
 
-        return back()->with('success', 'Pedido cancelado.');
+        return back()->with('success', $resultado['message']);
     }
 
-    public function modifyOrder(int $id, Request $request, RestaurantPortal $portal): RedirectResponse
+    public function deletePaymentMethod(string $id): RedirectResponse
     {
-        $result = $portal->modifyPendingOrder($id, $request->all());
+        $resultado = $this->cuenta->actualizarMetodoPago($id, true);
 
-        return back()->with('success', $result['message']);
+        return back()->with('success', $resultado['message']);
     }
 
-    public function receipt(int $id, RestaurantPortal $portal): View|RedirectResponse
+    public function cancelOrder(int $id, Request $request, PedidoService $pedidos): RedirectResponse
     {
-        if (! current_user()) {
+        $actor = $this->identidad->actor($request);
+        abort_unless($actor !== null, 401);
+        $resultado = $pedidos->cancelarPorCliente($id, $actor, $request->input('reason'));
+
+        return back()->with('success', $resultado['message']);
+    }
+
+    public function receipt(int $id): View|RedirectResponse
+    {
+        if ($this->identidad->actor() === null) {
             return redirect()->route('restaurant.login');
         }
 
-        return view('receipt', $portal->orderReceipt($id));
+        return view('receipt', $this->cuenta->comprobantePedido($id));
     }
 
-    public function cancelReservation(int $id, RestaurantPortal $portal): RedirectResponse
+    public function cancelReservation(int $id, Request $request, ReservaService $reservas): RedirectResponse
     {
-        $result = $portal->cancelReservation($id);
+        $actor = $this->identidad->actor($request);
+        abort_unless($actor !== null, 401);
+        $resultado = $reservas->cancelarReserva($id, $actor, $request->input('reason'));
 
-        return back()->with('success', $result['message'] ?? 'Reserva cancelada.');
+        return back()->with('success', (string) ($resultado['message'] ?? 'Reserva cancelada.'));
     }
 
-    public function rescheduleReservation(int $id, Request $request, RestaurantPortal $portal): RedirectResponse
+    public function rescheduleReservation(int $id, Request $request, ReservaService $reservas): RedirectResponse
     {
-        $result = $portal->rescheduleReservation($id, $request->all());
+        $actor = $this->identidad->actor($request);
+        abort_unless($actor !== null, 401);
+        $resultado = $reservas->reprogramarReserva($id, $request->all(), $actor);
 
-        return back()->with('success', $result['message']);
+        return back()->with('success', (string) ($resultado['message'] ?? 'Reserva reprogramada.'));
     }
 
-    public function preferences(Request $request, RestaurantPortal $portal): RedirectResponse
+    public function preferences(Request $request): RedirectResponse
     {
-        $result = $portal->savePreferences($request->all());
+        $resultado = $this->cuenta->guardarPreferencias($request->all());
 
-        return back()->with('success', $result['message']);
+        return back()->with('success', $resultado['message']);
     }
 
-    public function submitReview(Request $request, RestaurantPortal $portal): RedirectResponse
+    public function consent(Request $request): RedirectResponse
     {
-        $result = $portal->submitReview($request->all(), $request->file('photo'));
+        $datos = $request->validate([
+            'finalidad' => ['required', 'string', 'max:100'],
+            'concedido' => ['required', 'boolean'],
+        ]);
+        $resultado = $this->cuenta->registrarConsentimiento($datos['finalidad'], (bool) $datos['concedido']);
 
-        return back()->with('success', $result['message']);
+        return back()->with('success', $resultado['message']);
     }
 
-    public function createSupportTicket(Request $request, RestaurantPortal $portal): RedirectResponse
+    public function privacyRequest(Request $request): RedirectResponse
     {
-        $result = $portal->createSupportTicket($request->all(), $request->file('attachment'));
+        $datos = $request->validate([
+            'tipo' => ['required', 'string', 'max:40'],
+        ]);
+        $resultado = $this->cuenta->solicitarPrivacidad($datos['tipo'], false);
 
-        return back()->with('success', $result['message']);
+        return back()->with('success', $resultado['message']);
     }
 
-    public function replySupportTicket(int $id, Request $request, RestaurantPortal $portal): RedirectResponse
+    public function deactivate(): RedirectResponse
     {
-        $result = $portal->replySupportTicket($id, $request->all(), $request->file('attachment'));
+        $resultado = $this->cuenta->solicitarPrivacidad(TipoSolicitudPrivacidad::Oposicion->value, true);
 
-        return back()->with('success', $result['message']);
+        return redirect('/')->with('success', $resultado['message']);
     }
 
-    public function toggleFavorite(int $productId, RestaurantPortal $portal): RedirectResponse
+    public function deleteAccount(): RedirectResponse
     {
-        $result = $portal->toggleFavorite($productId);
+        $resultado = $this->cuenta->solicitarPrivacidad(TipoSolicitudPrivacidad::Cancelacion->value, true);
 
-        return back()->with('success', $result['message'])->with('result', $result);
-    }
-
-    public function sendVerification(Request $request, RestaurantPortal $portal): RedirectResponse
-    {
-        $result = $portal->sendVerificationCode($request->all());
-
-        return back()->with('success', $result['message'])->with('result', $result);
-    }
-
-    public function confirmVerification(Request $request, RestaurantPortal $portal): RedirectResponse
-    {
-        $result = $portal->confirmVerificationCode($request->all());
-
-        return back()->with('success', $result['message']);
-    }
-
-    public function deactivate(Request $request, RestaurantPortal $portal): RedirectResponse
-    {
-        $result = $portal->deactivateAccount($request->all());
-
-        return redirect('/')->with('success', $result['message']);
-    }
-
-    public function deleteAccount(Request $request, RestaurantPortal $portal): RedirectResponse
-    {
-        $result = $portal->deleteAccount($request->all());
-
-        return redirect('/')->with('success', $result['message']);
+        return redirect('/')->with('success', $resultado['message']);
     }
 }

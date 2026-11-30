@@ -1,0 +1,154 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\Pagos\NiubizGateway;
+use App\Support\Desego\DatabaseIntegrityAudit;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
+use Mockery;
+use Tests\Concerns\CreatesRestaurantDatabase;
+use Tests\TestCase;
+
+class AuditoriaFuncionalTest extends TestCase
+{
+    use CreatesRestaurantDatabase;
+
+    public function test_las_paginas_publicas_utilizan_el_esquema_actual(): void
+    {
+        $this->sembrarCatalogo();
+        foreach (['/', '/carta', '/reservar', '/ubicacion', '/nuestra-esencia'] as $path) {
+            $this->get($path)->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->component('Restaurant/Store')->has('catalog.products', 55));
+        }
+    }
+
+    public function test_el_catalogo_publica_disponibilidad_y_precios_reales(): void
+    {
+        $this->sembrarCatalogo();
+        $this->getJson('/api/v1/catalogo/productos')->assertOk()->assertJsonPath('products.0.can_order', true);
+        $this->assertSame(330, DB::table('disponibilidades_variante')->count());
+    }
+
+    public function test_la_compra_web_guarda_el_pedido_una_sola_vez_y_recalcula_el_precio(): void
+    {
+        $this->sembrarCatalogo();
+        $variantId = DB::table('variantes_producto')->value('id');
+        $input = ['order_type' => 'Para llevar', 'customer_name' => 'Cliente de auditoría', 'phone' => '988123456',
+            'email' => 'auditoria@example.test', 'consent' => true, 'payment_preference' => 'Pago en efectivo',
+            'checkout_key' => (string) Str::uuid(), 'items' => [['product_id' => $variantId, 'quantity' => 2, 'price' => 0.01]]];
+        $this->from('/carta')->post('/pedido', $input)->assertRedirect('/carta')->assertSessionHasNoErrors();
+        $this->from('/carta')->post('/pedido', $input)->assertRedirect('/carta')->assertSessionHasNoErrors();
+        $this->assertSame(1, DB::table('pedidos')->count());
+        $this->assertSame(1, DB::table('detalles_pedido')->count());
+        $expected = DB::table('precios_variante')->where('variante_id', $variantId)->where('canal', 'web')->value('precio');
+        $this->assertSame((string) $expected, DB::table('detalles_pedido')->value('precio_unitario'));
+        $this->get('/carta')->assertOk()->assertInertia(fn (Assert $page) => $page->where('lastOrder.status', 'pendiente_confirmacion'));
+    }
+
+    public function test_la_cotizacion_web_no_crea_pedidos(): void
+    {
+        $this->sembrarCatalogo();
+        $this->from('/carta')->post('/carrito/cotizar', ['order_type' => 'Para llevar', 'items' => [
+            ['product_id' => DB::table('variantes_producto')->value('id'), 'quantity' => 1],
+        ]])->assertRedirect('/carta')->assertSessionHasNoErrors()->assertSessionHas('result.type', 'quote');
+        $this->assertSame(0, DB::table('pedidos')->count());
+    }
+
+    public function test_el_auditor_acepta_el_esquema_actual_y_detecta_checks_debilitados(): void
+    {
+        $audit = app(DatabaseIntegrityAudit::class);
+        $this->assertTrue($audit->inspect(DB::connection()->getPdo())['healthy']);
+        DB::statement('ALTER TABLE productos DROP CONSTRAINT ck_productos_1');
+        DB::statement('ALTER TABLE productos ADD CONSTRAINT ck_productos_1 CHECK (activo IN (0, 1, 2))');
+        $report = $audit->inspect(DB::connection()->getPdo());
+        $this->assertFalse($report['healthy']);
+        $this->assertContains('Definicion CHECK inesperada: productos.ck_productos_1', $report['issues']);
+    }
+
+    public function test_no_se_puede_cotizar_una_variante_deshabilitada(): void
+    {
+        $this->sembrarCatalogo();
+        $variantId = DB::table('variantes_producto')->value('id');
+        DB::table('disponibilidades_variante')->where('variante_id', $variantId)->where('canal', 'web')->update(['disponible' => 0]);
+        $this->postJson('/api/v1/pedidos/cotizacion', ['canal' => 'web', 'modalidad' => 'recojo',
+            'items' => [['variante_id' => $variantId, 'cantidad' => 1]],
+        ])->assertUnprocessable();
+    }
+
+    public function test_el_cliente_puede_registrarse_ver_su_cuenta_y_guardar_direcciones(): void
+    {
+        $this->post('/registro', ['name' => 'Cliente nuevo', 'email' => 'nuevo@example.test', 'phone' => '988123456',
+            'password' => 'ClaveSegura#2026', 'password_confirmation' => 'ClaveSegura#2026',
+        ])->assertRedirect('/cuenta')->assertSessionHasNoErrors();
+        $this->get('/cuenta')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Restaurant/Account')->where('account.customer.email', 'nuevo@example.test'));
+        $this->from('/cuenta')->post('/cuenta/perfil', ['name' => 'Nombre actualizado', 'phone' => '999123456'])
+            ->assertRedirect('/cuenta')->assertSessionHasNoErrors();
+        $this->from('/cuenta')->post('/cuenta/direcciones', ['label' => 'Casa', 'district' => 'Ate', 'address_line' => 'Calle de pruebas 123'])
+            ->assertRedirect('/cuenta')->assertSessionHasNoErrors();
+        $this->assertSame('Nombre actualizado', DB::table('clientes')->value('nombre'));
+        $this->assertSame(1, DB::table('direcciones_cliente')->count());
+        $id = DB::table('direcciones_cliente')->value('id');
+        $this->from('/cuenta')->post('/cuenta/direcciones/'.$id.'/predeterminada')->assertRedirect('/cuenta')->assertSessionHasNoErrors();
+        $this->from('/cuenta')->post('/cuenta/metodos-pago', ['type' => 'cash', 'is_default' => true])->assertRedirect('/cuenta')->assertSessionHasNoErrors();
+        $this->get('/cuenta')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('account.addresses.0.is_default', true)->where('account.payment_methods.0.code', 'Pago en efectivo'));
+    }
+
+    public function test_la_reserva_web_retiene_mesas_y_no_confirma_sin_el_anticipo(): void
+    {
+        $fecha = now('America/Lima')->addDay()->toDateString();
+        $this->getJson('/api/reservas/disponibilidad?date='.$fecha.'&time=12:00&people=2')
+            ->assertOk()->assertJsonCount(12, 'tables');
+        $retencion = $this->postJson('/api/reservas/crear-bloqueo', ['customer_name' => 'Cliente reserva',
+            'phone' => '988123456', 'email' => 'reserva@example.test', 'people' => 2, 'date' => $fecha, 'time' => '12:00',
+        ])->assertOk()->assertJsonPath('advance_amount', 10)->json();
+        $this->assertSame(64, strlen($retencion['hold_token']));
+        $this->assertSame(1, DB::table('reservas')->count());
+        $this->assertSame(1, DB::table('bloqueos_mesa')->count());
+        $this->postJson('/api/reservas/pagos/sin-anticipo', ['hold_token' => $retencion['hold_token']])->assertConflict();
+        $this->assertSame('retenida', DB::table('reservas')->value('estado'));
+    }
+
+    public function test_el_pago_web_verificado_confirma_el_pedido_sin_duplicar_el_cobro(): void
+    {
+        $this->sembrarCatalogo();
+        $gateway = Mockery::mock(NiubizGateway::class);
+        $gateway->shouldReceive('disponible')->andReturn(true);
+        $gateway->shouldReceive('merchantId')->andReturn('comercio-pruebas');
+        $gateway->shouldReceive('crearSesionCheckout')->once()->andReturn([
+            'session_key' => 'sesion-pruebas', 'merchant_id' => 'comercio-pruebas', 'script_url' => 'https://example.test/checkout.js', 'sandbox' => true,
+        ]);
+        $gateway->shouldReceive('autorizarTransaccion')->once()->andReturnUsing(static fn (string $referencia, string $monto): array => [
+            'resultado' => 'aprobado', 'codigo_accion' => '000', 'transaccion_id' => 'transaccion-pruebas',
+            'monto_autorizado' => $monto, 'moneda' => 'PEN', 'referencia' => $referencia, 'merchant_id' => 'comercio-pruebas',
+            'respuesta_hash' => hash('sha256', 'respuesta-pruebas'), 'mensaje' => 'Pago aprobado',
+        ]);
+        $this->app->instance(NiubizGateway::class, $gateway);
+        $respuesta = $this->from('/carta')->post('/pedido', ['order_type' => 'Para llevar', 'customer_name' => 'Cliente pago',
+            'phone' => '988123456', 'email' => 'pago@example.test', 'consent' => true, 'payment_preference' => 'Niubiz',
+            'checkout_key' => (string) Str::uuid(), 'items' => [['product_id' => DB::table('variantes_producto')->value('id'), 'quantity' => 1]],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->get($respuesta->headers->get('Location'))->assertOk()->assertSee('sesion-pruebas');
+        $id = DB::table('intentos_pasarela')->value('id');
+        $callback = URL::temporarySignedRoute('customer.payment.return', now()->addMinutes(15), ['attempt' => $id]);
+        $this->post($callback, ['transactionToken' => 'token-pruebas'])->assertOk()->assertSee('Pago confirmado');
+        $this->post($callback, ['transactionToken' => 'token-pruebas'])->assertOk();
+        $this->assertSame(1, DB::table('pagos')->count());
+        $this->assertSame('aprobado', DB::table('pagos')->value('estado'));
+        $this->assertSame('confirmado', DB::table('pedidos')->value('estado'));
+        $this->assertSame(1, DB::table('preparaciones')->count());
+    }
+
+    public function test_cambiar_la_clave_invalida_las_sesiones_web_anteriores(): void
+    {
+        $this->post('/admin', ['email' => 'admin@desego.test', 'password' => 'ClaveSegura#2026'])->assertRedirect('/admin');
+        $this->get('/admin')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Restaurant/Admin'));
+        DB::table('usuarios')->where('id', $this->administradorId)->update(['clave_hash' => Hash::make('ClaveNueva#2026')]);
+        $this->get('/admin')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Restaurant/Auth'));
+    }
+}

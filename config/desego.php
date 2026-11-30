@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'upload_path' => env('DESEGO_UPLOAD_PATH', public_path('uploads')),
     'seeding' => [
         'admin_email' => env('DESEGO_ADMIN_EMAIL', 'admin@desego.pe'),
         'admin_password' => env('DESEGO_ADMIN_PASSWORD'),

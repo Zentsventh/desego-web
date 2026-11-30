@@ -1,3 +1,16 @@
+:root {
+    --nav-primary: #004797;
+    --nav-secondary: #075DB8;
+    --nav-hover: #003875;
+    --nav-light: #E8F1FC;
+    --nav-lighter: #F3F7FD;
+    --nav-border: #B9D0ED;
+    --nav-glow: #4C91E8;
+    --nav-white: #FFFFFF;
+    --nav-text: #253247;
+    --nav-muted: #738198;
+}
+
 /* Experiencia de mesa: página del cliente (QR), plano 3D del salón y hoja de códigos QR. */
 .dining-client,
 .dining-floor-module {
@@ -107,511 +120,2109 @@
 }
 
 /* Página del cliente */
+/* ==========================================================
+   EXPERIENCIA COMENSAL EN MESA (MOBILE-FIRST APP STYLE)
+   ========================================================== */
 .dining-client {
     min-height: 100vh;
-    padding: 16px 16px 140px;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 14px 14px 110px;
     background:
-        radial-gradient(120% 80% at 10% -10%, rgba(0, 71, 151, 0.16), transparent 55%),
-        radial-gradient(90% 60% at 100% 0%, rgba(43, 125, 224, 0.14), transparent 50%),
-        linear-gradient(180deg, #f4f9ff, #e9f2fc);
+        radial-gradient(120% 80% at 10% -10%, rgba(2, 132, 199, 0.12), transparent 55%),
+        radial-gradient(90% 60% at 100% 0%, rgba(14, 165, 233, 0.10), transparent 50%),
+        linear-gradient(180deg, #f8fafc, #f0f9ff);
+    font-family: inherit;
+    color: var(--dn-text);
 }
 
-.dining-client > * {
-    max-width: 980px;
-    margin-inline: auto;
+.dining-client.has-bottom-nav {
+    padding-bottom: 220px !important;
 }
 
+/* Header */
 .dining-client-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 18px;
-    padding: 12px 18px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    border-radius: 18px;
-    background: var(--dn-glass);
-    box-shadow: var(--dn-shadow);
-    backdrop-filter: blur(18px) saturate(1.4);
-}
-
-.dining-client-header a {
-    color: var(--dn-brand);
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-decoration: none;
-}
-
-.dining-client-header a span {
-    display: block;
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    color: var(--dn-muted);
-}
-
-.dining-welcome,
-.dining-visit-heading,
-.dining-client-catalog,
-.dining-bill,
-.dining-quick-actions button {
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    background: var(--dn-glass);
-    box-shadow: var(--dn-shadow);
-    backdrop-filter: blur(18px) saturate(1.4);
-}
-
-.dining-welcome {
-    padding: 28px 22px;
-    border-radius: 26px;
-}
-
-.dining-welcome h1,
-.dining-visit-heading h1 {
-    margin: 0 0 12px;
-    color: var(--dn-brand-deep);
-    font-size: clamp(30px, 8vw, 48px);
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-}
-
-.dining-welcome p {
-    color: var(--dn-muted);
-}
-
-.dining-welcome form {
-    display: grid;
     gap: 14px;
-    margin-top: 18px;
+    margin: 0 auto 16px;
+    max-width: 680px;
+    padding: 10px 18px;
+    border: 1px solid rgba(185, 208, 237, 0.65);
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(240, 246, 255, 0.78) 100%);
+    box-shadow: 0 8px 24px -6px rgba(0, 43, 94, 0.08), inset 0 1px 1.5px rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
-.dining-welcome label {
-    color: var(--dn-muted);
-    font-size: 13px;
-    font-weight: 600;
+.dining-client-brand {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    transition: transform 200ms ease;
 }
 
-.dining-checkbox {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
+.dining-client-brand:hover {
+    transform: scale(1.02);
 }
 
-.dining-checkbox input {
-    width: 20px;
-    min-height: 20px;
-    margin-top: 2px;
-    accent-color: var(--dn-brand);
+.dining-client-logo-img {
+    height: 34px;
+    width: auto;
+    max-width: 140px;
+    object-fit: contain;
+    display: block;
 }
 
-.dining-native-link {
-    display: inline-block;
-    margin-top: 16px;
-    color: var(--dn-brand);
-    font-weight: 600;
-}
-
-.dining-error,
-.dining-notice {
+.dining-header-table-badge {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 14px;
-    padding: 12px 16px;
-    border-radius: 14px;
-    font-size: 14px;
 }
 
-.dining-error {
+.dining-header-table-badge .table-name {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #004797;
+    letter-spacing: -0.01em;
+}
+
+.dining-header-table-badge .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.1);
+}
+
+.dining-header-table-badge .status-pill.status-checkout {
+    background: rgba(245, 158, 11, 0.12);
+    color: #92400e;
+    border-color: rgba(245, 158, 11, 0.28);
+}
+
+.dining-header-table-badge .status-pill.status-paid {
+    background: rgba(0, 71, 151, 0.12);
+    color: #004797;
+    border-color: rgba(0, 71, 151, 0.28);
+}
+
+.status-live-beacon {
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 6px #10b981;
+    animation: beaconPulse 2s infinite ease-in-out;
+}
+
+@keyframes beaconPulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.45;
+        transform: scale(0.8);
+    }
+}
+
+/* Toast Alerts */
+.dining-error-toast,
+.dining-notice-toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 500;
+    animation: fadeInSlide 200ms ease;
+}
+
+.dining-error-toast {
+    background: #fff1f2;
     border: 1px solid rgba(190, 18, 60, 0.25);
-    background: rgba(255, 241, 244, 0.9);
     color: #9f1239;
 }
 
-.dining-notice {
-    border: 1px solid rgba(10, 143, 106, 0.25);
-    background: rgba(236, 253, 245, 0.92);
+.dining-notice-toast {
+    background: #ecfdf5;
+    border: 1px solid rgba(16, 185, 129, 0.25);
     color: #065f46;
 }
 
-.dining-notice button {
-    min-height: 32px;
+.dining-error-toast button,
+.dining-notice-toast button {
     margin-left: auto;
-    padding: 4px 12px;
+    background: none;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    color: inherit;
+    opacity: 0.7;
+    transition: opacity 150ms ease;
 }
 
-.dining-visit-heading {
-    display: grid;
-    gap: 18px;
-    margin-bottom: 18px;
-    padding: 24px 22px;
-    border-radius: 26px;
+.dining-error-toast button:hover,
+.dining-notice-toast button:hover {
+    opacity: 1;
 }
 
-.dining-visit-code {
-    padding: 16px 18px;
-    border-radius: 18px;
-    background: var(--dn-brand-soft);
+/* Welcome Container */
+.dining-welcome-container {
+    padding: 24px 18px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(2, 132, 199, 0.14);
+    box-shadow: 0 12px 30px -12px rgba(0, 43, 94, 0.12);
 }
 
-.dining-visit-code span,
-.dining-visit-code small {
-    display: block;
-    color: var(--dn-muted);
-    font-size: 12px;
+.dining-welcome-hero {
+    margin-bottom: 20px;
 }
 
-.dining-visit-code strong {
-    display: block;
-    color: var(--dn-brand);
-    font-size: 34px;
-    letter-spacing: 0.18em;
-}
-
-.dining-quick-actions {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 12px;
-    margin-bottom: 18px;
-}
-
-.dining-quick-actions button {
-    display: grid;
-    gap: 4px;
-    padding: 16px;
-    border-radius: 18px;
-    text-align: left;
-}
-
-.dining-quick-actions small {
-    color: var(--dn-muted);
-    font-weight: 500;
-}
-
-.dining-client-catalog,
-.dining-bill {
-    margin-bottom: 18px;
-    padding: 22px 18px;
-    border-radius: 26px;
-}
-
-.dining-section-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 16px;
-}
-
-.dining-section-title h2,
-.dining-bill h2 {
-    margin: 0;
+.dining-welcome-hero h1 {
+    margin: 6px 0 10px;
+    font-size: clamp(26px, 6vw, 36px);
+    font-weight: 800;
     color: var(--dn-brand-deep);
-    font-size: clamp(22px, 5vw, 30px);
     letter-spacing: -0.02em;
+    line-height: 1.15;
 }
 
-.dining-section-title span {
+.dining-welcome-hero p {
+    margin: 0;
+    font-size: 14px;
     color: var(--dn-muted);
+    line-height: 1.5;
+}
+
+.dining-welcome-card {
+    display: grid;
+    gap: 14px;
+}
+
+.dining-input-group {
+    display: grid;
+    gap: 6px;
+}
+
+.dining-input-group span {
     font-size: 13px;
+    font-weight: 600;
+    color: var(--dn-text);
 }
 
-.dining-section-title .dining-eyebrow {
-    margin-bottom: 4px;
-    color: var(--dn-brand);
-    font-size: 11px;
-}
-
-.dining-catalog-count {
-    flex-shrink: 0;
-    padding: 6px 11px;
-    border: 1px solid var(--dn-hairline);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.72);
-    color: var(--dn-brand) !important;
-    font-size: 12px !important;
-    font-weight: 700;
-}
-
-.dining-catalog-search {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    max-width: 520px;
+.dining-input-group input {
+    width: 100%;
     min-height: 46px;
-    margin-bottom: 12px;
     padding: 0 14px;
     border: 1px solid var(--dn-hairline);
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.88);
-    color: var(--dn-muted);
-}
-
-.dining-catalog-search:focus-within {
-    border-color: var(--dn-brand);
-    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.1);
-}
-
-.dining-client .dining-catalog-search input {
-    min-height: 44px;
-    margin: 0;
-    padding: 8px 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-}
-
-.dining-catalog-categories {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    margin: 0 -2px 14px;
-    padding: 2px 2px 6px;
-    scrollbar-width: thin;
-}
-
-.dining-client .dining-catalog-categories button {
-    flex: 0 0 auto;
-    min-height: 38px;
-    padding: 7px 13px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.84);
-    color: var(--dn-muted);
-    font-size: 12px;
-}
-
-.dining-client .dining-catalog-categories button[aria-pressed='true'] {
-    border-color: transparent;
-    background: linear-gradient(135deg, var(--dn-brand-mid), var(--dn-brand));
-    color: #fff;
-    box-shadow: 0 6px 14px -8px rgba(0, 71, 151, 0.75);
-}
-
-.dining-client-products {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 12px;
-}
-
-.dining-client-products article {
-    overflow: hidden;
-    border: 1px solid var(--dn-hairline);
-    border-radius: 18px;
-    background: rgba(255, 255, 255, 0.9);
-    box-shadow: 0 8px 22px -18px rgba(0, 43, 94, 0.5);
-    transition: transform var(--dn-ease), box-shadow var(--dn-ease), border-color var(--dn-ease);
-}
-
-.dining-client-products article:hover {
-    border-color: rgba(0, 71, 151, 0.3);
-    transform: translateY(-3px);
-    box-shadow: var(--dn-shadow);
-}
-
-.dining-dish-photo {
-    position: relative;
-    display: block;
-    width: 100%;
-    height: 112px;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    overflow: hidden;
-    background: #e7eff9;
-}
-
-.dining-dish-photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 400ms ease;
-}
-
-.dining-dish-photo:hover img {
-    transform: scale(1.06);
-}
-
-.dining-dish-photo span {
-    position: absolute;
-    right: 10px;
-    bottom: 10px;
-    padding: 5px 9px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.9);
-    color: var(--dn-brand);
-    font-size: 11px;
-    font-weight: 700;
-    backdrop-filter: blur(8px);
-}
-
-.dining-client-products article > div {
-    padding: 11px 12px 12px;
-}
-
-.dining-client-products .dining-eyebrow {
-    margin-bottom: 4px;
-    font-size: 9px;
-}
-
-.dining-client-products h3 {
-    display: -webkit-box;
-    overflow: hidden;
-    margin: 0 0 5px;
-    font-size: 15px;
-    line-height: 1.3;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-}
-
-.dining-product-unavailable {
-    display: inline-block;
-    margin-bottom: 5px;
-    padding: 3px 7px;
-    border-radius: 999px;
-    background: #fff1f2;
-    color: #be123c;
-    font-size: 10px;
-    font-weight: 700;
-}
-
-.dining-client-products p {
-    display: -webkit-box;
-    overflow: hidden;
-    min-height: 0;
-    margin: 0 0 8px;
-    color: var(--dn-muted);
-    font-size: 12px;
-    line-height: 1.4;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-}
-
-.dining-client-products footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.dining-client-products footer strong {
-    color: var(--dn-brand);
-    font-size: 15px;
-}
-
-.dining-quantity {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.dining-client .dining-quantity button {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    min-height: 40px;
-    padding: 0 !important;
-    border-radius: 12px !important;
-}
-
-.dining-quantity span {
-    min-width: 16px;
-    text-align: center;
-    font-weight: 700;
-}
-
-.dining-catalog-empty {
-    grid-column: 1 / -1;
-    padding: 22px 14px;
-    border: 1px dashed var(--dn-hairline);
-    border-radius: 16px;
-    color: var(--dn-muted);
-    text-align: center;
-}
-
-.dining-bill article {
-    display: grid;
-    gap: 4px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--dn-hairline);
-}
-
-.dining-bill article > div {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 6px;
-}
-
-.dining-bill article span,
-.dining-bill article p {
-    margin: 0;
-    color: var(--dn-muted);
+    border-radius: 12px;
+    background: #fff;
     font-size: 14px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
-.dining-account-totals {
-    display: grid;
-    gap: 6px;
-    margin: 16px 0;
+.dining-input-group input:focus {
+    border-color: var(--dn-brand);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    outline: none;
 }
 
-.dining-account-totals p {
+.dining-checkbox-label {
     display: flex;
-    justify-content: space-between;
-    margin: 0;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
     color: var(--dn-muted);
+    cursor: pointer;
 }
 
-.dining-account-totals strong {
-    color: var(--dn-brand-deep);
-    font-size: 18px;
+.dining-checkbox-label input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--dn-brand);
 }
 
-.dining-primary-link {
+/* Primary and secondary buttons */
+.dining-btn-primary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    text-decoration: none;
+    min-height: 48px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 20px -8px rgba(2, 132, 199, 0.5);
+    transition: transform 150ms ease, box-shadow 150ms ease;
 }
 
-.dining-bill small {
-    display: block;
-    margin-top: 10px;
-    color: var(--dn-muted);
+.dining-btn-primary:active {
+    transform: scale(0.98);
 }
 
-.dining-order-dock {
-    position: fixed;
-    right: 12px;
-    bottom: 12px;
-    left: 12px;
-    z-index: 30;
-    display: grid;
-    gap: 10px;
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    border-radius: 22px;
-    background: var(--dn-glass);
-    box-shadow: 0 -10px 40px -16px rgba(0, 43, 94, 0.45);
-    backdrop-filter: blur(22px) saturate(1.5);
+.dining-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid rgba(2, 132, 199, 0.25);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--dn-brand);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease;
 }
 
-.dining-order-dock label {
-    color: var(--dn-muted);
+.dining-btn-secondary:hover {
+    background: #f0f9ff;
+    border-color: var(--dn-brand);
+}
+
+.dining-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--dn-hairline);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--dn-text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Active status shortcut bar */
+.dining-active-status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.dining-status-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #e0f2fe, #bae6fd);
+    border: 1px solid rgba(2, 132, 199, 0.3);
+    color: #0369a1;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.dining-status-pill-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px -6px rgba(2, 132, 199, 0.35);
+}
+
+.pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #0284c7;
+    box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.6);
+    animation: pulse-ring 1.8s infinite;
+}
+
+@keyframes pulse-ring {
+    0% {
+        box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 7px rgba(2, 132, 199, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(2, 132, 199, 0);
+    }
+}
+
+.dining-status-pill-btn .link-text {
+    font-weight: 700;
+    color: #0284c7;
+}
+
+.dining-pending-mozo-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: #fffbeb;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    color: #b45309;
     font-size: 12px;
     font-weight: 600;
 }
 
-.dining-order-dock > button {
+/* ==========================================================
+   STICKY BAR: BÚSQUEDA Y CATEGORÍAS FIJAS
+   ========================================================== */
+.dining-sticky-bar {
+    position: sticky;
+    top: 10px;
+    z-index: 35;
+    margin: 0 auto 16px;
+    max-width: 680px;
+    padding: 10px 14px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(242, 247, 255, 0.74) 100%);
+    border: 1px solid rgba(185, 208, 237, 0.6);
+    box-shadow: 0 10px 28px -8px rgba(0, 43, 94, 0.10), inset 0 1px 1.5px rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(24px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+}
+
+.dining-search-row {
+    margin-bottom: 9px;
+}
+
+.dining-search-box {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid rgba(185, 208, 237, 0.7);
+    color: var(--dn-muted);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
+    transition: all 180ms ease;
+}
+
+.dining-search-box:focus-within {
+    border-color: #004797;
+    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.12), inset 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.dining-search-box svg {
+    color: #004797;
+    flex-shrink: 0;
+}
+
+.dining-search-box input {
+    flex: 1;
+    min-height: 40px;
+    border: none;
+    background: transparent;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #1e293b;
+    outline: none;
+}
+
+.dining-search-box input::placeholder {
+    color: #8493a8;
+}
+
+.clear-search-btn {
+    border: none;
+    background: #f1f5f9;
+    cursor: pointer;
+    color: #64748b;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: all 140ms ease;
+}
+
+.clear-search-btn:hover {
+    background: #e2e8f0;
+    color: #004797;
+}
+
+/* Categories Carousel with Floating Glass Arrows */
+.dining-categories-carousel-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin-top: 10px;
+}
+
+.dining-categories-sticky-scroll {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    flex: 1;
+    width: 100%;
+}
+
+.dining-categories-sticky-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+/* Floating Navigation Arrows */
+.dining-client button.categories-carousel-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    border: 1px solid rgba(185, 208, 237, 0.85) !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    color: #004797 !important;
+    box-shadow: 0 4px 14px rgba(0, 71, 151, 0.22) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    z-index: 10 !important;
+    transition: all 180ms ease !important;
+}
+
+.dining-client button.categories-carousel-arrow.left {
+    left: -6px;
+}
+
+.dining-client button.categories-carousel-arrow.right {
+    right: -6px;
+}
+
+.dining-client button.categories-carousel-arrow:hover {
+    background: #004797 !important;
+    color: #ffffff !important;
+    border-color: #004797 !important;
+    transform: translateY(-50%) scale(1.12) !important;
+    box-shadow: 0 6px 18px rgba(0, 71, 151, 0.35) !important;
+}
+
+.dining-client button.categories-carousel-arrow svg {
+    width: 16px !important;
+    height: 16px !important;
+    stroke: currentColor !important;
+    color: inherit !important;
+    display: block !important;
+    pointer-events: none;
+}
+
+/* Category Pills */
+.dining-client button.dining-category-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex: 0 0 auto !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 0 14px 0 16px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(185, 208, 237, 0.65) !important;
+    background: rgba(255, 255, 255, 0.9) !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+    color: #334155 !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: all 180ms ease !important;
+    user-select: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+    box-shadow: 0 2px 6px rgba(0, 71, 151, 0.04) !important;
+}
+
+.dining-client button.dining-category-pill:hover:not(.is-active) {
+    color: #004797 !important;
+    background: #ffffff !important;
+    border-color: rgba(0, 71, 151, 0.45) !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(0, 71, 151, 0.1) !important;
+}
+
+.dining-client button.dining-category-pill.is-active {
+    background: linear-gradient(135deg, #004797 0%, #075DB8 100%) !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    box-shadow: 0 6px 18px -3px rgba(0, 71, 151, 0.42) !important;
+    transform: translateY(-1px) !important;
+}
+
+.dining-category-pill .pill-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: rgba(0, 71, 151, 0.08);
+    color: #004797;
+    transition: all 180ms ease;
+}
+
+.dining-client button.dining-category-pill.is-active .pill-count {
+    background: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+/* Header bar for products counter */
+.dining-products-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 14px 2px 14px;
+}
+
+.dining-products-counter {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #64748b;
+    font-weight: 500;
+}
+
+.dining-products-counter strong {
+    color: #004797;
+    font-weight: 800;
+}
+
+.dining-products-counter .counter-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #004797;
+    box-shadow: 0 0 8px rgba(0, 71, 151, 0.5);
+    flex-shrink: 0;
+}
+
+.active-cat-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 4px;
+    padding: 3px 6px 3px 10px;
+    border-radius: 999px;
+    background: #e8f1fc;
+    color: #004797;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid rgba(185, 208, 237, 0.6);
+}
+
+.active-cat-badge em,
+.active-cat-badge strong {
+    font-style: normal;
+    color: #004797;
+    font-weight: 700;
+}
+
+.dining-client button.clear-cat-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 18px !important;
+    min-width: 18px !important;
+    max-width: 18px !important;
+    height: 18px !important;
+    min-height: 18px !important;
+    max-height: 18px !important;
+    border-radius: 50% !important;
+    border: none !important;
+    background: rgba(0, 71, 151, 0.14) !important;
+    color: #004797 !important;
+    cursor: pointer !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    transition: all 120ms ease !important;
+    flex-shrink: 0 !important;
+}
+
+.dining-client button.clear-cat-btn:hover {
+    background: #004797 !important;
+    color: #ffffff !important;
+    transform: scale(1.1) !important;
+}
+
+.dining-client button.clear-cat-btn svg {
+    width: 11px !important;
+    height: 11px !important;
+    stroke: currentColor !important;
+    color: inherit !important;
+    display: block !important;
+    pointer-events: none;
+}
+
+/* Products Grid */
+.dining-products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+.dining-product-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #ffffff;
+    border: 1px solid rgba(185, 208, 237, 0.5);
+    box-shadow: 0 8px 22px -6px rgba(0, 43, 94, 0.07), 0 2px 6px -1px rgba(0, 71, 151, 0.03);
+    transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.dining-product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 32px -8px rgba(0, 71, 151, 0.14);
+}
+
+.dining-product-img-box {
+    position: relative;
+    width: 100%;
+    height: 140px;
+    background: #f1f5f9;
+    cursor: pointer;
+    overflow: hidden;
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+}
+
+.dining-product-img-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dining-product-card:hover .dining-product-img-box img {
+    transform: scale(1.06);
+}
+
+.badge-3d {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.75);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.dining-product-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 12px 14px 14px;
+}
+
+.dining-product-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 5px;
+}
+
+.dining-product-cat {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #075db8;
+}
+
+.dining-tag-exhausted {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #dc2626;
+    letter-spacing: 0.02em;
+}
+
+.dining-product-name {
+    margin: 0 0 5px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: color 150ms ease;
+}
+
+.dining-product-name:hover {
+    color: #004797;
+}
+
+.dining-product-name-button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dining-product-desc {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.dining-product-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 4px;
+}
+
+.dining-product-price {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #004797;
+    letter-spacing: -0.01em;
+}
+
+.dining-quantity-selector {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.qty-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(185, 208, 237, 0.6);
+    background: #ffffff;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 140ms ease;
+}
+
+.qty-btn:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: #004797;
+}
+
+.qty-btn:active:not(:disabled) {
+    transform: scale(0.94);
+}
+
+.qty-btn-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: #f0f7ff;
+    border: 1.5px solid rgba(0, 71, 151, 0.2);
+    color: #004797;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 6px rgba(0, 71, 151, 0.06);
+}
+
+.qty-btn-add:hover:not(:disabled) {
+    background: #004797;
+    border-color: #004797;
+    color: #ffffff;
+    box-shadow: 0 6px 16px -2px rgba(0, 71, 151, 0.35);
+    transform: translateY(-1px);
+}
+
+.qty-btn-add.qty-has-items {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+    border-radius: 10px;
+    background: #004797;
+    border-color: #004797;
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(0, 71, 151, 0.25);
+}
+
+.qty-btn-add .add-text {
+    font-weight: 700;
+}
+
+.qty-val {
+    min-width: 20px;
+    text-align: center;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #004797;
+}
+
+.dining-no-results {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 16px;
+    border-radius: 20px;
+    background: #fff;
+    border: 1px dashed var(--dn-hairline);
+    text-align: center;
+    color: var(--dn-muted);
+    gap: 10px;
+}
+
+/* ==========================================================
+   TAB 2: MIS PEDIDOS (SEGUIMIENTO EN VIVO)
+   ========================================================== */
+.dining-tab-content {
+    max-width: 680px;
+    margin: 0 auto;
+    width: 100%;
+    animation: diningTabFadeIn 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes diningTabFadeIn {
+    0% {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dining-view-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 2px;
+}
+
+.dining-view-header .dining-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #004797;
+    margin-bottom: 4px;
+}
+
+.dining-view-header h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 850;
+    color: #002b5e;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.dining-code-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: #e0f2fe;
+    border: 1px solid rgba(2, 132, 199, 0.2);
+    font-size: 12px;
+    color: #0369a1;
+}
+
+.dining-code-pill strong {
+    font-size: 14px;
+    letter-spacing: 0.1em;
+}
+
+.dining-code-pill-interactive {
+    cursor: pointer;
+    transition: all 200ms ease;
+    box-shadow: 0 2px 8px rgba(0, 71, 151, 0.08);
+}
+
+.dining-code-pill-interactive:hover {
+    transform: translateY(-1px);
+    background: #dbeafe;
+    border-color: #3b82f6;
+    box-shadow: 0 6px 14px -2px rgba(0, 71, 151, 0.18);
+}
+
+.dining-code-pill-interactive .code-pill-cta {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #004797;
+    color: #ffffff;
+    letter-spacing: 0.02em;
+    margin-left: 2px;
+}
+
+/* ==========================================================
+   EMPTY STATES PREMIUM (PEDIDOS & COMANDA & CUENTA)
+   ========================================================== */
+.dining-empty-card,
+.dining-empty-bill-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 42px 24px 36px;
+    border-radius: 26px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.94) 0%, rgba(240, 248, 255, 0.85) 100%);
+    border: 1px solid rgba(185, 208, 237, 0.65);
+    box-shadow: 0 16px 36px -12px rgba(0, 43, 94, 0.08), inset 0 1px 2px rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    margin: 8px auto 24px;
+    max-width: 560px;
+    width: 100%;
+}
+
+.empty-card-visual {
+    margin-bottom: 16px;
+    position: relative;
+}
+
+.empty-card-icon-glow {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(0, 71, 151, 0.12) 0%, rgba(14, 165, 233, 0.22) 100%);
+    border: 1.5px solid rgba(185, 208, 237, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #004797;
+    box-shadow: 0 10px 24px -6px rgba(0, 71, 151, 0.18), inset 0 2px 4px rgba(255, 255, 255, 0.8);
+    animation: gentlePulse 3s infinite ease-in-out;
+}
+
+@keyframes gentlePulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 10px 24px -6px rgba(0, 71, 151, 0.18);
+    }
+    50% {
+        transform: scale(1.04);
+        box-shadow: 0 14px 28px -4px rgba(0, 71, 151, 0.25);
+    }
+}
+
+.empty-card-eyebrow {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #004797;
+    margin-bottom: 6px;
+}
+
+.dining-empty-card h3,
+.dining-empty-bill-card h3 {
+    margin: 0 0 10px;
+    font-size: 21px;
+    font-weight: 850;
+    color: #002b5e;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+}
+
+.dining-empty-card p,
+.dining-empty-bill-card p {
+    margin: 0 0 22px;
+    font-size: 13.5px;
+    color: #52637a;
+    line-height: 1.55;
+    max-width: 440px;
+}
+
+.dining-client button.empty-card-cta {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 12px 26px !important;
+    border-radius: 999px !important;
+    font-size: 13.5px !important;
+    font-weight: 750 !important;
+    background: linear-gradient(135deg, #004797 0%, #0b5cb8 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    cursor: pointer !important;
+    box-shadow: 0 8px 22px -4px rgba(0, 71, 151, 0.38) !important;
+    transition: all 220ms ease !important;
+    width: auto !important;
+    height: auto !important;
+}
+
+.dining-client button.empty-card-cta:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 12px 28px -4px rgba(0, 71, 151, 0.48) !important;
+}
+
+.empty-card-perks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(185, 208, 237, 0.4);
+    width: 100%;
+}
+
+.empty-card-perks .perk-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(185, 208, 237, 0.6);
+    font-size: 11.5px;
+    font-weight: 650;
+    color: #004797;
+    box-shadow: 0 2px 6px rgba(0, 71, 151, 0.04);
+}
+
+.empty-card-steps {
+    display: grid;
+    gap: 8px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(185, 208, 237, 0.4);
+    width: 100%;
+    text-align: left;
+}
+
+.empty-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(185, 208, 237, 0.45);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.empty-step .step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #004797;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.empty-bill-icon-wrap {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(2, 132, 199, 0.15) 100%);
+    border: 1.5px solid rgba(16, 185, 129, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #047857;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 20px -4px rgba(16, 185, 129, 0.2);
+}
+
+.empty-bill-perks {
+    display: grid;
+    gap: 10px;
+    margin: 12px 0 24px;
+    width: 100%;
+    text-align: left;
+}
+
+.bill-perk-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(185, 208, 237, 0.5);
+    color: #004797;
+}
+
+.bill-perk-row div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bill-perk-row strong {
+    font-size: 13px;
+    font-weight: 750;
+    color: #002b5e;
+}
+
+.bill-perk-row span {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.4;
+}
+
+.paid-icon-glow {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #10b981;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+    box-shadow: 0 8px 24px -4px rgba(16, 185, 129, 0.4);
+}
+
+.dining-orders-list {
+    display: grid;
+    gap: 12px;
+}
+
+.dining-order-card {
+    padding: 16px;
+    border-radius: 20px;
+    background: #fff;
+    border: 1px solid rgba(2, 132, 199, 0.14);
+    box-shadow: 0 8px 24px -10px rgba(0, 43, 94, 0.08);
+}
+
+.dining-order-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.order-num {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--dn-brand-deep);
+}
+
+.order-mine-badge {
+    margin-left: 8px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.order-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.order-status-badge.badge-ready {
+    background: #ecfdf5;
+    border: 1px solid #10b981;
+    color: #065f46;
+}
+
+.order-status-badge.badge-cooking {
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    color: #92400e;
+}
+
+.order-status-badge.badge-pending {
+    background: #f0f9ff;
+    border: 1px solid #38bdf8;
+    color: #0369a1;
+}
+
+.order-status-badge.badge-delivered {
+    background: #f8fafc;
+    border: 1px solid #94a3b8;
+    color: #334155;
+}
+
+.order-status-badge.badge-cancelled {
+    background: #fff1f2;
+    border: 1px solid #f43f5e;
+    color: #9f1239;
+}
+
+/* Stepper */
+.dining-order-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 8px 0 12px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.step-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #94a3b8;
+}
+
+.step-item .step-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    transition: all 200ms ease;
+}
+
+.step-item.is-complete {
+    color: #0284c7;
+}
+
+.step-item.is-complete .step-dot {
+    background: #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+}
+
+.step-line {
+    flex: 1;
+    height: 2px;
+    background: #e2e8f0;
+    margin: 0 6px 14px;
+}
+
+.step-line.is-complete {
+    background: #0284c7;
+}
+
+.dining-order-desc-hint {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--dn-muted);
+}
+
+.dining-order-items {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    border-top: 1px solid #f1f5f9;
+}
+
+.dining-order-items li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 13px;
+}
+
+.item-name-qty {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.item-name-qty .qty-tag {
+    font-weight: 700;
+    color: #0284c7;
+}
+
+.item-name-qty .line-note {
+    font-size: 11px;
+    color: #b45309;
+    background: #fffbeb;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
+.item-total {
+    font-weight: 600;
+    color: var(--dn-brand-deep);
+}
+
+.dining-order-foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 4px;
+}
+
+.order-subtotal-label {
+    font-size: 12px;
+    color: var(--dn-muted);
+}
+
+.order-subtotal-val {
+    font-size: 16px;
+    color: var(--dn-brand-deep);
+}
+
+.dining-orders-quick-nav {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+/* ==========================================================
+   TAB 3: CUENTA Y PAGOS
+   ========================================================== */
+.table-badge-large {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: var(--dn-brand-deep);
+}
+
+.dining-bill-summary-card {
+    padding: 26px 22px;
+    border-radius: 24px;
+    background: linear-gradient(145deg, #ffffff 0%, #f0f7ff 100%);
+    border: 1px solid rgba(185, 208, 237, 0.7);
+    box-shadow: 0 16px 36px -10px rgba(0, 43, 94, 0.09), inset 0 1px 2px rgba(255, 255, 255, 0.95);
+    margin-bottom: 20px;
+    max-width: 680px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.bill-main-total {
+    margin-bottom: 18px;
+    text-align: center;
+    position: relative;
+    padding-bottom: 16px;
+}
+
+.bill-main-total span {
+    font-size: 11.5px;
+    font-weight: 750;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.bill-main-total h2 {
+    margin: 6px 0 0;
+    font-size: clamp(36px, 9vw, 48px);
+    font-weight: 900;
+    color: #002b5e;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 10px rgba(0, 71, 151, 0.08);
+}
+
+.bill-details-rows {
+    display: grid;
+    gap: 10px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(185, 208, 237, 0.45);
+}
+
+.bill-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13.5px;
+    color: #52637a;
+    padding: 4px 0;
+}
+
+.bill-row strong {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #002b5e;
+    font-variant-numeric: tabular-nums;
+}
+
+.bill-credit-row strong {
+    color: #047857;
+    font-weight: 800;
+}
+
+.bill-row .status-tag {
+    font-size: 11px;
+    font-weight: 750;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.dining-payment-methods-card {
+    display: grid;
+    gap: 12px;
+}
+
+.methods-header {
+    margin-bottom: 2px;
+}
+
+.methods-header h3 {
+    margin: 2px 0 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--dn-brand-deep);
+}
+
+.dining-pay-card {
+    padding: 16px;
+    border-radius: 18px;
+    background: #fff;
+    border: 1px solid rgba(2, 132, 199, 0.14);
+    box-shadow: 0 4px 14px -6px rgba(0, 43, 94, 0.06);
+    display: grid;
+    gap: 12px;
+}
+
+.yape-card {
+    background: linear-gradient(145deg, #ffffff, #faf5ff);
+    border-color: rgba(147, 51, 234, 0.25);
+}
+
+.pay-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.pay-card-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-weight: 900;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.yape-icon {
+    background: #7e22ce;
+    color: #fff;
+}
+
+.pos-icon {
+    background: #0284c7;
+    color: #fff;
+}
+
+.cash-icon {
+    background: #10b981;
+    color: #fff;
+    font-size: 20px;
+}
+
+.online-icon {
+    background: #0f172a;
+    color: #fff;
+    font-size: 18px;
+}
+
+.pay-card-top h4 {
+    margin: 0 0 2px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--dn-brand-deep);
+}
+
+.pay-card-top p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--dn-muted);
+}
+
+.pay-number {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 3px !important;
+}
+
+.pay-number strong {
+    font-size: 15px;
+    color: #6b21a8;
+}
+
+.dining-btn-yape {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #9333ea, #7e22ce);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px -6px rgba(147, 51, 234, 0.5);
+}
+
+.dining-btn-niubiz {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    background: #0f172a;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.dining-paid-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 18px;
+    border-radius: 20px;
+    background: #ecfdf5;
+    border: 1px solid #10b981;
+    color: #065f46;
+    text-align: center;
+    gap: 8px;
+}
+
+.dining-paid-card h3 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.dining-paid-card p {
+    margin: 0;
+    font-size: 13px;
+}
+
+/* ==========================================================
+   TAB 4: MESERO / ASISTENCIA
+   ========================================================== */
+.dining-waiter-options {
+    display: grid;
+    gap: 14px;
+    max-width: 680px;
+    margin: 0 auto;
+}
+
+.dining-waiter-action-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 251, 255, 0.88) 100%);
+    border: 1px solid rgba(185, 208, 237, 0.6);
+    box-shadow: 0 10px 26px -8px rgba(0, 43, 94, 0.07), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    text-align: left;
+    cursor: pointer;
+    transition: all 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+}
+
+.dining-waiter-action-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+    opacity: 0;
+    transform: translateX(-100%);
+    transition: transform 600ms ease, opacity 300ms ease;
+    pointer-events: none;
+}
+
+.dining-waiter-action-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 36px -10px rgba(0, 71, 151, 0.16), 0 2px 6px rgba(0, 71, 151, 0.04);
+}
+
+.dining-waiter-action-card:hover::before {
+    opacity: 1;
+    transform: translateX(100%);
+}
+
+.dining-waiter-action-card.card-mozo:hover {
+    border-color: #3b82f6;
+}
+
+.dining-waiter-action-card.card-cuenta:hover {
+    border-color: #10b981;
+}
+
+.dining-waiter-action-card.card-cubiertos:hover {
+    border-color: #f59e0b;
+}
+
+.dining-waiter-action-card .icon-col {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    flex-shrink: 0;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+}
+
+.icon-col-blue {
+    background: linear-gradient(135deg, #004797 0%, #0284c7 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 20px -4px rgba(0, 71, 151, 0.35) !important;
+}
+
+.icon-col-green {
+    background: linear-gradient(135deg, #047857 0%, #10b981 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 20px -4px rgba(16, 185, 129, 0.35) !important;
+}
+
+.icon-col-amber {
+    background: linear-gradient(135deg, #b45309 0%, #f59e0b 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 20px -4px rgba(245, 158, 11, 0.35) !important;
+}
+
+.dining-waiter-action-card .text-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+}
+
+.dining-waiter-action-card .card-tag {
+    display: inline-block;
+    align-self: flex-start;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(0, 71, 151, 0.07);
+    color: #004797;
+    margin-bottom: 2px;
+}
+
+.dining-waiter-action-card.card-cuenta .card-tag {
+    background: rgba(16, 185, 129, 0.1);
+    color: #047857;
+}
+
+.dining-waiter-action-card.card-cubiertos .card-tag {
+    background: rgba(245, 158, 11, 0.12);
+    color: #b45309;
+}
+
+.dining-waiter-action-card strong {
+    font-size: 16px;
+    font-weight: 800;
+    color: #002b5e;
+    letter-spacing: -0.01em;
+}
+
+.dining-waiter-action-card span {
+    font-size: 12.5px;
+    color: #52637a;
+    line-height: 1.45;
+}
+
+.dining-waiter-action-card .action-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    flex-shrink: 0;
+    transition: all 200ms ease;
+}
+
+.dining-waiter-action-card:hover .action-arrow {
+    background: #004797;
+    color: #ffffff;
+    transform: translate(2px, -2px);
+}
+
+.dining-active-request-banner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 18px;
+    border-radius: 20px;
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    text-align: center;
+    gap: 8px;
+}
+
+.status-icon-ring {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #fde68a;
+    color: #b45309;
+}
+
+.dining-active-request-banner h3 {
+    margin: 0;
+    font-size: 18px;
+    color: #92400e;
+}
+
+.dining-active-request-banner p {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: #78350f;
+}
+
+/* ==========================================================
+   FLOATING CART BAR (LIGHT MODE GLASSMORPHISM & DISMISSIBLE)
+   ========================================================== */
+.dining-floating-cart-bar {
+    position: fixed;
+    bottom: max(92px, calc(env(safe-area-inset-bottom) + 84px));
+    left: 16px;
+    right: 16px;
+    max-width: 520px;
+    margin: 0 auto;
+    z-index: 45;
+    padding: 11px 16px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.94);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.97) 0%, rgba(243, 247, 253, 0.92) 100%);
+    box-shadow: 0 16px 36px -6px rgba(0, 71, 151, 0.16), 0 4px 14px rgba(37, 50, 71, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(185, 208, 237, 0.7);
+    animation: slideUpFloat 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    color: #253247;
+}
+
+@keyframes slideUpFloat {
+    from {
+        transform: translateY(20px) scale(0.98);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+}
+
+.cart-content-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
 }
+
+.cart-stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    user-select: none;
+    transition: transform 140ms ease;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cart-stats:hover {
+    transform: scale(1.02);
+}
+
+.cart-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #004797 0%, #075DB8 100%);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 3px 8px rgba(0, 71, 151, 0.32);
+    flex-shrink: 0;
+}
+
+.cart-price {
+    display: block;
+    font-size: 16px;
+    font-weight: 800;
+    color: #004797;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+}
+
+.cart-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: #738198;
+}
+
+.cart-actions-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dining-client button.cart-note-toggle-btn {
+    border: 1px solid rgba(185, 208, 237, 0.65) !important;
+    background: rgba(232, 241, 252, 0.75) !important;
+    color: #004797 !important;
+    padding: 6px 12px !important;
+    min-height: 34px !important;
+    height: 34px !important;
+    border-radius: 12px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    transition: all 150ms ease !important;
+    white-space: nowrap !important;
+}
+
+.dining-client button.cart-note-toggle-btn:hover,
+.dining-client button.cart-note-toggle-btn.is-active {
+    background: #E8F1FC !important;
+    border-color: #004797 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 3px 8px rgba(0, 71, 151, 0.12) !important;
+}
+
+.dining-client button.cart-submit-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-height: 38px !important;
+    height: 38px !important;
+    padding: 0 16px !important;
+    border-radius: 12px !important;
+    border: none !important;
+    background: linear-gradient(135deg, #004797 0%, #075DB8 100%) !important;
+    color: #ffffff !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    box-shadow: 0 6px 16px -3px rgba(0, 71, 151, 0.42) !important;
+    transition: all 140ms ease !important;
+    white-space: nowrap !important;
+}
+
+.dining-client button.cart-submit-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #003875 0%, #004797 100%) !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 8px 20px -3px rgba(0, 71, 151, 0.5) !important;
+}
+
+.dining-client button.cart-submit-btn:active:not(:disabled) {
+    transform: scale(0.97) !important;
+}
+
+.dining-client button.cart-close-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 28px !important;
+    min-width: 28px !important;
+    max-width: 28px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    max-height: 28px !important;
+    border-radius: 50% !important;
+    border: 1px solid rgba(185, 208, 237, 0.6) !important;
+    background: rgba(243, 247, 253, 0.9) !important;
+    color: #738198 !important;
+    cursor: pointer !important;
+    transition: all 140ms ease !important;
+    flex-shrink: 0 !important;
+    padding: 0 !important;
+    margin: 0 0 0 4px !important;
+}
+
+.dining-client button.cart-close-btn:hover {
+    background: #E8F1FC !important;
+    color: #004797 !important;
+    border-color: #004797 !important;
+    transform: scale(1.08) !important;
+}
+
+.dining-client button.cart-close-btn svg {
+    width: 15px !important;
+    height: 15px !important;
+    stroke: currentColor !important;
+    color: inherit !important;
+    display: block !important;
+    pointer-events: none;
+}
+
+.cart-notes-input-box {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(185, 208, 237, 0.45);
+}
+
+.cart-notes-input-box input {
+    width: 100%;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(185, 208, 237, 0.8);
+    background: rgba(255, 255, 255, 0.95);
+    color: #253247;
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cart-notes-input-box input:focus {
+    border-color: #004797;
+    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.12);
+}
+
+.cart-notes-input-box input::placeholder {
+    color: #94a3b8;
+}
+
+/* Modal footer enhancements */
+.dining-modal-allergens {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fffbeb;
+    border: 1px solid #fef3c7;
+    font-size: 12px;
+    color: #92400e;
+}
+
+.dining-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.modal-price {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--dn-brand);
+}
+
 
 /* Detalle del plato: modelo 3D si existe, foto interactiva si no */
 .dining-detail-backdrop {
@@ -1473,12 +3084,27 @@
 .dining-qr-card {
     display: grid;
     justify-items: center;
-    gap: 6px;
-    padding: 20px;
+    gap: 8px;
+    padding: 20px 18px;
     border: 1px solid var(--dn-hairline);
     border-radius: 22px;
     background: #fff;
     text-align: center;
+}
+
+.dining-qr-logo {
+    display: block;
+    width: 100%;
+    max-width: 148px;
+    height: auto;
+    object-fit: contain;
+    margin: 0 auto 2px;
+}
+
+.dining-qr-table-info {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
 }
 
 .dining-qr-card h3 {
@@ -1488,7 +3114,33 @@
 }
 
 .dining-qr-card strong {
+    color: var(--dn-brand-deep);
     font-size: 22px;
+    line-height: 1.15;
+}
+
+.dining-qr-meta {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(0, 71, 151, 0.08);
+    color: var(--dn-brand);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.dining-qr-cta {
+    margin: 2px 0 0 !important;
+    color: var(--dn-brand-deep) !important;
+    font-size: 13px !important;
+    font-weight: 700;
+}
+
+.dining-qr-sub {
+    display: block;
+    color: var(--dn-muted);
+    font-size: 11px;
+    line-height: 1.3;
 }
 
 .dining-qr-card p {
@@ -1498,13 +3150,15 @@
 }
 
 .dining-qr-card a {
+    margin-top: 2px;
     color: var(--dn-brand);
     font-size: 12px;
+    font-weight: 600;
 }
 
 .dining-qr {
     width: 100%;
-    max-width: 190px;
+    max-width: 184px;
     height: auto;
 }
 
@@ -1666,6 +3320,81 @@
 }
 
 @media (max-width: 639px) {
+    .dining-client-header {
+        padding: 8px 14px;
+        border-radius: 18px;
+    }
+
+    .dining-client-logo-img {
+        height: 30px;
+        max-width: 120px;
+    }
+
+    .dining-header-table-badge .table-name {
+        font-size: 13.5px;
+    }
+
+    .dining-header-table-badge .status-pill {
+        padding: 3px 8px;
+        font-size: 10px;
+    }
+
+    .dining-sticky-bar {
+        padding: 8px 10px;
+        border-radius: 18px;
+        margin-bottom: 12px;
+    }
+
+    .dining-search-box {
+        min-height: 38px;
+        padding: 0 10px;
+    }
+
+    .dining-category-pill {
+        min-height: 32px;
+        padding: 0 13px;
+        font-size: 12px;
+    }
+
+    .dining-products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+
+    .dining-product-card {
+        border-radius: 16px;
+    }
+
+    .dining-product-img-box {
+        height: 115px;
+    }
+
+    .dining-product-info {
+        padding: 10px 10px 12px;
+    }
+
+    .dining-product-name {
+        font-size: 13.5px;
+        margin-bottom: 4px;
+    }
+
+    .dining-product-desc {
+        font-size: 11px;
+        margin-bottom: 8px;
+        -webkit-line-clamp: 2;
+    }
+
+    .dining-product-price {
+        font-size: 14.5px;
+    }
+
+    .qty-btn-add {
+        min-height: 30px;
+        height: 30px;
+        padding: 0 10px;
+        font-size: 11.5px;
+    }
+
     .dining-client-catalog,
     .dining-bill {
         padding: 18px 12px;
@@ -1758,18 +3487,11 @@
 @media print {
     @page {
         size: A4 portrait;
-        margin: 10mm;
+        margin: 0;
     }
 
     html,
-    body,
-    #app,
-    .dg-glass-admin,
-    #dashboardScreen,
-    .dashboard-screen,
-    .enterprise-workspace,
-    .enterprise-content,
-    .dining-floor-module {
+    body {
         position: static !important;
         display: block !important;
         width: 100% !important;
@@ -1783,15 +3505,58 @@
         overflow: visible !important;
         background: #ffffff !important;
         box-shadow: none !important;
-        transform: none !important;
-        backdrop-filter: none !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
     }
 
+    #app,
+    #app.app-shell.dg-glass-admin,
+    #app.app-shell.dg-glass-admin:has(#dashboardScreen:not(.is-hidden)),
+    .dg-glass-admin,
+    .dg-glass-admin #dashboardScreen.dashboard-screen,
+    #dashboardScreen,
+    .dashboard-screen,
+    .dg-glass-admin .enterprise-workspace,
+    .enterprise-workspace,
+    .dg-glass-admin .screen-content,
+    .screen-content,
+    .enterprise-content,
+    .dining-floor-module {
+        position: static !important;
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        transform: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    .dining-floor-module[data-print-mode='qr'] {
+        padding: 10mm !important;
+        box-sizing: border-box !important;
+    }
+
+    .glass-ambient-scene,
     .glass-ambient-canvas,
     .sidebar-mobile-backdrop,
+    .dg-glass-admin .smart-capsule-sidebar,
     .enterprise-sidebar,
     #admin-navigation,
+    .dg-glass-admin .smart-topbar,
     .smart-topbar,
+    .dg-glass-admin .screen-content > footer,
+    .screen-content > footer,
+    .glass-flash,
     .dining-floor-heading,
     .dining-live-alert-banner,
     .dining-qr-print-action,
@@ -1865,18 +3630,24 @@
     .dining-qr-sheet {
         display: grid !important;
         grid-template-columns: repeat(3, 1fr) !important;
-        gap: 8mm !important;
+        gap: 6mm !important;
         width: 100% !important;
     }
 
     .dining-qr-card {
+        gap: 5px !important;
         padding: 12px 10px !important;
-        border: 1px solid #cbd5e1 !important;
+        border: 1.5px solid #cbd5e1 !important;
         border-radius: 14px !important;
         background: #ffffff !important;
         box-shadow: none !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
+    }
+
+    .dining-qr-logo {
+        max-width: 115px !important;
+        margin: 0 auto 2px !important;
     }
 
     .dining-qr-card h3 {
@@ -1887,11 +3658,2956 @@
         font-size: 16px !important;
     }
 
+    .dining-qr-meta {
+        font-size: 9.5px !important;
+        padding: 2px 7px !important;
+    }
+
+    .dining-qr-cta {
+        font-size: 10.5px !important;
+    }
+
+    .dining-qr-sub {
+        font-size: 9px !important;
+    }
+
     .dining-qr-card p {
         font-size: 10px !important;
     }
 
     .dining-qr {
-        max-width: 135px !important;
+        max-width: 132px !important;
     }
+}
+
+/* Plano operativo 2D: Conserva estados y selección con diseño arquitectónico limpio */
+.dining-room-2d {
+    overflow: visible;
+    padding: 24px;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    background: #f8fafc;
+    box-shadow: none;
+    perspective: none;
+    cursor: default;
+    user-select: auto;
+}
+
+.dining-room-2d:active {
+    cursor: default;
+}
+
+.dining-room-scene-2d {
+    max-width: none;
+    padding: 4px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: none !important;
+    transform-style: flat;
+    transition: none;
+}
+
+.dining-room-scene-2d > :not(.dining-room-grid),
+.dining-room-2d .dining-table-shadow,
+.dining-room-2d .dining-table-rug,
+.dining-room-2d .dining-table-base,
+.dining-room-2d .dining-table-pedestal,
+.dining-room-2d .dining-table-rim,
+.dining-room-2d .table-place-setting,
+.dining-room-2d .table-qr-stand,
+.dining-room-2d .table-status-beacon {
+    display: none !important;
+}
+
+.dining-room-scene-2d .dining-room-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    padding: 4px;
+    transform: none;
+    transform-style: flat;
+}
+
+@media (min-width: 640px) {
+    .dining-room-scene-2d .dining-room-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .dining-room-scene-2d .dining-room-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.dining-room-2d .dining-table {
+    min-height: 140px;
+    aspect-ratio: auto;
+    transform: none;
+    transform-style: flat;
+    border: none;
+    background: transparent;
+    padding: 0;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dining-room-2d .dining-table:hover {
+    transform: translateY(-2px);
+}
+
+.dining-room-2d .dining-table-top {
+    position: relative;
+    inset: auto;
+    min-height: 130px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    transform: none;
+    transform-style: flat;
+    transition: all 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+}
+
+/* Mesas Disponibles: Sobrias, fondo blanco, contorno arquitectónico slate */
+.dining-room-2d .dining-table[data-status='available'] .dining-table-top {
+    border-color: #cbd5e1 !important;
+    background: #ffffff !important;
+}
+
+.dining-room-2d .dining-table[data-status='available'] .table-status-pill {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+
+/* Mesas Ocupadas: Borde azul marino corporativo */
+.dining-room-2d .dining-table[data-status='open'] .dining-table-top {
+    border-color: #004797 !important;
+    border-width: 2px !important;
+    background: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(0, 71, 151, 0.08);
+}
+
+.dining-room-2d .dining-table[data-status='open'] .table-status-pill {
+    background: #eff6ff;
+    color: #004797;
+    border: 1px solid #bfdbfe;
+}
+
+/* Mesas con Cuenta Solicitada */
+.dining-room-2d .dining-table[data-status='checkout'] .dining-table-top {
+    border-color: #0284c7 !important;
+    border-width: 2px !important;
+}
+
+.dining-room-2d .dining-table[data-status='checkout'] .table-status-pill {
+    background: #f0f9ff;
+    color: #0284c7;
+    border: 1px solid #bae6fd;
+}
+
+/* Mesas Por Limpiar */
+.dining-room-2d .dining-table[data-status='cleaning'] .dining-table-top {
+    border: 1.5px dashed #94a3b8 !important;
+    background: #f8fafc !important;
+}
+
+.dining-room-2d .dining-table[data-status='cleaning'] .table-status-pill {
+    background: #f1f5f9;
+    color: #64748b;
+    border: 1px solid #cbd5e1;
+}
+
+/* Sillas 2D Arquitectónicas Elegantes */
+.dining-room-2d .dining-chair {
+    z-index: 4;
+    width: 24px;
+    height: 24px;
+    position: absolute;
+    transform: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dining-room-2d .dining-chair.c1 { top: -8px; left: calc(50% - 12px); }
+.dining-room-2d .dining-chair.c2 { top: calc(50% - 12px); right: -8px; }
+.dining-room-2d .dining-chair.c3 { bottom: -8px; left: calc(50% - 12px); }
+.dining-room-2d .dining-chair.c4 { top: calc(50% - 12px); left: -8px; }
+
+.dining-room-2d .chair-seat {
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.dining-room-2d .dining-table[data-status='open'] .chair-seat {
+    border-color: #93c5fd;
+    background: #eff6ff;
+}
+
+.dining-room-2d .chair-back {
+    display: none;
+}
+
+/* Comensales en las sillas (Discretos y Sobrios) */
+.dining-chair .seat-comensal {
+    position: absolute;
+    inset: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    z-index: 5;
+    transition: all 0.15s ease;
+}
+
+.dining-chair .seat-comensal.is-empty {
+    display: none;
+}
+
+.dining-chair .seat-comensal.is-eating {
+    background: #10b981;
+    color: #ffffff;
+    box-shadow: 0 1px 4px rgba(16, 185, 129, 0.4);
+}
+
+.dining-chair .seat-comensal.is-waiting {
+    background: #f59e0b;
+    color: #ffffff;
+    box-shadow: 0 1px 4px rgba(245, 158, 11, 0.4);
+}
+
+.dining-chair .seat-comensal.is-calling {
+    background: #e11d48;
+    color: #ffffff;
+    animation: callingSeatPulse 1.2s infinite ease-out;
+}
+
+.dining-chair .seat-comensal.is-bill {
+    background: #0284c7;
+    color: #ffffff;
+}
+
+/* Baliza Plato en Pase en la Mesa */
+.dining-table.has-plato-en-pase .table-pase-beacon {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: #059669;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(5, 150, 105, 0.3);
+    z-index: 10;
+}
+
+/* ==========================================================================
+   LIVING FLOOR 2D: CHRONO-RINGS, COMENSALES, HUD, VOICE & SPLIT BILL
+   ========================================================================== */
+
+/* Chrono-Rings: Anillos de calor por tiempo de espera */
+@keyframes chronoPulseAmber {
+    0%, 100% { box-shadow: 0 0 0 2px #f59e0b, 0 0 8px rgba(245, 158, 11, 0.3); }
+    50% { box-shadow: 0 0 0 4px #d97706, 0 0 16px rgba(217, 119, 6, 0.6); }
+}
+
+@keyframes chronoPulseRed {
+    0%, 100% { box-shadow: 0 0 0 3px #ef4444, 0 0 10px rgba(239, 68, 68, 0.4); }
+    50% { box-shadow: 0 0 0 5px #b91c1c, 0 0 22px rgba(185, 28, 28, 0.7); }
+}
+
+@keyframes rippleWave {
+    0% { transform: scale(0.96); opacity: 0.9; }
+    50% { transform: scale(1.08); opacity: 0.4; }
+    100% { transform: scale(1.15); opacity: 0; }
+}
+
+.dining-table[data-chrono="normal"] .dining-table-top {
+    box-shadow: 0 0 0 2px #10b981, 0 4px 12px rgba(16, 185, 129, 0.18) !important;
+}
+
+.dining-table[data-chrono="warning"] .dining-table-top {
+    animation: chronoPulseAmber 2.2s infinite;
+}
+
+.dining-table[data-chrono="delayed"] .dining-table-top {
+    animation: chronoPulseRed 1.4s infinite;
+}
+
+/* Efecto Plato en Pase: Ripple & Glow */
+.dining-table.has-plato-en-pase {
+    position: relative;
+}
+
+.dining-table.has-plato-en-pase::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 18px;
+    border: 3px solid #38bdf8;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, rgba(56, 189, 248, 0) 70%);
+    animation: rippleWave 1.8s infinite ease-out;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.dining-table.has-plato-en-pase .table-pase-beacon {
+    position: absolute;
+    top: -10px;
+    right: -6px;
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+    box-shadow: 0 4px 10px rgba(2, 132, 199, 0.4);
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    animation: bounceBeacon 1s infinite alternate;
+}
+
+@keyframes bounceBeacon {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-3px); }
+}
+
+/* Estado Sobremesa / Postre (Celeste Océano) */
+.dining-table[data-status='dessert'] {
+    --dn-table: #0284c7;
+}
+
+.dining-table[data-status='dessert'] .dining-table-top {
+    border-color: #0284c7 !important;
+    background: #f0f9ff !important;
+}
+
+.dining-table[data-status='dessert'] .table-status-pill {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+/* Siluetas de Comensales en las Sillas */
+.dining-chair .seat-comensal {
+    position: absolute;
+    inset: 1px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 10px;
+    color: #ffffff;
+    font-weight: 700;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    z-index: 5;
+}
+
+.dining-chair .seat-comensal.is-empty {
+    background: #cbd5e1;
+    color: #64748b;
+    opacity: 0.55;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.dining-chair .seat-comensal.is-eating {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.5);
+}
+
+.dining-chair .seat-comensal.is-waiting {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 0 6px rgba(245, 158, 11, 0.4);
+}
+
+.dining-chair .seat-comensal.is-calling {
+    background: linear-gradient(135deg, #e11d48, #be123c);
+    border: 1.5px solid #ffffff;
+    animation: callingSeatPulse 1.2s infinite ease-out;
+}
+
+@keyframes callingSeatPulse {
+    0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7); }
+    100% { box-shadow: 0 0 0 6px rgba(225, 29, 72, 0); }
+}
+
+.dining-chair .seat-comensal.is-bill {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 0 6px rgba(2, 132, 199, 0.5);
+}
+
+/* HUD Táctil de Vuelo (Desactivado para dar paso a la Ventana Incrustada Interna) */
+.dining-table-hud {
+    display: none !important;
+}
+
+/* ==========================================================================
+   VENTANA INCRUSTADA INTERNA DE LA MESA (COCKPIT 2D PROFESIONAL)
+   ========================================================================== */
+.dining-cockpit-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100vh !important;
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 1000;
+    padding: 20px;
+    box-sizing: border-box;
+    animation: fadeInOverlay 0.2s ease-out;
+}
+
+@keyframes fadeInOverlay {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.dining-cockpit-window {
+    background: #ffffff;
+    border: 1px solid rgba(0, 71, 151, 0.14);
+    border-radius: 20px;
+    box-shadow: 0 24px 56px -12px rgba(15, 23, 42, 0.24);
+    width: 100%;
+    max-width: 960px;
+    max-height: 90dvh;
+    overflow-y: auto;
+    margin: auto;
+    padding: 22px 26px;
+    display: grid;
+    gap: 18px;
+    animation: zoomInCockpit 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dining-cockpit-window.is-available {
+    max-width: 940px;
+}
+
+@keyframes zoomInCockpit {
+    from { transform: scale(0.96); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.dining-cockpit-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 14px;
+    flex-wrap: nowrap;
+}
+
+.dining-cockpit-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.dining-cockpit-title-group h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    color: #004797;
+    letter-spacing: -0.02em;
+}
+
+.dining-cockpit-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #eff6ff;
+    color: #004797;
+    border: 1px solid #bfdbfe;
+}
+
+.dining-cockpit-chrono-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.dining-cockpit-chrono-pill[data-chrono="normal"] {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.dining-cockpit-chrono-pill[data-chrono="warning"] {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.dining-cockpit-chrono-pill[data-chrono="delayed"] {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    animation: diningPulse 1.4s infinite;
+}
+
+.dining-cockpit-close-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+}
+
+.dining-cockpit-close-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #94a3b8;
+}
+
+/* Grid de 2 Columnas de la Ventana */
+.dining-cockpit-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+}
+
+@media (min-width: 840px) {
+    .dining-cockpit-grid {
+        grid-template-columns: 340px 1fr;
+    }
+}
+
+/* Columna Izquierda: Escena 2D Grande de la Mesa */
+.dining-cockpit-visual-col {
+    background: linear-gradient(145deg, #f8fafc 0%, #eff6ff 100%);
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 20px;
+    display: grid;
+    gap: 16px;
+    align-content: start;
+}
+
+.dining-cockpit-table-scene {
+    position: relative;
+    width: 220px;
+    height: 180px;
+    margin: 10px auto;
+}
+
+.dining-cockpit-big-table {
+    position: absolute;
+    inset: 22px;
+    background: #ffffff;
+    border: 3px solid #004797;
+    border-radius: 18px;
+    box-shadow: 0 10px 25px rgba(0, 71, 151, 0.12);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 2px;
+}
+
+.dining-cockpit-big-table strong {
+    font-size: 26px;
+    font-weight: 800;
+    color: #004797;
+    line-height: 1;
+}
+
+.dining-cockpit-big-table span {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+}
+
+/* 4 Sillas Grandes alrededor de la Mesa del Cockpit */
+.dining-cockpit-seat {
+    position: absolute;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    border: 2px solid #ffffff;
+    transition: transform 0.2s ease;
+}
+
+.dining-cockpit-seat:hover {
+    transform: scale(1.1);
+}
+
+.dining-cockpit-seat.c1 { top: 0; left: calc(50% - 19px); }
+.dining-cockpit-seat.c2 { top: calc(50% - 19px); right: 0; }
+.dining-cockpit-seat.c3 { bottom: 0; left: calc(50% - 19px); }
+.dining-cockpit-seat.c4 { top: calc(50% - 19px); left: 0; }
+
+.dining-cockpit-seat.is-empty { background: #cbd5e1; color: #64748b; }
+.dining-cockpit-seat.is-eating { background: linear-gradient(135deg, #10b981, #059669); }
+.dining-cockpit-seat.is-waiting { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.dining-cockpit-seat.is-calling { background: linear-gradient(135deg, #e11d48, #be123c); animation: callingSeatPulse 1.2s infinite; }
+.dining-cockpit-seat.is-bill { background: linear-gradient(135deg, #0284c7, #0369a1); }
+
+/* Baliza en mesa grande */
+.dining-cockpit-pase-beacon {
+    position: absolute;
+    top: -10px;
+    right: 15px;
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    box-shadow: 0 4px 10px rgba(2, 132, 199, 0.4);
+    animation: bounceBeacon 1s infinite alternate;
+}
+
+/* Barra de Avance y Alertas en Columna Izquierda */
+.dining-cockpit-progress-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: grid;
+    gap: 8px;
+}
+
+.dining-cockpit-progress-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 700;
+}
+
+.dining-cockpit-progress-track {
+    background: #f1f5f9;
+    border-radius: 999px;
+    height: 8px;
+    overflow: hidden;
+}
+
+.dining-cockpit-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #10b981, #004797);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.dining-cockpit-alert-box {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    border-radius: 12px;
+    padding: 10px 14px;
+    color: #be123c;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dining-cockpit-finance-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 14px;
+    display: grid;
+    gap: 6px;
+}
+
+.dining-cockpit-finance-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.dining-cockpit-finance-row.grand-total {
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 8px;
+    font-size: 16px;
+    font-weight: 800;
+    color: #004797;
+}
+
+/* Columna Derecha: Comandas y Botones Operativos */
+.dining-cockpit-actions-col {
+    display: grid;
+    gap: 18px;
+}
+
+.dining-cockpit-section-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.dining-cockpit-orders-list {
+    display: grid;
+    gap: 10px;
+    max-height: 260px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.dining-cockpit-order-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: grid;
+    gap: 8px;
+}
+
+.dining-cockpit-order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.dining-cockpit-order-items {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    color: #334155;
+}
+
+.dining-cockpit-order-item-line {
+    display: flex;
+    justify-content: space-between;
+}
+
+.dining-cockpit-btn-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Botones Operativos del Cockpit */
+.dining-btn-primary-action {
+    background: linear-gradient(135deg, #004797, #003366);
+    color: #ffffff;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dining-btn-primary-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 71, 151, 0.3);
+}
+
+.dining-btn-success-action {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #ffffff;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.15s ease;
+}
+
+.dining-btn-success-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.dining-btn-secondary-action {
+    background: #ffffff;
+    color: #004797;
+    border: 1.5px solid #004797;
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.15s ease;
+}
+
+.dining-btn-secondary-action:hover {
+    background: #eff6ff;
+}
+
+/* Cobro Integrado en el Cockpit */
+.dining-cockpit-payment-box {
+    background: #ffffff;
+    border: 1.5px solid #004797;
+    border-radius: 18px;
+    padding: 16px;
+    display: grid;
+    gap: 12px;
+}
+
+.dining-cockpit-method-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.dining-cockpit-method-chip {
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.dining-cockpit-method-chip.is-active {
+    background: #004797;
+    color: #ffffff;
+    border-color: #004797;
+}
+
+/* Asistente por Voz y Ticker en Modo Claro Profesional */
+.dining-voice-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-radius: 14px;
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.dining-voice-transcript {
+    font-size: 12px;
+    color: #64748b;
+    font-style: italic;
+    max-width: 480px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dining-voice-transcript strong {
+    color: #004797;
+    font-style: normal;
+}
+
+.dining-voice-tag {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 2px 8px;
+    color: #475569;
+}
+
+/* Ticker Bar del Locutor en Modo Claro Lindo */
+.dining-audio-ticker-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+    font-size: 13px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 12px rgba(0, 71, 151, 0.06);
+}
+
+.dining-audio-ticker-text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.dining-audio-ticker-text strong {
+    color: #004797;
+}
+
+.dining-audio-ticker-replay {
+    background: #ffffff;
+    border: 1px solid #7dd3fc;
+    color: #0369a1;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.dining-audio-ticker-replay:hover {
+    background: #0369a1;
+    color: #ffffff;
+}
+
+.dining-hud-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+}
+
+.dining-hud-toggle-btn.is-active {
+    border-color: #004797;
+    background: #eff6ff;
+    color: #004797;
+    font-weight: 700;
+}
+
+/* Modal de División de Cuentas (Split Bill) */
+.dining-split-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+}
+
+.dining-split-modal-card {
+    width: 100%;
+    max-width: 520px;
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    display: grid;
+    gap: 16px;
+}
+
+.dining-split-seats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.dining-split-seat-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px;
+    background: #f8fafc;
+    display: grid;
+    gap: 6px;
+}
+
+.dining-split-seat-box.has-items {
+    border-color: #004797;
+    background: #eff6ff;
+}
+
+/* Vista de Carrito / Pedir en mesa */
+.dining-cart-view-container {
+    display: grid;
+    gap: 16px;
+    margin-top: 12px;
+}
+
+.dining-cart-items-list {
+    display: grid;
+    gap: 10px;
+}
+
+.dining-cart-item-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: #ffffff;
+    border: 1px solid rgba(185, 208, 237, 0.45);
+    border-radius: 16px;
+    box-shadow: 0 4px 14px -4px rgba(0, 71, 151, 0.06);
+}
+
+.dining-cart-item-img {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #f1f5f9;
+    flex-shrink: 0;
+}
+
+.dining-cart-item-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dining-cart-item-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.dining-cart-item-details h4 {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #253247;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dining-cart-item-price {
+    font-size: 13px;
+    font-weight: 700;
+    color: #004797;
+    margin-top: 2px;
+    display: block;
+}
+
+.dining-cart-notes-block {
+    background: #ffffff;
+    border: 1px solid rgba(185, 208, 237, 0.45);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 4px 14px -4px rgba(0, 71, 151, 0.06);
+}
+
+.dining-cart-notes-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #253247;
+    margin-bottom: 6px;
+}
+
+.dining-cart-notes-field {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: #253247;
+    background: #f8fafc;
+    box-sizing: border-box;
+}
+
+.dining-cart-notes-field:focus {
+    outline: none;
+    border-color: #004797;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.15);
+}
+
+.dining-cart-checkout-box {
+    display: grid;
+    gap: 10px;
+    background: linear-gradient(135deg, rgba(232, 241, 252, 0.6) 0%, rgba(255, 255, 255, 0.9) 100%);
+    border: 1px solid rgba(185, 208, 237, 0.6);
+    border-radius: 18px;
+    padding: 16px;
+}
+
+.dining-cart-total-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 15px;
+    color: #253247;
+}
+
+.dining-cart-total-line strong {
+    font-size: 18px;
+    color: #004797;
+}
+
+.dining-cart-send-btn {
+    width: 100%;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 12px;
+}
+
+/* ==========================================================================
+   FRIEND JOIN & TABLE SHARING SYSTEM (GLASSMORPHISM PREMIUM)
+   ========================================================================== */
+
+/* Header Join Code Pill Button */
+.dining-header-table-badge .dining-header-join-code-btn,
+.dining-client button.dining-header-join-code-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    color: #004797 !important;
+    background: rgba(0, 71, 151, 0.08) !important;
+    border: 1px solid rgba(0, 71, 151, 0.22) !important;
+    cursor: pointer !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    box-shadow: 0 2px 6px rgba(0, 71, 151, 0.06) !important;
+    width: auto !important;
+    height: auto !important;
+    line-height: normal !important;
+}
+
+.dining-header-table-badge .dining-header-join-code-btn:hover {
+    background: rgba(0, 71, 151, 0.14) !important;
+    border-color: #004797 !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 71, 151, 0.15) !important;
+}
+
+.dining-header-join-code-btn .join-pill-action {
+    background: #004797;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+}
+
+/* Welcome Screen: Occupied Notice Banner */
+.dining-welcome-occupied-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.95) 0%, rgba(219, 234, 254, 0.8) 100%);
+    border: 1px solid rgba(147, 197, 253, 0.8);
+    border-radius: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 14px rgba(0, 71, 151, 0.06);
+}
+
+.dining-welcome-occupied-banner .occupied-banner-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #004797;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(0, 71, 151, 0.25);
+}
+
+.dining-welcome-occupied-banner .occupied-banner-text strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 800;
+    color: #004797;
+    margin-bottom: 2px;
+}
+
+.dining-welcome-occupied-banner .occupied-banner-text p {
+    font-size: 12.5px;
+    color: #334155;
+    line-height: 1.4;
+    margin: 0;
+}
+
+/* Tab 1: Friends Invite Strip (Luxury Glassmorphism VIP) */
+.dining-friends-invite-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 18px;
+    margin: 8px auto 16px;
+    max-width: 680px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 248, 255, 0.9) 100%);
+    border: 1px solid rgba(185, 208, 237, 0.75);
+    border-radius: 20px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 10px 28px -6px rgba(0, 71, 151, 0.08), inset 0 1px 2px rgba(255, 255, 255, 0.95);
+    animation: fadeIn 0.3s ease;
+}
+
+.dining-friends-invite-strip .invite-strip-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+    min-width: 0;
+}
+
+.dining-friends-invite-strip .invite-strip-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #004797 0%, #0284c7 100%);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 16px -2px rgba(0, 71, 151, 0.3);
+}
+
+.dining-friends-invite-strip .invite-strip-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #004797;
+    margin-bottom: 2px;
+}
+
+.dining-friends-invite-strip .invite-strip-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.dining-friends-invite-strip .invite-strip-title {
+    font-size: 14.5px;
+    font-weight: 850;
+    color: #002b5e;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+.dining-friends-invite-strip .invite-strip-desc {
+    font-size: 12px;
+    color: #52637a;
+    line-height: 1.4;
+}
+
+.dining-friends-invite-strip .invite-code-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 7px;
+    background: #dbeafe;
+    color: #004797;
+    font-weight: 850;
+    font-size: 12.5px;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 150ms ease;
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    font: inherit;
+    cursor: pointer;
+}
+
+.dining-friends-invite-strip .invite-code-pill:hover {
+    background: #004797;
+    color: #ffffff;
+    transform: scale(1.04);
+}
+
+.dining-friends-invite-strip .invite-strip-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.dining-client button.invite-strip-btn-primary {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 9px 16px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #004797 0%, #0b5cb8 100%) !important;
+    color: #ffffff !important;
+    font-size: 12.5px !important;
+    font-weight: 750 !important;
+    border: none !important;
+    cursor: pointer !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    box-shadow: 0 4px 14px rgba(0, 71, 151, 0.28) !important;
+    width: auto !important;
+    height: auto !important;
+    white-space: nowrap !important;
+}
+
+.dining-client button.invite-strip-btn-primary:hover {
+    background: linear-gradient(135deg, #003673 0%, #004797 100%) !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 8px 18px rgba(0, 71, 151, 0.4) !important;
+}
+
+.dining-client button.invite-strip-close {
+    width: 30px !important;
+    height: 30px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: rgba(0, 71, 151, 0.06) !important;
+    border: 1px solid rgba(185, 208, 237, 0.4) !important;
+    color: #64748b !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: all 180ms ease !important;
+}
+
+.dining-client button.invite-strip-close:hover {
+    background: rgba(239, 68, 68, 0.1) !important;
+    color: #ef4444 !important;
+    border-color: rgba(239, 68, 68, 0.2) !important;
+    transform: rotate(90deg);
+}
+
+/* Interactive Code Pill in Tab 2 */
+.dining-code-pill-interactive,
+.dining-client button.dining-code-pill-interactive {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    border: 1px solid rgba(0, 71, 151, 0.25) !important;
+    width: auto !important;
+    height: auto !important;
+}
+
+.dining-code-pill-interactive:hover {
+    background: rgba(0, 71, 151, 0.15) !important;
+    border-color: #004797 !important;
+    transform: translateY(-1px);
+}
+
+.dining-code-pill-interactive .code-pill-cta {
+    background: #004797;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-left: 2px;
+}
+
+/* Share Dialog Modal Backdrop */
+.dining-share-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.2s ease;
+}
+dialog.dining-detail-backdrop,
+dialog.dining-cockpit-overlay,
+dialog.dining-split-modal-overlay,
+dialog.dining-share-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    min-height: 100vh !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    color: inherit;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+}
+
+.dining-share-dialog {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    border-radius: 24px;
+    box-shadow: 0 25px 60px -15px rgba(0, 71, 151, 0.3);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    overflow: hidden;
+    animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.94) translateY(12px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.dining-share-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 22px 16px 22px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.dining-share-dialog-header .share-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.dining-share-dialog-header .share-header-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: rgba(0, 71, 151, 0.08);
+    color: #004797;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.dining-share-dialog-header h3 {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0;
+    line-height: 1.25;
+}
+
+.dining-share-dialog-header p {
+    font-size: 12px;
+    color: #64748b;
+    margin: 2px 0 0 0;
+    line-height: 1.3;
+}
+
+.dining-client button.dining-share-dialog-close {
+    width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: #f1f5f9 !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #64748b !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+}
+
+.dining-client button.dining-share-dialog-close:hover {
+    background: #e2e8f0 !important;
+    color: #0f172a !important;
+}
+
+.dining-share-dialog-body {
+    padding: 20px 22px 24px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+/* Prominent Code Display Box */
+.dining-share-code-box {
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.7) 0%, rgba(248, 250, 252, 0.95) 100%);
+    border: 1.5px dashed rgba(0, 71, 151, 0.35);
+    border-radius: 18px;
+    padding: 16px 18px;
+    text-align: center;
+}
+
+.dining-share-code-box .code-box-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    margin-bottom: 6px;
+}
+
+.dining-share-code-box .code-box-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin: 6px 0;
+}
+
+.dining-share-code-box .code-number {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: #004797;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.dining-client button.copy-code-action-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 6px 14px !important;
+    border-radius: 999px !important;
+    background: #004797 !important;
+    color: #ffffff !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    border: none !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    box-shadow: 0 4px 10px rgba(0, 71, 151, 0.2) !important;
+    width: auto !important;
+    height: auto !important;
+}
+
+.dining-client button.copy-code-action-btn:hover {
+    background: #003673 !important;
+    transform: translateY(-1px) !important;
+}
+
+.dining-share-code-box .code-box-hint {
+    display: block;
+    font-size: 11.5px;
+    color: #64748b;
+    margin-top: 6px;
+    line-height: 1.35;
+}
+
+/* Actions Grid (WhatsApp + Copy Link) */
+.dining-share-actions-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.dining-client button.share-whatsapp-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    padding: 12px 18px !important;
+    border-radius: 14px !important;
+    background: #25d366 !important;
+    color: #ffffff !important;
+    font-size: 14.5px !important;
+    font-weight: 700 !important;
+    border: none !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    box-shadow: 0 4px 16px rgba(37, 211, 102, 0.3) !important;
+    height: auto !important;
+}
+
+.dining-client button.share-whatsapp-btn:hover {
+    background: #1eb857 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4) !important;
+}
+
+.dining-client button.share-whatsapp-btn .wa-icon-symbol {
+    font-size: 18px;
+}
+
+.dining-client button.share-link-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding: 11px 18px !important;
+    border-radius: 14px !important;
+    background: rgba(0, 71, 151, 0.08) !important;
+    color: #004797 !important;
+    border: 1px solid rgba(0, 71, 151, 0.25) !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    height: auto !important;
+}
+
+.dining-client button.share-link-btn:hover {
+    background: rgba(0, 71, 151, 0.14) !important;
+    border-color: #004797 !important;
+    transform: translateY(-1px) !important;
+}
+
+/* Active Members in Table Section */
+.dining-share-members-section {
+    padding-top: 14px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.dining-share-members-section .share-members-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.dining-share-members-section h4 {
+    font-size: 13px;
+    font-weight: 800;
+    color: #1e293b;
+    margin: 0;
+}
+
+.dining-share-members-section .members-count-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(0, 71, 151, 0.1);
+    color: #004797;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.share-members-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 160px;
+    overflow-y: auto;
+}
+
+.share-member-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.share-member-chip .member-chip-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #004797;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.share-member-chip .member-chip-meta {
+    display: flex;
+    flex-direction: column;
+}
+
+.share-member-chip .member-chip-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.share-member-chip .member-chip-role {
+    font-size: 11px;
+    color: #64748b;
+}
+
+@media (max-width: 640px) {
+    .dining-friends-invite-strip {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        margin: 6px 12px 12px 12px;
+        padding: 10px 14px;
+    }
+
+    .dining-friends-invite-strip .invite-strip-actions {
+        justify-content: flex-end;
+    }
+
+    .dining-share-code-box .code-number {
+        font-size: 28px;
+    }
+}
+
+
+/* ==========================================================================
+   COCKPIT SALÓN EN VIVO: RECEPCIÓN & CHECK-IN PRO (MESA DISPONIBLE - CENTRADO)
+   ========================================================================== */
+.dining-available-centered-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 18px;
+    width: 100%;
+}
+
+.dining-available-centered-card .reception-card-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    max-width: 400px;
+}
+
+.dining-available-centered-card .dining-pax-selector-block {
+    width: 100%;
+    text-align: center;
+}
+
+.dining-available-centered-card .pax-selector-label-row {
+    justify-content: center;
+    gap: 8px;
+}
+
+.dining-available-centered-card .reception-actions-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.dining-available-centered-card .reception-secondary-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+}
+
+.dining-floor-module button.dining-btn-hero-checkin.is-centered {
+    justify-content: center !important;
+    text-align: center !important;
+    padding: 13px 20px !important;
+    border-radius: 12px !important;
+}
+
+.dining-floor-module button.dining-btn-hero-checkin.is-centered .hero-btn-text {
+    align-items: center;
+    flex: initial;
+}
+
+.dining-cockpit-available-visual {
+    background: linear-gradient(160deg, #ffffff 0%, #f0f7ff 100%) !important;
+    border: 1px solid rgba(185, 208, 237, 0.7) !important;
+    box-shadow: 0 12px 32px -10px rgba(0, 43, 94, 0.08), inset 0 1px 2px rgba(255, 255, 255, 0.95) !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.cockpit-col-header {
+    text-align: center;
+    margin-bottom: 6px;
+}
+
+.cockpit-col-header .dining-eyebrow {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: #059669;
+    display: block;
+    margin-bottom: 2px;
+}
+
+.cockpit-col-header h4 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 850;
+    color: #002b5e;
+    letter-spacing: -0.01em;
+}
+
+.dining-scene-available {
+    margin: 14px auto !important;
+}
+
+.dining-cockpit-seat.is-active-pax {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 14px rgba(16, 185, 129, 0.38) !important;
+    border: 2.5px solid #ffffff !important;
+    transform: scale(1.06);
+}
+
+.dining-cockpit-seat.is-idle-pax {
+    background: #f1f5f9 !important;
+    color: #94a3b8 !important;
+    border: 2px dashed #cbd5e1 !important;
+    box-shadow: none !important;
+}
+
+.dining-big-table-available {
+    border: 2.5px solid rgba(16, 185, 129, 0.45) !important;
+    background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%) !important;
+    box-shadow: 0 12px 28px -6px rgba(5, 150, 105, 0.14), inset 0 1px 2px #ffffff !important;
+    gap: 3px !important;
+}
+
+.dining-big-table-available .table-zone-tag {
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+}
+
+.dining-big-table-available .table-hero-num {
+    font-size: 28px !important;
+    font-weight: 900 !important;
+    color: #002b5e !important;
+    letter-spacing: -0.03em;
+}
+
+.dining-big-table-available .table-live-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px !important;
+    font-weight: 750 !important;
+    color: #047857 !important;
+    background: rgba(16, 185, 129, 0.12);
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-top: 2px;
+}
+
+.dining-available-specs-card {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 1px solid rgba(185, 208, 237, 0.6) !important;
+    border-radius: 16px !important;
+    padding: 14px 16px !important;
+}
+
+.dining-floor-module button.dining-btn-tertiary-print {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    width: 100% !important;
+    padding: 9px 14px !important;
+    margin-top: 8px !important;
+    border-radius: 12px !important;
+    background: rgba(241, 245, 249, 0.85) !important;
+    border: 1px dashed #cbd5e1 !important;
+    color: #475569 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    transition: all 180ms ease !important;
+}
+
+.dining-floor-module button.dining-btn-tertiary-print:hover {
+    background: #e2e8f0 !important;
+    color: #0f172a !important;
+    border-style: solid !important;
+}
+
+/* Reception Right Column */
+.dining-reception-card {
+    background: linear-gradient(145deg, #ffffff 0%, #f8fbff 100%);
+    border: 1px solid rgba(185, 208, 237, 0.75);
+    border-radius: 22px;
+    padding: 22px;
+    box-shadow: 0 12px 32px -10px rgba(0, 43, 94, 0.08);
+    display: grid;
+    gap: 18px;
+}
+
+.reception-card-header .dining-eyebrow {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: #004797;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.reception-card-header h3 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 850;
+    color: #002b5e;
+    letter-spacing: -0.02em;
+}
+
+.reception-card-header p {
+    margin: 0;
+    font-size: 13px;
+    color: #52637a;
+    line-height: 1.45;
+}
+
+/* Pax Selector */
+.dining-pax-selector-block {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 14px;
+}
+
+.pax-selector-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.pax-selector-label-row .pax-badge {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(0, 71, 151, 0.1);
+    color: #004797;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+.pax-pills-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.dining-scene-available .dining-cockpit-seat {
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.dining-floor-module button.pax-pill-btn {
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    padding: 8px 4px !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #475569 !important;
+    font-size: 11.5px !important;
+    font-weight: 750 !important;
+    cursor: pointer !important;
+    transition: all 160ms ease !important;
+}
+
+.dining-floor-module button.pax-pill-btn:hover {
+    border-color: #004797 !important;
+    color: #004797 !important;
+    transform: translateY(-1px);
+}
+
+.dining-floor-module button.pax-pill-btn.is-selected {
+    background: linear-gradient(135deg, #004797 0%, #0284c7 100%) !important;
+    border-color: #004797 !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 14px -3px rgba(0, 71, 151, 0.35) !important;
+    transform: translateY(-1px);
+}
+
+/* Reception Actions Group */
+.reception-actions-group {
+    display: grid;
+    gap: 10px;
+}
+
+.dining-floor-module button.dining-btn-hero-checkin {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 14px !important;
+    width: 100% !important;
+    padding: 14px 18px !important;
+    border-radius: 16px !important;
+    background: linear-gradient(135deg, #004797 0%, #0b5cb8 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 10px 24px -6px rgba(0, 71, 151, 0.42) !important;
+    cursor: pointer !important;
+    text-align: left !important;
+    transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.dining-floor-module button.dining-btn-hero-checkin:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 14px 30px -6px rgba(0, 71, 151, 0.52) !important;
+}
+
+.dining-btn-hero-checkin .hero-btn-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.dining-btn-hero-checkin .hero-btn-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+}
+
+.dining-btn-hero-checkin .hero-btn-text strong {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.dining-btn-hero-checkin .hero-btn-text span {
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.82);
+    font-weight: 500;
+}
+
+.dining-floor-module button.dining-btn-project-qr {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    padding: 12px 16px !important;
+    border-radius: 14px !important;
+    background: #ffffff !important;
+    border: 1.5px solid rgba(0, 71, 151, 0.25) !important;
+    color: #004797 !important;
+    font-size: 13px !important;
+    font-weight: 750 !important;
+    cursor: pointer !important;
+    transition: all 180ms ease !important;
+}
+
+.dining-floor-module button.dining-btn-project-qr:hover,
+.dining-floor-module button.dining-btn-project-qr.is-projecting {
+    background: #f0f7ff !important;
+    border-color: #004797 !important;
+}
+
+.dining-btn-project-qr .qr-auto-tag {
+    margin-left: auto;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(0, 71, 151, 0.08);
+    color: #004797;
+}
+
+/* QR Projection Box */
+.dining-cockpit-qr-projection {
+    background: linear-gradient(145deg, #f8fafc, #eff6ff);
+    border: 1.5px solid #bfdbfe;
+    border-radius: 18px;
+    padding: 18px;
+    text-align: center;
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+    animation: diningTabFadeIn 220ms ease;
+}
+
+.dining-cockpit-qr-projection .projection-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #002b5e;
+}
+
+.dining-cockpit-qr-projection .projection-frame {
+    max-width: 180px;
+    width: 100%;
+    background: #ffffff;
+    padding: 12px;
+    border-radius: 16px;
+    box-shadow: 0 8px 20px -4px rgba(0, 71, 151, 0.12);
+    border: 1px solid #e2e8f0;
+}
+
+.dining-cockpit-qr-projection .projection-tip {
+    font-size: 11.5px;
+    color: #52637a;
+    max-width: 320px;
+    line-height: 1.4;
+}
+
+/* Smart Radar Card */
+.dining-cockpit-radar-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    box-shadow: 0 6px 18px -6px rgba(5, 150, 105, 0.12);
+}
+
+.radar-status-dot {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    margin-top: 3px;
+    flex-shrink: 0;
+}
+
+.radar-status-dot .radar-ping {
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    background: rgba(16, 185, 129, 0.4);
+    animation: beaconPulse 2s infinite ease-in-out;
+}
+
+.radar-status-dot .radar-core {
+    position: relative;
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #10b981;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+}
+
+.radar-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.radar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+}
+
+.radar-top strong {
+    font-size: 13px;
+    font-weight: 800;
+    color: #065f46;
+}
+
+.radar-top .radar-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.radar-content p {
+    margin: 0;
+    font-size: 12px;
+    color: #047857;
+    line-height: 1.45;
+    opacity: 0.9;
+}
+
+@media (max-width: 640px) {
+    .pax-pills-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* ==========================================================================
+   SALÓN EN VIVO 2D: PLANO ARQUITECTÓNICO INTERACTIVO Y VECTORIAL (#004797)
+   ========================================================================== */
+
+.dining-floor-controls button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(0, 71, 151, 0.22);
+    background: #ffffff;
+    color: #004797;
+    font-size: 12.5px;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(0, 71, 151, 0.06);
+}
+
+.dining-floor-controls button svg {
+    color: currentColor;
+    stroke: currentColor;
+    fill: none;
+    flex-shrink: 0;
+}
+
+.dining-floor-controls button.dining-announcer-btn.is-active {
+    background: #eff6ff;
+    border-color: #004797;
+    color: #004797;
+}
+
+/* Barra Interactiva de Filtros con Íconos de Contorno */
+.dining-interactive-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid rgba(0, 71, 151, 0.14);
+    box-shadow: 0 4px 14px rgba(0, 71, 151, 0.05);
+}
+
+.dining-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.dining-floor-module button.dining-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(0, 71, 151, 0.18);
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.dining-floor-module button.dining-filter-pill svg {
+    color: #004797;
+    stroke: currentColor;
+    fill: none;
+    flex-shrink: 0;
+}
+
+.dining-floor-module button.dining-filter-pill b {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(0, 71, 151, 0.09);
+    color: #004797;
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.dining-floor-module button.dining-filter-pill:hover {
+    border-color: #004797;
+    background: #f0f7ff;
+    color: #004797;
+}
+
+.dining-floor-module button.dining-filter-pill.is-active {
+    background: #004797;
+    border-color: #004797;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 71, 151, 0.25);
+}
+
+.dining-floor-module button.dining-filter-pill.is-active svg {
+    color: #ffffff;
+}
+
+.dining-floor-module button.dining-filter-pill.is-active b {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.dining-floor-live-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dining-live-stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: #f0f7ff;
+    border: 1px solid rgba(0, 71, 151, 0.2);
+    color: #004797;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.dining-live-stat-chip strong {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Plano Arquitectónico Blueprint */
+.dining-architectural-blueprint {
+    position: relative;
+    padding: 20px 24px !important;
+    border-radius: 24px !important;
+    border: 1.5px solid rgba(0, 71, 151, 0.18) !important;
+    background-color: #f8fbff !important;
+    background-image:
+        radial-gradient(rgba(0, 71, 151, 0.09) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(240, 247, 255, 0.88) 100%) !important;
+    background-size: 22px 22px, 100% 100% !important;
+    box-shadow:
+        0 14px 36px -14px rgba(0, 43, 94, 0.12),
+        inset 0 1px 0 #ffffff !important;
+}
+
+/* Estaciones Arquitectónicas Superiores (Cocina / Barra y Caja) */
+.dining-blueprint-zones-top {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+@media (max-width: 768px) {
+    .dining-blueprint-zones-top {
+        grid-template-columns: 1fr;
+    }
+}
+
+.dining-blueprint-station {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 16px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1.5px solid rgba(0, 71, 151, 0.2);
+    box-shadow: 0 4px 12px rgba(0, 71, 151, 0.05);
+}
+
+.station-vector-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: #f0f7ff;
+    border: 1.5px solid #004797;
+    color: #004797;
+    flex-shrink: 0;
+}
+
+.station-meta {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.station-meta strong {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #004797;
+}
+
+.station-meta span {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.station-counter-diagram {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px dashed rgba(0, 71, 151, 0.25);
+}
+
+.station-counter-diagram span {
+    width: 12px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1.5px solid #004797;
+    background: #ffffff;
+}
+
+.station-qr-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 1.5px dashed rgba(0, 71, 151, 0.35);
+    color: #004797;
+    background: #f8fbff;
+}
+
+/* Rejilla de Mesas 2D con Espacio para Sillas Arquitectónicas */
+.dining-architectural-blueprint .dining-room-scene-2d .dining-room-grid {
+    gap: 28px 26px !important;
+    padding: 12px 10px !important;
+}
+
+.dining-table.dining-table-realistic-2d {
+    min-height: 158px !important;
+    padding: 14px !important;
+    border-radius: 22px !important;
+    transition: transform 0.18s ease, opacity 0.18s ease !important;
+}
+
+.dining-table.dining-table-realistic-2d.is-dimmed {
+    opacity: 0.28;
+    filter: grayscale(0.4);
+}
+
+.dining-table.dining-table-realistic-2d:hover {
+    transform: translateY(-3px) !important;
+}
+
+/* Tablero 2D de la Mesa con Doble Contorno Arquitectónico */
+.dining-table.dining-table-realistic-2d .dining-table-top {
+    position: relative !important;
+    width: 100% !important;
+    min-height: 132px !important;
+    padding: 12px 14px !important;
+    border-radius: 18px !important;
+    background: #ffffff !important;
+    border: 1.5px solid rgba(0, 71, 151, 0.24) !important;
+    box-shadow:
+        0 6px 18px -6px rgba(0, 43, 94, 0.08),
+        inset 0 0 0 3px #f8fbff !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.dining-table.dining-table-realistic-2d:hover .dining-table-top {
+    border-color: #004797 !important;
+    box-shadow:
+        0 10px 24px -8px rgba(0, 71, 151, 0.2),
+        inset 0 0 0 3px #eff6ff !important;
+}
+
+.dining-table.dining-table-realistic-2d[data-status="open"] .dining-table-top,
+.dining-table.dining-table-realistic-2d[data-status="dessert"] .dining-table-top {
+    border: 2px solid #004797 !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f4f9ff 100%) !important;
+    box-shadow:
+        0 10px 24px -8px rgba(0, 71, 151, 0.22),
+        inset 0 0 0 3px rgba(0, 71, 151, 0.05) !important;
+}
+
+.dining-table.dining-table-realistic-2d[data-status="checkout"] .dining-table-top {
+    border: 2px solid #0284c7 !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%) !important;
+}
+
+/* Sillas 2D Realistas con Respaldo Curvo y Avatar Vectorial de Contorno */
+.dining-table.dining-table-realistic-2d .dining-chair {
+    width: 30px !important;
+    height: 30px !important;
+    z-index: 6 !important;
+}
+
+.dining-table.dining-table-realistic-2d .dining-chair.c1 {
+    top: -2px !important;
+    left: calc(50% - 15px) !important;
+}
+.dining-table.dining-table-realistic-2d .dining-chair.c2 {
+    top: calc(50% - 15px) !important;
+    right: -2px !important;
+}
+.dining-table.dining-table-realistic-2d .dining-chair.c3 {
+    bottom: -2px !important;
+    left: calc(50% - 15px) !important;
+}
+.dining-table.dining-table-realistic-2d .dining-chair.c4 {
+    top: calc(50% - 15px) !important;
+    left: -2px !important;
+}
+
+.dining-table.dining-table-realistic-2d .chair-backrest-arc {
+    position: absolute;
+    pointer-events: none;
+    border-color: rgba(0, 71, 151, 0.35);
+    border-style: solid;
+    border-width: 0;
+    transition: border-color 0.18s ease;
+}
+
+.dining-table.dining-table-realistic-2d .dining-chair.is-seated .chair-backrest-arc {
+    border-color: #004797;
+}
+
+.dining-table.dining-table-realistic-2d .dining-chair.c1 .chair-backrest-arc {
+    top: -4px;
+    left: 3px;
+    right: 3px;
+    height: 5px;
+    border-top-width: 2.5px;
+    border-radius: 8px 8px 0 0;
+}
+.dining-table.dining-table-realistic-2d .dining-chair.c3 .chair-backrest-arc {
+    bottom: -4px;
+    left: 3px;
+    right: 3px;
+    height: 5px;
+    border-bottom-width: 2.5px;
+    border-radius: 0 0 8px 8px;
+}
+.dining-table.dining-table-realistic-2d .dining-chair.c2 .chair-backrest-arc {
+    right: -4px;
+    top: 3px;
+    bottom: 3px;
+    width: 5px;
+    border-right-width: 2.5px;
+    border-radius: 0 8px 8px 0;
+}
+.dining-table.dining-table-realistic-2d .dining-chair.c4 .chair-backrest-arc {
+    left: -4px;
+    top: 3px;
+    bottom: 3px;
+    width: 5px;
+    border-left-width: 2.5px;
+    border-radius: 8px 0 0 8px;
+}
+
+.dining-table.dining-table-realistic-2d .chair-seat {
+    position: absolute !important;
+    inset: 0 !important;
+    border-radius: 9px !important;
+    background: #ffffff !important;
+    border: 1.5px solid rgba(0, 71, 151, 0.28) !important;
+    box-shadow: 0 2px 5px rgba(0, 43, 94, 0.08) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: all 0.18s ease !important;
+}
+
+.dining-table.dining-table-realistic-2d .dining-chair.is-seated .chair-seat {
+    border: 2px solid #004797 !important;
+    background: #f0f7ff !important;
+    box-shadow: 0 3px 8px rgba(0, 71, 151, 0.18) !important;
+}
+
+.seat-empty-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    border: 1.2px solid rgba(0, 71, 151, 0.32);
+    background: transparent;
+}
+
+.seat-comensal-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: #004797;
+}
+
+.seat-comensal-outline svg {
+    stroke: currentColor;
+    fill: none;
+}
+
+.seat-comensal-outline.is-calling {
+    color: #d97706;
+    animation: diningPulse 1.3s infinite;
+}
+
+.seat-comensal-outline.is-bill {
+    color: #0284c7;
+}
+
+/* Platos / Individuales 2D en los 4 bordes internos del tablero */
+.table-2d-plates-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.table-2d-plate {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.2px dashed rgba(0, 71, 151, 0.22);
+    background: rgba(240, 247, 255, 0.45);
+    transition: all 0.2s ease;
+}
+
+.table-2d-plate.is-active {
+    border: 1.5px solid #004797;
+    background: #ffffff;
+    box-shadow: inset 0 0 0 2.5px #e0f2fe;
+}
+
+.table-2d-plate.is-served {
+    border-color: #059669;
+    box-shadow: inset 0 0 0 2.5px #d1fae5;
+}
+
+.table-2d-plate.p1 { top: 7px; left: calc(50% - 7px); }
+.table-2d-plate.p2 { top: calc(50% - 7px); right: 7px; }
+.table-2d-plate.p3 { bottom: 7px; left: calc(50% - 7px); }
+.table-2d-plate.p4 { top: calc(50% - 7px); left: 7px; }
+
+/* Indicadores Esquinados de Capacidad y QR */
+.table-corner-pax {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: #f8fbff;
+    border: 1px solid rgba(0, 71, 151, 0.16);
+    color: #004797;
+    font-size: 10px;
+    font-weight: 700;
+    z-index: 4;
+}
+
+.table-corner-pax svg {
+    color: #004797;
+    stroke: currentColor;
+    fill: none;
+}
+
+.table-corner-qr {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: #f8fbff;
+    border: 1px solid rgba(0, 71, 151, 0.16);
+    color: #004797;
+    z-index: 4;
+}
+
+.table-waiter-beacon,
+.dining-table.dining-table-realistic-2d .table-pase-beacon {
+    position: absolute !important;
+    top: 7px !important;
+    right: 9px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 2px 8px !important;
+    border-radius: 999px !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    z-index: 12 !important;
+}
+
+.dining-table.dining-table-realistic-2d .table-pase-beacon {
+    background: #ecfdf5 !important;
+    color: #047857 !important;
+    border: 1.5px solid #059669 !important;
+    box-shadow: 0 2px 8px rgba(5, 150, 105, 0.2) !important;
+}
+
+.table-waiter-beacon {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1.5px solid #d97706;
+    box-shadow: 0 2px 8px rgba(217, 119, 6, 0.2);
+    animation: diningPulse 1.4s infinite;
+}
+
+/* Medallón Central del Número de Mesa */
+.table-number-medallion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 10px;
+    background: #f0f7ff;
+    border: 1.5px solid rgba(0, 71, 151, 0.22);
+    margin-bottom: 2px;
+}
+
+.table-number-medallion strong {
+    font-size: 19px !important;
+    font-weight: 800 !important;
+    color: #004797 !important;
+    letter-spacing: -0.02em;
+}
+
+.dining-table.dining-table-realistic-2d[data-status="open"] .table-number-medallion {
+    background: #004797;
+    border-color: #004797;
+}
+
+.dining-table.dining-table-realistic-2d[data-status="open"] .table-number-medallion strong {
+    color: #ffffff !important;
+}
+
+.table-occupied-hud {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    margin-top: 2px;
+}
+
+.table-live-chrono-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f8fbff;
+    border: 1px solid rgba(0, 71, 151, 0.2);
+    color: #004797;
+    font-size: 10.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.dining-table.dining-table-realistic-2d .table-consumption-tag {
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    color: #004797 !important;
+    background: rgba(0, 71, 151, 0.08) !important;
+    padding: 1px 8px !important;
+    border-radius: 6px !important;
+}
+
+/* Dock Interactivo de Selección Rápida de Pax (1 a 4 personas) directo sobre la mesa libre */
+.table-quick-seat-dock {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: #f8fbff;
+    border: 1px solid rgba(0, 71, 151, 0.16);
+}
+
+.dining-floor-module button.quick-pax-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    min-height: 22px !important;
+    height: 22px !important;
+    padding: 0 6px !important;
+    border-radius: 7px !important;
+    border: 1px solid rgba(0, 71, 151, 0.2) !important;
+    background: #ffffff !important;
+    color: #004797 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    transition: all 0.14s ease !important;
+}
+
+.dining-floor-module button.quick-pax-btn:hover:not(:disabled) {
+    background: #004797 !important;
+    border-color: #004797 !important;
+    color: #ffffff !important;
+    transform: translateY(-1px) !important;
+}
+
+.dining-floor-module button.quick-pax-btn svg {
+    stroke: currentColor !important;
+    fill: none !important;
+}
+
+/* Zona Arquitectónica Inferior (Ingreso y Ventanales) */
+.dining-blueprint-zones-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1.5px dashed rgba(0, 71, 151, 0.18);
+}
+
+.dining-blueprint-feature,
+.dining-blueprint-entrance {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.dining-blueprint-feature {
+    background: #ffffff;
+    border: 1px solid rgba(0, 71, 151, 0.18);
+    color: #52637a;
+}
+
+.dining-blueprint-feature svg {
+    color: #004797;
+}
+
+.dining-blueprint-entrance {
+    background: #ffffff;
+    border: 1.5px solid #004797;
+    color: #004797;
+    box-shadow: 0 4px 12px rgba(0, 71, 151, 0.1);
+}
+
+/* Sillas en el Cockpit con Íconos Vectoriales sin Relleno Sólido */
+.dining-cockpit-seat {
+    background: #ffffff !important;
+    color: #004797 !important;
+    border: 2px solid #004797 !important;
+    box-shadow: 0 4px 10px rgba(0, 71, 151, 0.12) !important;
+}
+
+.dining-cockpit-seat svg {
+    stroke: currentColor !important;
+    fill: none !important;
+}
+
+.dining-cockpit-seat.is-empty,
+.dining-cockpit-seat.is-idle-pax {
+    background: #f8fafc !important;
+    color: #94a3b8 !important;
+    border: 2px dashed #cbd5e1 !important;
+    box-shadow: none !important;
+}
+
+.dining-cockpit-seat.is-active-pax,
+.dining-cockpit-seat.is-eating {
+    background: #eff6ff !important;
+    color: #004797 !important;
+    border: 2px solid #004797 !important;
+}
+
+.dining-cockpit-seat.is-waiting {
+    background: #fffbeb !important;
+    color: #b45309 !important;
+    border: 2px solid #d97706 !important;
+}
+
+.dining-cockpit-seat.is-calling {
+    background: #fff1f2 !important;
+    color: #be123c !important;
+    border: 2px solid #e11d48 !important;
+}
+
+.dining-cockpit-seat.is-bill {
+    background: #f0f9ff !important;
+    color: #0284c7 !important;
+    border: 2px solid #0284c7 !important;
 }

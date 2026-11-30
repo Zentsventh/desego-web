@@ -11,6 +11,8 @@ class DatabaseIntegrityAudit
     public function inspect(PDO $pdo): array
     {
         $issues = [];
+        $expected = (new SqlDump)->parse(file_get_contents(database_path('desego/schema.sql')));
+        $revisedSchema = in_array('usuarios', $expected['tables'], true);
         $tables = $this->rows($pdo, "SELECT TABLE_NAME, ENGINE, TABLE_COLLATION, AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME");
         $columns = [];
         foreach ($this->rows($pdo, 'SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLLATION_NAME, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME, ORDINAL_POSITION') as $column) {
@@ -122,7 +124,6 @@ class DatabaseIntegrityAudit
                 }
             }
         }
-        $expected = (new SqlDump)->parse(file_get_contents(database_path('desego/schema.sql')));
         foreach ($expected['tables'] as $name) {
             if (! isset($columns[$name])) {
                 $issues[] = 'Falta tabla del negocio: '.$name;
@@ -145,8 +146,17 @@ class DatabaseIntegrityAudit
                     $issues[] = 'Falta relacion original: '.$name.'.'.$constraintName;
                 }
             }
+            if ($revisedSchema && preg_match('/ADD CONSTRAINT `([^`]+)` FOREIGN KEY \(([^)]+)\) REFERENCES `([^`]+)` \(([^)]+)\)/i', $statement, $relation)) {
+                $actual = $foreignKeys[$name][$relation[1]] ?? null;
+                preg_match_all('/`([^`]+)`/', $relation[2], $childColumns);
+                preg_match_all('/`([^`]+)`/', $relation[4], $parentColumns);
+                if ($actual !== null && ($actual['columns'] !== $childColumns[1] || $actual['parent_table'] !== $relation[3]
+                    || $actual['parent_columns'] !== $parentColumns[1] || ! in_array($actual['on_delete'], ['RESTRICT', 'NO ACTION'], true))) {
+                    $issues[] = 'Definicion de relacion inesperada: '.$name.'.'.$relation[1];
+                }
+            }
         }
-        if (! isset($foreignKeys['sessions']['fk_sessions_user'])) {
+        if (! $revisedSchema && ! isset($foreignKeys['sessions']['fk_sessions_user'])) {
             $issues[] = 'Falta relacion sessions.user_id -> users.id';
         }
         $names = array_column($tables, 'TABLE_NAME');
@@ -166,18 +176,44 @@ class DatabaseIntegrityAudit
         foreach ($this->rows($pdo, 'SELECT TABLE_NAME, CONSTRAINT_NAME, CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE()') as $check) {
             $checks[$check['TABLE_NAME']][$check['CONSTRAINT_NAME']] = $check['CHECK_CLAUSE'];
         }
-        foreach (DatabaseIntegrityRules::checks() as $name => [$table, $expression]) {
+        $expectedChecks = DatabaseIntegrityRules::checks();
+        if ($revisedSchema) {
+            $expectedChecks = [];
+            foreach ($expected['schema'] as $statement) {
+                if (preg_match('/^CREATE TABLE `([^`]+)`/i', $statement, $tableMatch)) {
+                    preg_match_all('/CONSTRAINT `([^`]+)` CHECK \(([^\r\n]+)\)(?:,|\s*$)/m', $statement, $checkMatches, PREG_SET_ORDER);
+                    foreach ($checkMatches as $match) {
+                        $expectedChecks[$match[1]] = [$tableMatch[1], $match[2]];
+                    }
+                    preg_match_all('/^\s*`([^`]+)` JSON\b/m', $statement, $jsonMatches);
+                    foreach ($jsonMatches[1] as $jsonColumn) {
+                        if (($columns[$tableMatch[1]][$jsonColumn]['COLUMN_TYPE'] ?? '') !== 'json') {
+                            $expectedChecks[$jsonColumn] = [$tableMatch[1], 'json_valid(`'.$jsonColumn.'`)'];
+                        }
+                    }
+                }
+            }
+        }
+        foreach ($expectedChecks as $name => [$table, $expression]) {
             $actual = $checks[$table][$name] ?? null;
+            if ($actual === null && $name === 'shape_data') {
+                foreach ($checks[$table] ?? [] as $expressionCandidate) {
+                    if (DatabaseIntegrityRules::normalizedExpression($expressionCandidate) === DatabaseIntegrityRules::normalizedExpression($expression)) {
+                        $actual = $expressionCandidate;
+                        break;
+                    }
+                }
+            }
             if ($actual === null) {
                 $issues[] = 'Falta restriccion CHECK: '.$table.'.'.$name;
-            } elseif (DatabaseIntegrityRules::normalizedExpression($actual) !== DatabaseIntegrityRules::normalizedExpression($expression)) {
+            } elseif ($this->normalizedCheck($actual, $revisedSchema) !== $this->normalizedCheck($expression, $revisedSchema)) {
                 $issues[] = 'Definicion CHECK inesperada: '.$table.'.'.$name;
             }
             if (isset($columns[$table]) && $pdo->query('SELECT 1 FROM '.$this->identifier($table).' WHERE NOT ('.$expression.') LIMIT 1')->fetchColumn() !== false) {
                 $issues[] = 'Datos incompatibles con CHECK: '.$table.'.'.$name;
             }
         }
-        foreach (DatabaseIntegrityRules::PAYMENT_RELATIONS as $name => [$table, $column, $parent]) {
+        foreach ($revisedSchema ? [] : DatabaseIntegrityRules::PAYMENT_RELATIONS as $name => [$table, $column, $parent]) {
             $key = $foreignKeys[$table][$name] ?? null;
             if ($key === null || $key['columns'] !== [$column] || $key['parent_table'] !== $parent || $key['parent_columns'] !== ['id'] || ! in_array($key['on_delete'], ['RESTRICT', 'NO ACTION'], true)) {
                 $issues[] = 'Relacion de pago ausente o incompatible: '.$table.'.'.$name;
@@ -209,6 +245,58 @@ class DatabaseIntegrityAudit
     private function normalizedType(string $type): string
     {
         return preg_replace('/\b(tinyint|smallint|mediumint|int|bigint)\(\d+\)/i', '$1', strtolower($type));
+    }
+
+    private function normalizedCheck(string $expression, bool $revisedSchema): string
+    {
+        if (! $revisedSchema) {
+            return DatabaseIntegrityRules::normalizedExpression($expression);
+        }
+        preg_match_all("/'(?:''|[^'])*'|`[^`]+`|>=|<=|<>|!=|[a-z_][a-z0-9_]*|[0-9]+(?:\\.[0-9]+)?|[^\\s]/i", $expression, $matches);
+
+        return $this->checkSignature(array_map(static fn (string $token): string => strtolower(str_replace('`', '', $token)), $matches[0]));
+    }
+
+    /** @param list<string> $tokens */
+    private function checkSignature(array $tokens): string
+    {
+        if (($tokens[0] ?? null) === '(' && end($tokens) === ')') {
+            $depth = 0;
+            $enclosed = true;
+            foreach ($tokens as $index => $token) {
+                $depth += $token === '(' ? 1 : ($token === ')' ? -1 : 0);
+                if ($depth === 0 && $index < count($tokens) - 1) {
+                    $enclosed = false;
+                    break;
+                }
+            }
+            if ($enclosed) {
+                return $this->checkSignature(array_slice($tokens, 1, -1));
+            }
+        }
+        foreach ([['or'], ['and'], ['<>', '!=', '=', '>=', '<=', '>', '<']] as $operators) {
+            $depth = 0;
+            $between = false;
+            foreach ($tokens as $index => $token) {
+                $depth += $token === '(' ? 1 : ($token === ')' ? -1 : 0);
+                if ($depth !== 0) {
+                    continue;
+                }
+                if ($token === 'between') {
+                    $between = true;
+                }
+                if ($token === 'and' && $between) {
+                    $between = false;
+
+                    continue;
+                }
+                if (in_array($token, $operators, true)) {
+                    return $token.'['.$this->checkSignature(array_slice($tokens, 0, $index)).']['.$this->checkSignature(array_slice($tokens, $index + 1)).']';
+                }
+            }
+        }
+
+        return implode('', $tokens);
     }
 
     private function identifier(string $name): string

@@ -3,96 +3,174 @@
 namespace App\Http\Controllers\Restaurant;
 
 use App\Http\Controllers\Controller;
-use App\Services\ChatbotConversations;
-use App\Services\RestaurantPortal;
-use App\Support\Desego\LegacyEndpoint;
+use App\Services\Admin\RegistroSecciones;
+use App\Services\Catalogo\CatalogoService;
+use App\Services\Compartido\Archivos;
+use App\Services\Compartido\IdentidadService;
+use App\Services\Informes\InformesService;
+use App\Support\Desego\Actor;
+use App\Support\Desego\Domain\Permiso;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
-use function App\Support\Desego\current_user;
-
 class AdminController extends Controller
 {
-    public function index(RestaurantPortal $portal, LegacyEndpoint $legacy, string $section = 'dashboard'): Response
-    {
-        $user = current_user();
-        if (! $user) {
+    public function index(
+        Request $request,
+        IdentidadService $identidad,
+        RegistroSecciones $registro,
+        string $section = 'dashboard',
+    ): Response|RedirectResponse {
+        $actor = $identidad->actor($request);
+        if ($actor === null) {
             return Inertia::render('Restaurant/Auth', ['register' => false, 'staff' => true]);
         }
-        abort_if(($user['role_code'] ?? null) === 'customer' || empty($user['permissions']), 403);
 
-        $sections = $portal->sections();
-        abort_unless(isset($sections[$section]), 404);
-        $item = $sections[$section];
-        abort_unless(in_array($item['permission'], $user['permissions'], true), 403);
-        $needsCatalog = in_array($section, ['pedidos', 'carta'], true)
-            && (in_array('orders.create', $user['permissions'], true) || in_array('products.manage', $user['permissions'], true));
-        $needsIngredients = $section === 'carta' && in_array('products.manage', $user['permissions'], true);
+        abort_unless($actor->esPersonal() && $actor->permisos !== [], 403);
+
+        $seccion = $registro->buscar($section);
+        abort_if($seccion === null, 404);
+
+        if (! $registro->autorizado($seccion, $actor)) {
+            if ($section === 'dashboard' && ! $request->route('section')) {
+                $primera = $registro->primeraPermitida($actor);
+                if ($primera !== null) {
+                    return redirect('/admin/seccion/'.$primera->clave());
+                }
+            }
+
+            abort(403);
+        }
 
         return Inertia::render('Restaurant/Admin', [
-            'section' => $section,
-            'title' => $item['title'],
-            'module' => $item['module'],
-            'data' => fn () => $section === 'chatbot'
-                ? app(ChatbotConversations::class)->listing(request())
-                : ($item['module'] ? $legacy->call($item['module'], [], isset($item['view']) ? ['view' => $item['view']] : []) : $portal->dashboard()),
-            'navigation' => fn () => $this->navigation($portal, $user['permissions']),
-            'catalog' => fn () => $needsCatalog ? $portal->catalog() : null,
-            'ingredients' => fn () => $needsIngredients ? $legacy->call('catalog', [], ['view' => 'ingredients'])['ingredients'] : [],
+            'section' => $seccion->clave(),
+            'title' => $seccion->titulo(),
+            'module' => $seccion->clave(),
+            'data' => fn (): array => $seccion->datos($request, $actor),
+            'navigation' => fn (): array => $registro->menu($actor),
+            'catalog' => fn (): ?array => $this->catalogoSiCorresponde($seccion->clave(), $actor),
         ]);
     }
 
-    public function tools(RestaurantPortal $portal): Response
+    public function tools(IdentidadService $identidad, RegistroSecciones $registro): Response
     {
-        $user = current_user();
+        $actor = $identidad->actor();
+        abort_unless($actor !== null && $actor->esPersonal() && $actor->permisos !== [], 403);
 
         return Inertia::render('Restaurant/Admin', [
             'section' => 'herramientas',
             'title' => 'Herramientas',
             'data' => [],
-            'navigation' => $this->navigation($portal, $user['permissions']),
+            'navigation' => $registro->menu($actor),
         ]);
     }
 
-    /**
-     * @param  list<string>  $permissions
-     * @return list<array{key: string, title: string}>
-     */
-    private function navigation(RestaurantPortal $portal, array $permissions): array
-    {
-        $navigation = [];
-        foreach ($portal->sections() as $key => $candidate) {
-            if (in_array($candidate['permission'], $permissions, true)) {
-                $navigation[] = ['key' => $key, 'title' => $candidate['title']];
-            }
-        }
+    public function action(
+        Request $request,
+        IdentidadService $identidad,
+        RegistroSecciones $registro,
+        string $module,
+    ): RedirectResponse {
+        $actor = $identidad->actor($request);
+        abort_unless($actor !== null && $actor->esPersonal(), 403);
 
-        return $navigation;
+        $accion = (string) $request->input('action', '');
+        $claveSeccion = $this->resolverClaveSeccion($module, $accion, $registro);
+        abort_if($claveSeccion === null, 404);
+
+        $seccion = $registro->buscar($claveSeccion);
+        abort_if($seccion === null, 404);
+        abort_unless($registro->autorizado($seccion, $actor), 403);
+
+        $resultado = $seccion->ejecutar($accion, $request->all(), $actor);
+
+        return back()->with('success', (string) ($resultado['message'] ?? 'Cambios guardados correctamente.'));
     }
 
-    public function action(Request $request, string $module, LegacyEndpoint $legacy): RedirectResponse
-    {
-        abort_if(in_array($module, ['auth', 'storefront', 'external', 'password-reset'], true), 404);
-        $result = $legacy->call($module, $request->all(), [], 'POST');
+    public function exportarReportes(
+        Request $request,
+        IdentidadService $identidad,
+        InformesService $informes,
+    ): HttpResponse {
+        $actor = $identidad->actor($request);
+        abort_unless($actor !== null && $actor->esPersonal() && $actor->puede(Permiso::ReporteVer), 403);
 
-        return back()->with('success', $result['message'] ?? 'Operación completada.')->with('result', $result);
+        $tipo = (string) $request->query('tipo', 'diario');
+        $csv = $informes->exportarCsv($actor, $request->query(), $tipo);
+        $nombre = 'desego-reporte-'.$tipo.'-'.now('America/Lima')->format('Ymd-His').'.csv';
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$nombre.'"',
+        ]);
     }
 
-    public function uploadImage(Request $request, RestaurantPortal $portal): JsonResponse
+    public function uploadImage(Request $request, Archivos $archivos, IdentidadService $identidad): JsonResponse
     {
-        $user = current_user();
-        abort_unless($user && (($user['role_code'] ?? '') === 'admin' || in_array('products.manage', $user['permissions'] ?? [], true) || in_array('settings.manage', $user['permissions'] ?? [], true)), 403);
+        $actor = $identidad->actor($request);
+        abort_unless(
+            $actor !== null && (
+                $actor->esAdministrador()
+                || $actor->puede(Permiso::CatalogoAdministrar)
+                || $actor->puede(Permiso::ConfiguracionAdministrar)
+            ),
+            403,
+        );
+
         $file = $request->file('image') ?? $request->file('file');
         abort_unless($file !== null, 422, 'Debes enviar un archivo de imagen válido.');
         $request->validate([
-            'image' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:4096',
-            'file' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:4096',
+            'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
-        $url = $portal->storeUploadedFile($file, 'products', ['jpg', 'jpeg', 'png', 'webp'], 4096);
+
+        $url = $archivos->guardarImagen($file, 'products', ['jpg', 'jpeg', 'png', 'webp'], 4096);
 
         return response()->json(['ok' => true, 'url' => $url]);
+    }
+
+    private function resolverClaveSeccion(string $modulo, string $accion, RegistroSecciones $registro): ?string
+    {
+        if ($registro->buscar($modulo) !== null) {
+            return $modulo;
+        }
+
+        if ($modulo === 'operations') {
+            return str_starts_with($accion, 'kitchen') ? 'cocina' : 'delivery';
+        }
+
+        return match ($modulo) {
+            'catalog' => str_starts_with($accion, 'category.')
+                ? 'categorias'
+                : (str_starts_with($accion, 'allergen.') ? 'alergenos' : 'carta'),
+            'orders' => 'pedidos',
+            'customers' => 'clientes',
+            'promotions' => 'promociones',
+            'cash' => 'caja',
+            'reservations' => 'reservas',
+            'users' => 'usuarios',
+            'workforce' => 'equipo',
+            'admin-tools' => 'configuracion',
+            default => null,
+        };
+    }
+
+    /**
+     * @return ?array<string, mixed>
+     */
+    private function catalogoSiCorresponde(string $claveSeccion, Actor $actor): ?array
+    {
+        if (! in_array($claveSeccion, ['pedidos', 'carta', 'promociones'], true)) {
+            return null;
+        }
+        if (! $actor->puede(Permiso::CatalogoVer) && ! $actor->puede(Permiso::CatalogoAdministrar) && ! $actor->puede(Permiso::PedidoCrear)) {
+            return null;
+        }
+
+        return app(CatalogoService::class)->catalogoPublico('web');
     }
 }

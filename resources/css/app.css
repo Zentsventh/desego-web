@@ -2,6 +2,9 @@
 
 @source '../views/**/*.blade.php';
 @source '../js/**/*.jsx';
+@source '../js/Pages/Restaurant/Admin.tsx';
+@source '../js/Components/Admin';
+@source '../js/Components/Restaurant/*.tsx';
 
 @theme {
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;

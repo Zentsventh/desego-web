@@ -2,19 +2,33 @@
 
 namespace App\Console\Commands;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 class PruneDesegoApiLimits extends Command
 {
-    protected $signature = 'desego:prune-api-limits';
+    protected $signature = 'desego:prune-api-limits {--dias=30 : Días de retención para llaves idempotentes y sesiones vencidas}';
 
-    protected $description = 'Elimina ventanas de limite API de mas de siete dias';
+    protected $description = 'Depura sesiones de acceso expiradas/revocadas y solicitudes idempotentes antiguas.';
 
     public function handle(): int
     {
-        $count = DB::delete('DELETE FROM api_rate_limit_windows WHERE window_start < (UTC_TIMESTAMP() - INTERVAL 7 DAY)');
-        $this->info('Ventanas eliminadas: '.$count);
+        $dias = max(7, (int) $this->option('dias'));
+        $umbral = CarbonImmutable::now('UTC')->subDays($dias);
+
+        $sesiones = DB::table('sesiones_acceso')
+            ->where(static function ($q) use ($umbral): void {
+                $q->where('expira_en', '<', $umbral)
+                    ->orWhere('revocada_en', '<', $umbral);
+            })
+            ->delete();
+
+        $idempotentes = DB::table('solicitudes_idempotentes')
+            ->where('creada_en', '<', $umbral)
+            ->delete();
+
+        $this->info("Depuración completada: {$sesiones} sesiones y {$idempotentes} llaves idempotentes retiradas.");
 
         return self::SUCCESS;
     }

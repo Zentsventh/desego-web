@@ -2,6 +2,7 @@
 .DS_Store
 .env
 .env.backup
+.env.testing
 .env.production
 .phpactor.json
 .phpunit.result.cache
@@ -15,11 +16,13 @@
 /auth.json
 /node_modules
 /public/build
+/public/uploads/
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
 /storage/*.key
 /storage/framework/chrome-*
+/storage/framework/desego-backup-test-*/
 /storage/pail
 /tienda-android/.gradle
 /tienda-android/.kotlin
@@ -32,3 +35,6 @@ Homestead.yaml
 Thumbs.db
 /desego-app/
 /database/desego_hosting_import_clean.sql
+/test_output*.txt
+/test_full_output.txt
+/.tmp-vite-validation/

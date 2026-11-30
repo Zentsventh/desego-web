@@ -3,52 +3,102 @@
 namespace App\Http\Controllers\Restaurant;
 
 use App\Http\Controllers\Controller;
-use App\Services\NiubizOrderPayment;
-use App\Services\RestaurantPortal;
+use App\Services\Compartido\IdentidadService;
+use App\Services\Pagos\PagoService;
+use App\Services\Pedidos\PedidoService;
+use App\Support\Desego\Domain\MedioPago;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 class OrderPaymentController extends Controller
 {
-    public function start(Request $request, int $id, RestaurantPortal $portal, NiubizOrderPayment $payments): Response
-    {
-        $customer = $portal->customer();
-        $url = $payments->start($id, (int) $customer->id, (string) $request->ip());
+    public function start(
+        Request $request,
+        int $id,
+        PedidoService $pedidos,
+        PagoService $pagos,
+        IdentidadService $identidad,
+    ): Response {
+        $actor = $identidad->actor($request);
+        $detalle = $pedidos->obtenerDetalleAutorizado(
+            $id,
+            $actor,
+            null,
+            (array) $request->session()->get('platform_orders', []),
+        );
 
-        if ($request->expectsJson()) {
-            return response()->json(['checkout_url' => $url]);
+        abort_unless($pagos->disponiblePasarela(), 503, 'El pago en línea no está disponible.');
+
+        $clave = $request->session()->get('pagos_pedido.'.$id);
+        if (! is_string($clave) || $clave === '') {
+            $clave = (string) Str::uuid();
+            $request->session()->put('pagos_pedido.'.$id, $clave);
         }
 
-        return $request->header('X-Inertia') ? Inertia::location($url) : redirect()->to($url);
+        $pago = $pagos->iniciarPagoCuenta((int) $detalle['cuenta_id'], MedioPago::TarjetaNiubiz, $clave, $id, $actor);
+        $url = URL::temporarySignedRoute('customer.payment.checkout', now()->addMinutes(15), ['attempt' => $pago['intento_id']]);
+
+        return $request->expectsJson()
+            ? response()->json(['checkout_url' => $url])
+            : ($request->header('X-Inertia') ? Inertia::location($url) : redirect()->to($url));
     }
 
-    public function checkout(string $attempt, NiubizOrderPayment $payments): View
+    public function checkout(string $attempt, PagoService $pagos): View
     {
-        return view('desego.order-payment', $payments->checkout($attempt));
+        abort_unless(ctype_digit($attempt), 404);
+        $datos = $pagos->datosCheckout((int) $attempt, 'customer.payment.return', (string) request()->ip());
+        $datos['attempt']->amount_cents = (int) round((float) $datos['attempt']->monto_solicitado * 100);
+        $datos['attempt']->purchase_number = $datos['attempt']->referencia;
+
+        return view('desego.order-payment', $datos);
     }
 
-    public function complete(Request $request, string $attempt, NiubizOrderPayment $payments): View
+    public function complete(Request $request, string $attempt, PagoService $pagos): View
     {
-        $data = $request->validate(['transactionToken' => 'required|string|max:200']);
+        $data = $request->validate(['transactionToken' => ['required', 'string', 'max:200']]);
+        abort_unless(ctype_digit($attempt), 404);
 
-        $result = $payments->complete($attempt, $data['transactionToken']);
+        $resultado = $pagos->completarIntentoPasarela((int) $attempt, $data['transactionToken']);
+        if (($resultado['estado'] ?? '') === 'rechazado') {
+            $pedidoId = DB::table('pagos')->where('id', $resultado['pago_id'])->value('pedido_id');
+            $request->session()->forget('pagos_pedido.'.$pedidoId);
+        }
 
-        return $this->result($attempt, $result);
+        return $this->renderResultado($attempt, $resultado);
     }
 
-    public function status(string $attempt, NiubizOrderPayment $payments): View
+    public function status(string $attempt, PagoService $pagos): View
     {
-        return $this->result($attempt, $payments->reconcile($attempt));
+        abort_unless(ctype_digit($attempt), 404);
+
+        return $this->renderResultado($attempt, $pagos->consultarEstadoIntento((int) $attempt));
     }
 
-    /** @param array{paid: bool, message: string} $result */
-    private function result(string $attempt, array $result): View
+    /**
+     * @param  array<string, mixed>  $result
+     */
+    private function renderResultado(string $attempt, array $result): View
     {
-        $receipt = DB::table('order_payment_attempts')->where('id', $attempt)->first(['purchase_number', 'amount_cents', 'provider_reference', 'updated_at', 'status']);
+        $intento = DB::table('intentos_pasarela')->where('id', (int) $attempt)->first();
+        abort_unless($intento !== null, 404);
+
+        $receipt = (object) [
+            'purchase_number' => $intento->referencia,
+            'amount_cents' => (int) round((float) $intento->monto_solicitado * 100),
+            'provider_reference' => $intento->referencia,
+            'updated_at' => $intento->confirmado_en ?? $intento->creado_en,
+            'status' => match ($result['estado'] ?? '') {
+                'aprobado' => 'authorized',
+                'rechazado' => 'declined',
+                default => 'unknown',
+            },
+        ];
+
         $statusUrl = $receipt->status === 'unknown'
             ? URL::temporarySignedRoute('customer.payment.status', now()->addDay(), ['attempt' => $attempt])
             : null;
