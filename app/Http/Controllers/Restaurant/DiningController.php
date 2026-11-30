@@ -23,10 +23,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Controlador web y operativo del salón y QR de mesa (M06, RB-04 / RN-34).
- * El escaneo público de `/mesa/{token}` jamás ocupa la mesa ni crea sesión por sí solo.
+ * El escaneo público consulta el estado. La confirmación del comensal abre la sesión de una mesa libre.
  */
 class DiningController extends Controller
 {
@@ -63,18 +64,35 @@ class DiningController extends Controller
         if ($tokenMiembroExistente !== '') {
             try {
                 $estadoExistente = $this->salon->estadoSesionPorToken($tokenMiembroExistente);
+            } catch (HttpExceptionInterface $excepcion) {
+                if (! in_array($excepcion->getStatusCode(), [401, 404], true)) {
+                    throw $excepcion;
+                }
+                $estadoExistente = null;
+            }
+
+            if ($estadoExistente !== null) {
+                $mesa = $this->salon->obtenerMesaPorToken($token);
+                abort_unless((int) ($estadoExistente['mesa']['id'] ?? 0) === (int) $mesa->id, 403, 'La participación no corresponde a esta mesa.');
 
                 return response()->json([
                     'ok' => true,
                     'member_token' => $tokenMiembroExistente,
                     ...$this->formatearSesionMesaUi($estadoExistente),
                 ]);
-            } catch (\Throwable) {
             }
         }
 
+        $datos = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:100'],
+            'confirm' => ['accepted'],
+        ], [
+            'name.required' => 'Escribe tu nombre para ingresar a la mesa.',
+            'confirm.accepted' => 'Confirma que estás en esta mesa para ingresar.',
+        ]);
+
         $actor = $this->identidad->actor($request);
-        $participante = $this->salon->unirPorQr($token, $actor);
+        $participante = $this->salon->unirPorQr($token, $actor, nombre: $datos['name']);
         $estado = $this->salon->estadoSesionPorToken($participante['token']);
 
         return response()->json([
@@ -367,6 +385,7 @@ class DiningController extends Controller
             'kind' => match ($s['tipo']) {
                 TipoSolicitudAtencion::SolicitarCuenta->value => 'bill',
                 TipoSolicitudAtencion::Ayuda->value => 'help',
+                TipoSolicitudAtencion::LlegadaQr->value => 'arrival',
                 default => 'waiter',
             },
             'status' => $s['estado'] === 'atendida' ? 'resolved' : ($s['estado'] === 'en_atencion' ? 'acknowledged' : 'pending'),

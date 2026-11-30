@@ -65,6 +65,8 @@ export type AccountReservation = {
     guest_count: number;
     reservation_at: string;
     status: string;
+    can_cancel: boolean;
+    can_reschedule: boolean;
     notes?: string | null;
     advance_amount?: number | string;
     payment_status?: string;

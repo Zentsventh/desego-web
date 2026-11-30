@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Services\Atencion\AsistenteIaService;
+use App\Services\Atencion\HerramientasBotService;
 use App\Support\Desego\Domain\Rol;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesRestaurantDatabase;
@@ -10,6 +12,37 @@ use Tests\TestCase;
 class ChatbotOmnicanalTest extends TestCase
 {
     use CreatesRestaurantDatabase;
+
+    public function test_el_widget_reintenta_la_ia_si_la_derivacion_fue_por_un_fallo_del_proveedor(): void
+    {
+        $this->mock(AsistenteIaService::class, function ($asistente): void {
+            $asistente->shouldReceive('responder')->twice()->andReturn(
+                ['respuesta' => 'Proveedor temporalmente indisponible.', 'requiere_derivacion' => true, 'motivo_derivacion' => 'proveedor_no_disponible'],
+                ['respuesta' => 'El ceviche clásico cuesta S/ 25.00.', 'requiere_derivacion' => false, 'motivo_derivacion' => null],
+            );
+        });
+
+        $primeraRespuesta = $this->postJson('/chatbot/mensaje', ['message' => 'Quiero saber el precio del ceviche']);
+        $primeraRespuesta->assertOk()->assertJsonPath('handoff_status', 'requested');
+        $conversacionId = $primeraRespuesta->json('conversation_id');
+
+        $this->postJson('/chatbot/mensaje', [
+            'message' => '¿Cuánto cuesta el ceviche clásico?',
+            'conversation_id' => $conversacionId,
+        ])->assertOk()
+            ->assertJsonPath('handoff_status', 'ai')
+            ->assertJsonPath('conversation_id', $conversacionId)
+            ->assertJsonPath('reply', 'El ceviche clásico cuesta S/ 25.00.');
+    }
+
+    public function test_las_funciones_de_gemini_sin_argumentos_omiten_el_esquema_de_parametros(): void
+    {
+        $declaraciones = array_column(app(HerramientasBotService::class)->declaraciones(), null, 'name');
+
+        $this->assertArrayNotHasKey('parameters', $declaraciones['consultar_promociones']);
+        $this->assertArrayNotHasKey('parameters', $declaraciones['consultar_informacion_restaurante']);
+        $this->assertArrayHasKey('busqueda', $declaraciones['buscar_carta']['parameters']['properties']);
+    }
 
     public function test_el_widget_publico_registra_la_conversacion_en_las_tablas_oficiales(): void
     {
@@ -21,7 +54,11 @@ class ChatbotOmnicanalTest extends TestCase
         $this->assertGreaterThan(0, $conversacionId);
         $this->assertDatabaseHas('conversaciones', ['id' => $conversacionId, 'canal' => 'web']);
         $this->assertDatabaseHas('mensajes', ['conversacion_id' => $conversacionId, 'autor_tipo' => 'cliente']);
-        $this->assertContains($respuesta->json('handoff_status'), ['ai', 'requested', 'human']);
+        $respuesta->assertJsonPath('handoff_status', 'requested');
+        $this->postJson('/chatbot/mensaje', [
+            'message' => 'Sigo esperando',
+            'conversation_id' => $conversacionId,
+        ])->assertOk()->assertJsonPath('handoff_status', 'requested')->assertJsonPath('reply', null);
     }
 
     public function test_un_visitante_ajeno_no_puede_leer_la_conversacion_de_otro(): void

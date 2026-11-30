@@ -107,6 +107,7 @@ interface TablePageProps {
         table: { label: string; number?: string };
         maintenance?: boolean;
         occupied?: boolean;
+        can_join: boolean;
     };
     qrToken: string;
     catalog?: { products?: DiningProduct[] };
@@ -169,11 +170,12 @@ function getOrderStatusInfo(status: string): {
 }
 
 export default function Table({
-    tablePreview,
+    tablePreview: initialTablePreview,
     qrToken,
     catalog,
 }: TablePageProps) {
     const storageKey = `desego.dining.${qrToken}`;
+    const [tablePreview, setTablePreview] = useState(initialTablePreview);
     const [token, setToken] = useState(() => {
         try {
             const params = new URLSearchParams(window.location.search);
@@ -189,32 +191,37 @@ export default function Table({
     });
 
     const [state, setState] = useState<DiningSession | null>(null);
+    const joined = state !== null;
+    useEffect(() => {
+        if (joined) return;
+        let active = true;
+        let pending = false;
+
+        async function refreshPreview() {
+            if (pending || document.hidden) return;
+            pending = true;
+            try {
+                const preview = await diningApi<TablePageProps["tablePreview"]>(
+                    `tables/${qrToken}`,
+                );
+                if (active) setTablePreview(preview);
+            } catch {
+                // Keep the last status and retry on the next interval.
+            } finally {
+                pending = false;
+            }
+        }
+
+        void refreshPreview();
+        const timer = window.setInterval(refreshPreview, 4000);
+        return () => {
+            active = false;
+            window.clearInterval(timer);
+        };
+    }, [joined, qrToken]);
+
     const [name, setName] = useState("");
-    const [code, setCode] = useState(() => {
-        try {
-            const params = new URLSearchParams(window.location.search);
-            return (
-                params.get("codigo") ||
-                params.get("code") ||
-                params.get("join") ||
-                ""
-            );
-        } catch {
-            return "";
-        }
-    });
-    const [confirmed, setConfirmed] = useState(() => {
-        try {
-            const params = new URLSearchParams(window.location.search);
-            return Boolean(
-                params.get("codigo") ||
-                params.get("code") ||
-                params.get("join"),
-            );
-        } catch {
-            return false;
-        }
-    });
+    const [confirmed, setConfirmed] = useState(false);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
     const [cart, setCart] = useState<Record<string, number>>({});
@@ -394,6 +401,7 @@ export default function Table({
         event: React.FormEvent<HTMLFormElement>,
     ): Promise<void> {
         event.preventDefault();
+        if (!tablePreview.can_join) return;
         await run(async () => {
             const next = await diningApi<DiningSession>(
                 `tables/${qrToken}/join`,
@@ -401,7 +409,6 @@ export default function Table({
                     method: "POST",
                     body: {
                         name,
-                        join_code: code || undefined,
                         confirm: confirmed,
                         member_token: token || undefined,
                     },
@@ -581,17 +588,42 @@ export default function Table({
                     </div>
 
                     <form onSubmit={join} className="dining-welcome-card">
-                        {tablePreview.occupied && (
+                        {!tablePreview.can_join ? (
+                            <div
+                                className="dining-welcome-occupied-banner"
+                                role="status"
+                            >
+                                <div className="occupied-banner-icon">
+                                    <Clock3 size={20} />
+                                </div>
+                                <div className="occupied-banner-text">
+                                    <strong>
+                                        {tablePreview.maintenance
+                                            ? "Mesa fuera de servicio"
+                                            : tablePreview.occupied
+                                              ? "Ingreso no disponible"
+                                              : "Mesa temporalmente no disponible"}
+                                    </strong>
+                                    <p>
+                                        Escanea el QR de una mesa disponible o
+                                        consulta al personal.
+                                    </p>
+                                </div>
+                            </div>
+                        ) : (
                             <div className="dining-welcome-occupied-banner">
                                 <div className="occupied-banner-icon">
                                     <UsersRound size={20} />
                                 </div>
                                 <div className="occupied-banner-text">
-                                    <strong>Mesa en atención activa</strong>
+                                    <strong>
+                                        {tablePreview.occupied
+                                            ? "Mesa en servicio"
+                                            : "Mesa disponible"}
+                                    </strong>
                                     <p>
-                                        Tus acompañantes ya abrieron esta mesa.
-                                        Ingresa tu nombre y el código de 6
-                                        dígitos para unirte y pedir juntos.
+                                        Ingresa tu nombre y confirma que estás
+                                        en esta mesa para unirte.
                                     </p>
                                 </div>
                             </div>
@@ -610,24 +642,6 @@ export default function Table({
                             />
                         </label>
 
-                        <label className="dining-input-group">
-                            <span>
-                                Código de mesa{" "}
-                                {tablePreview.occupied
-                                    ? "(Requerido para unirte)"
-                                    : "(si alguien más la abrió)"}
-                            </span>
-                            <input
-                                inputMode="numeric"
-                                maxLength={6}
-                                pattern="[0-9]{6}"
-                                required={Boolean(tablePreview.occupied)}
-                                value={code}
-                                onChange={(e) => setCode(e.target.value)}
-                                placeholder="6 dígitos (ej: 983241)"
-                            />
-                        </label>
-
                         <label className="dining-checkbox-label">
                             <input
                                 type="checkbox"
@@ -643,13 +657,13 @@ export default function Table({
                         <button
                             type="submit"
                             className="dining-btn-primary"
-                            disabled={busy || tablePreview.maintenance}
+                            disabled={busy || !tablePreview.can_join}
                         >
                             {busy
                                 ? "Ingresando a tu mesa…"
-                                : tablePreview.occupied
-                                  ? "Unirme a la Mesa"
-                                  : "Ingresar a mi Mesa"}
+                                : tablePreview.can_join
+                                  ? "Listo, estoy en la mesa"
+                                  : "Mesa no disponible"}
                             <ArrowUpRight size={18} />
                         </button>
                     </form>

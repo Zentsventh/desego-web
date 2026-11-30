@@ -801,6 +801,15 @@ class HerramientasBotService
      */
     private function declaracion(string $nombre, string $descripcion, array $propiedades, array $requeridos = []): array
     {
+        $declaracion = [
+            'name' => $nombre,
+            'description' => $descripcion,
+        ];
+
+        if ($propiedades === []) {
+            return $declaracion;
+        }
+
         $parametros = [
             'type' => 'OBJECT',
             'properties' => $propiedades,
@@ -809,11 +818,7 @@ class HerramientasBotService
             $parametros['required'] = $requeridos;
         }
 
-        return [
-            'name' => $nombre,
-            'description' => $descripcion,
-            'parameters' => $parametros,
-        ];
+        return [...$declaracion, 'parameters' => $parametros];
     }
 
     private function normalizarTexto(string $texto): string

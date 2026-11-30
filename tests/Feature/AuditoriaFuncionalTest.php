@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Services\Compartido\IdentidadService;
 use App\Services\Pagos\NiubizGateway;
+use App\Services\Reservas\ReservaService;
 use App\Support\Desego\DatabaseIntegrityAudit;
+use App\Support\Desego\Domain\Rol;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -97,6 +100,52 @@ class AuditoriaFuncionalTest extends TestCase
         $this->assertSame(0, DB::table('pedidos')->count());
     }
 
+    public function test_un_empleado_sin_perfil_de_cliente_puede_seguir_su_compra_web(): void
+    {
+        $this->sembrarCatalogo();
+        $this->post('/admin', ['email' => 'admin@desego.test', 'password' => 'ClaveSegura#2026'])->assertRedirect('/admin');
+        $this->from('/carta')->post('/pedido', [
+            'order_type' => 'Para llevar',
+            'customer_name' => 'Compra del equipo',
+            'phone' => '988123456',
+            'consent' => true,
+            'items' => [['product_id' => DB::table('variantes_producto')->value('id'), 'quantity' => 1]],
+        ])->assertRedirect('/carta')->assertSessionHasNoErrors();
+
+        $this->get('/carta')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('lastOrder.id', (int) DB::table('pedidos')->value('id')));
+    }
+
+    public function test_la_cuenta_presenta_estados_y_acciones_para_pedidos_y_reservas_reales(): void
+    {
+        $this->sembrarCatalogo();
+        $usuarioId = $this->crearUsuario(Rol::Cliente, 'estados@desego.test');
+        $this->post('/ingresar', ['email' => 'estados@desego.test', 'password' => 'ClaveSegura#2026'])->assertRedirect('/cuenta');
+        $this->from('/carta')->post('/pedido', [
+            'order_type' => 'Para llevar',
+            'items' => [['product_id' => DB::table('variantes_producto')->value('id'), 'quantity' => 1]],
+        ])->assertRedirect('/carta')->assertSessionHasNoErrors();
+        $reserva = app(ReservaService::class)->crearRetencion([
+            'customer_name' => 'Cliente con reserva',
+            'phone' => '987123456',
+            'people' => 2,
+            'date' => now('America/Lima')->addDay()->toDateString(),
+            'time' => '12:00',
+        ], app(IdentidadService::class)->cargarActor($usuarioId));
+        DB::table('reservas')->where('id', $reserva['id'])->update(['estado' => 'confirmada']);
+
+        $this->get('/cuenta')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('account.orders.0.status', 'Pendiente')
+            ->where('account.orders.0.order_type', 'Para llevar')
+            ->where('account.reservations.0.status', 'Confirmada')
+            ->where('account.reservations.0.can_cancel', true)
+            ->where('account.reservations.0.can_reschedule', true));
+        $this->from('/cuenta')->post('/cuenta/pedidos/'.DB::table('pedidos')->value('id').'/cancelar')
+            ->assertRedirect('/cuenta')->assertSessionHasNoErrors();
+        $this->get('/cuenta')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('account.orders.0.status', 'Cancelado'));
+    }
+
     public function test_el_auditor_acepta_el_esquema_actual_y_detecta_checks_debilitados(): void
     {
         $audit = app(DatabaseIntegrityAudit::class);
@@ -116,6 +165,33 @@ class AuditoriaFuncionalTest extends TestCase
         $this->postJson('/api/v1/pedidos/cotizacion', ['canal' => 'web', 'modalidad' => 'recojo',
             'items' => [['variante_id' => $variantId, 'cantidad' => 1]],
         ])->assertUnprocessable();
+    }
+
+    public function test_el_acceso_a_mi_cuenta_respeta_el_perfil_de_la_sesion(): void
+    {
+        $this->get('/cuenta')->assertRedirect('/ingresar');
+
+        $this->post('/admin', [
+            'email' => 'admin@desego.test',
+            'password' => 'ClaveSegura#2026',
+        ])->assertRedirect('/admin');
+        $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Restaurant/Store')->where('auth.user.cliente_id', null)->has('auth.user.empleado_id'));
+        $this->get('/cuenta')->assertRedirect('/admin');
+        $this->get('/admin')->assertOk();
+        $this->post('/cuenta/perfil', ['name' => 'Sin perfil de cliente'])->assertForbidden();
+        $this->post('/salir');
+
+        $this->crearUsuario(Rol::Cliente, 'acceso@desego.test');
+        $this->post('/ingresar', [
+            'email' => 'acceso@desego.test',
+            'password' => 'ClaveSegura#2026',
+        ])->assertRedirect('/cuenta');
+        $this->get('/cuenta')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Restaurant/Account')->where('account.customer.email', 'acceso@desego.test'));
+        $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Restaurant/Store')->has('auth.user.cliente_id')->where('auth.user.empleado_id', null));
+        $this->get('/admin')->assertForbidden();
     }
 
     public function test_el_cliente_puede_registrarse_ver_su_cuenta_y_guardar_direcciones(): void

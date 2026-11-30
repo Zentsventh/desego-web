@@ -141,6 +141,7 @@ const labels: Record<string, string> = {
 };
 
 const kinds: Record<string, string> = {
+    arrival: "Llegada por QR",
     waiter: "Llamada al mesero",
     bill: "Solicitud de cuenta",
     help: "Necesita ayuda",
@@ -598,9 +599,21 @@ export default function DiningFloor() {
     }
 
     const selectedLiving = table ? getTableLivingData(table) : null;
+    const qrArrivals = data?.tables.filter((item) =>
+        item.visit?.requests.some(
+            (request) =>
+                request.kind === "arrival" && request.status !== "resolved",
+        ),
+    );
 
     return (
         <section className="dining-floor-module" data-print-mode={printMode}>
+            {!!qrArrivals?.length && (
+                <output className="dining-welcome-occupied-banner">
+                    Llegada por QR:{" "}
+                    {qrArrivals.map((item) => item.label).join(", ")}.
+                </output>
+            )}
             <header className="dining-floor-heading">
                 <div>
                     <span className="dining-eyebrow">

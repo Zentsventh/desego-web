@@ -9,11 +9,16 @@ use App\Services\Compartido\IdentidadService;
 use App\Services\Compartido\ParametrosNegocio;
 use App\Services\Pagos\PagoService;
 use App\Services\Pedidos\PedidoService;
+use App\Services\Reservas\ReservaService;
 use App\Support\Desego\Actor;
 use App\Support\Desego\Domain\EstadoCuenta;
+use App\Support\Desego\Domain\EstadoDespacho;
 use App\Support\Desego\Domain\EstadoPago;
+use App\Support\Desego\Domain\EstadoPedido;
+use App\Support\Desego\Domain\EstadoReserva;
 use App\Support\Desego\Domain\EstadoSolicitudPrivacidad;
 use App\Support\Desego\Domain\EstadoUsuario;
+use App\Support\Desego\Domain\ModalidadPedido;
 use App\Support\Desego\Domain\Permiso;
 use App\Support\Desego\Domain\TipoSolicitudPrivacidad;
 use Carbon\CarbonImmutable;
@@ -77,12 +82,25 @@ class CuentaClienteService
             $total = round($items->sum('line_total') + (float) ($despacho->tarifa_aplicada ?? 0), 2);
             $cuenta = DB::table('cuentas')->where('id', $pedido->cuenta_id)->first();
             $pagado = $cuenta !== null && $cuenta->estado === EstadoCuenta::Pagada->value;
+            $estado = EstadoPedido::from((string) $pedido->estado);
+            $estadoVista = match ($estado) {
+                EstadoPedido::Borrador, EstadoPedido::PendienteConfirmacion => 'Pendiente',
+                EstadoPedido::Confirmado, EstadoPedido::EnPreparacion => 'Preparando',
+                EstadoPedido::Listo => $despacho?->estado === EstadoDespacho::EnRuta->value ? 'En reparto' : 'Listo',
+                EstadoPedido::Entregado => 'Entregado',
+                EstadoPedido::Cancelado, EstadoPedido::Rechazado => 'Cancelado',
+            };
 
             return [
                 'id' => (int) $pedido->id,
                 'order_number' => PedidoService::formatearNumero((int) $pedido->id),
-                'order_type' => (string) $pedido->modalidad,
-                'status' => (string) $pedido->estado,
+                'order_type' => match (ModalidadPedido::from((string) $pedido->modalidad)) {
+                    ModalidadPedido::Delivery => 'Delivery',
+                    ModalidadPedido::Recojo => 'Para llevar',
+                    ModalidadPedido::Salon => 'Mesa',
+                },
+                'status' => $estadoVista,
+                'has_dining_session' => $cuenta?->sesion_id !== null,
                 'payment_status' => $pagado ? 'Pagado' : 'Pendiente',
                 'created_at' => ApiRespuesta::fechaIso((string) $pedido->creado_en) ?? (string) $pedido->creado_en,
                 'subtotal' => round($items->sum('line_total'), 2),
@@ -97,6 +115,37 @@ class CuentaClienteService
         })->all();
 
         $niubizDisponible = app(PagoService::class)->disponiblePasarela();
+        $plazoHoras = max(0, (int) app(ParametrosNegocio::class)->reservas()['plazo_cancelacion_horas']);
+        $ahoraUtc = CarbonImmutable::now('UTC');
+        $reservas = DB::table('reservas')
+            ->where('cliente_id', $cliente->id)
+            ->orderByDesc('id')
+            ->get(['id', 'personas', 'inicio_en', 'estado'])
+            ->map(static function (object $reserva) use ($ahoraUtc, $plazoHoras): array {
+                $estado = EstadoReserva::from((string) $reserva->estado);
+                $dentroDelPlazo = $plazoHoras === 0 || $ahoraUtc->lessThanOrEqualTo(
+                    CarbonImmutable::parse((string) $reserva->inicio_en, 'UTC')->subHours($plazoHoras),
+                );
+                $puedeGestionar = $estado->puedePasarA(EstadoReserva::Cancelada);
+
+                return [
+                    'id' => (int) $reserva->id,
+                    'reservation_code' => ReservaService::formatearCodigo((int) $reserva->id),
+                    'guest_count' => (int) $reserva->personas,
+                    'reservation_at' => (string) $reserva->inicio_en,
+                    'status' => match ($estado) {
+                        EstadoReserva::Retenida => 'Pendiente',
+                        EstadoReserva::Confirmada => 'Confirmada',
+                        EstadoReserva::Atendida => 'Sentada',
+                        EstadoReserva::Finalizada => 'Completada',
+                        EstadoReserva::Expirada => 'EXPIRED',
+                        EstadoReserva::Cancelada => 'Cancelada',
+                    },
+                    'can_cancel' => $puedeGestionar && ($estado === EstadoReserva::Retenida || $dentroDelPlazo),
+                    'can_reschedule' => $puedeGestionar && $dentroDelPlazo,
+                ];
+            })
+            ->all();
         $consentimientos = DB::table('consentimientos_cliente')
             ->where('cliente_id', $cliente->id)
             ->orderByDesc('id')
@@ -146,11 +195,7 @@ class CuentaClienteService
             ],
             'orders' => $orders,
             'addresses' => $this->direcciones($cliente),
-            'reservations' => DB::table('reservas')
-                ->where('cliente_id', $cliente->id)
-                ->orderByDesc('id')
-                ->get(['id', 'personas as guest_count', 'inicio_en as reservation_at', 'estado as status'])
-                ->all(),
+            'reservations' => $reservas,
             'frequent_products' => [],
             'favorites' => [],
             'reviews' => [],

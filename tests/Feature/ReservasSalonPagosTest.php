@@ -26,6 +26,61 @@ class ReservasSalonPagosTest extends TestCase
 {
     use CreatesRestaurantDatabase;
 
+    public function test_confirmar_ingreso_qr_abre_la_mesa_y_avisa_al_personal(): void
+    {
+        $mesa = DB::table('mesas')->orderBy('id')->first();
+        $ruta = '/api/mobile/dining/tables/'.$mesa->qr_codigo;
+
+        $this->getJson($ruta)->assertOk()->assertJsonPath('can_join', true)->assertJsonPath('occupied', false);
+        $this->postJson($ruta.'/join', ['name' => 'Eduardo'])->assertUnprocessable();
+        $this->assertDatabaseCount('sesiones_consumo', 0);
+
+        $ingreso = $this->postJson($ruta.'/join', ['name' => 'Eduardo', 'confirm' => true])
+            ->assertOk()->assertJsonPath('visit.status', 'open')
+            ->assertJsonPath('members.0.name', 'Eduardo')
+            ->assertJsonStructure(['member_token']);
+        $sesionId = (int) $ingreso->json('visit.id');
+        $this->assertDatabaseHas('mesas', ['id' => $mesa->id, 'estado' => 'ocupada']);
+        $this->assertDatabaseHas('ocupaciones_mesa', ['sesion_id' => $sesionId, 'mesa_id' => $mesa->id, 'validada_por' => null]);
+        $this->assertDatabaseHas('cuentas', ['sesion_id' => $sesionId, 'estado' => 'abierta']);
+
+        $this->postJson($ruta.'/join', ['name' => 'Ana', 'confirm' => true])->assertOk()
+            ->assertJsonPath('visit.id', $sesionId)->assertJsonPath('members.1.name', 'Ana');
+        $this->assertDatabaseCount('sesiones_consumo', 1);
+        $this->assertDatabaseCount('solicitudes_atencion', 1);
+
+        $this->post('/admin', ['email' => 'admin@desego.test', 'password' => 'ClaveSegura#2026'])->assertRedirect('/admin');
+        $this->getJson('/api/mobile/dining/floor')->assertOk()
+            ->assertJsonPath('tables.0.operational_status', 'open')
+            ->assertJsonPath('tables.0.visit.requests.0.kind', 'arrival')
+            ->assertJsonPath('tables.0.visit.requests.0.status', 'pending');
+    }
+
+    public function test_el_qr_no_abre_mesas_en_limpieza_o_con_una_reserva_proxima(): void
+    {
+        $mesa = DB::table('mesas')->orderBy('id')->first();
+        $ruta = '/api/mobile/dining/tables/'.$mesa->qr_codigo;
+        $datos = ['name' => 'Eduardo', 'confirm' => true];
+        DB::table('mesas')->where('id', $mesa->id)->update(['estado' => 'por_limpiar']);
+        $this->getJson($ruta)->assertOk()->assertJsonPath('can_join', false);
+        $this->postJson($ruta.'/join', $datos)->assertConflict();
+        $this->assertDatabaseCount('sesiones_consumo', 0);
+
+        DB::table('mesas')->where('id', $mesa->id)->update(['estado' => 'libre']);
+        $this->travelTo(now('America/Lima')->setTime(11, 30));
+        $retencion = app(ReservaService::class)->crearRetencion([
+            'customer_name' => 'Cliente reserva',
+            'phone' => '987123456',
+            'people' => 2,
+            'date' => now('America/Lima')->toDateString(),
+            'time' => '12:00',
+        ]);
+        $mesaReservada = DB::table('bloqueos_mesa')->where('reserva_id', $retencion['id'])->value('mesa_id');
+        $qrReservado = DB::table('mesas')->where('id', $mesaReservada)->value('qr_codigo');
+        $this->postJson('/api/mobile/dining/tables/'.$qrReservado.'/join', $datos)->assertConflict();
+        $this->assertDatabaseCount('sesiones_consumo', 0);
+    }
+
     public function test_cliente_necesita_el_qr_de_la_sesion_para_unirse(): void
     {
         $mesa = DB::table('mesas')->orderBy('id')->first();

@@ -8,6 +8,8 @@ use App\Support\Desego\Actor;
 use App\Support\Desego\Domain\EstadoPreparacion;
 use App\Support\Desego\Domain\Permiso;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Sección operativa `cocina` (M07 KDS): comandas por estación (`Cocina caliente` y `Barra marina`).
@@ -47,11 +49,15 @@ class CocinaSeccion implements SeccionAdmin
         $orders = array_map(static function (array $item): array {
             $estadoUi = match ($item['estado']) {
                 EstadoPreparacion::Registrada->value => 'Pendiente',
-                EstadoPreparacion::Aceptada->value, EstadoPreparacion::EnPreparacion->value => 'Preparando',
+                EstadoPreparacion::Aceptada->value => 'Aceptada',
+                EstadoPreparacion::EnPreparacion->value => 'Preparando',
                 EstadoPreparacion::Lista->value => 'Listo',
                 EstadoPreparacion::Servida->value => 'Entregado',
                 default => $item['estado'],
             };
+
+            $siguienteEstado = collect(EstadoPreparacion::from($item['estado'])->siguientesPermitidos())
+                ->first(static fn (EstadoPreparacion $estado): bool => $estado !== EstadoPreparacion::Cancelada);
 
             return [
                 'id' => (int) $item['id'],
@@ -62,6 +68,16 @@ class CocinaSeccion implements SeccionAdmin
                 'table_label' => $item['origen_etiqueta'] ?? ($item['mesa_etiqueta'] ?? ucfirst((string) ($item['modalidad'] ?? ''))),
                 'status' => $estadoUi,
                 'estado' => (string) $item['estado'],
+                'next_status' => $siguienteEstado === null ? null : [
+                    'value' => $siguienteEstado->value,
+                    'label' => match ($siguienteEstado) {
+                        EstadoPreparacion::Aceptada => 'Aceptar preparación',
+                        EstadoPreparacion::EnPreparacion => 'Iniciar preparación',
+                        EstadoPreparacion::Lista => 'Marcar como lista',
+                        EstadoPreparacion::Servida => 'Marcar como servida',
+                        EstadoPreparacion::Registrada, EstadoPreparacion::Cancelada => $siguienteEstado->value,
+                    },
+                ],
                 'elapsed_minutes' => isset($item['segundos_en_cola']) ? (int) floor(((int) $item['segundos_en_cola']) / 60) : 0,
                 'notes' => $item['observacion'] ?? '',
                 'created_at' => $item['pedido_creado_en'] ?? ($item['inicio_en'] ?? ''),
@@ -96,26 +112,21 @@ class CocinaSeccion implements SeccionAdmin
             default => abort(422, "Estado de preparación no reconocido: {$entrada}."),
         };
 
-        $actual = $this->avanzarHastaEstado($prepId, $estadoDestino, $actor, isset($datos['motivo']) ? (string) $datos['motivo'] : null);
+        try {
+            $actual = $this->cocina->actualizarEstadoPreparacion($prepId, $estadoDestino, $actor, isset($datos['motivo']) ? (string) $datos['motivo'] : null);
+        } catch (HttpExceptionInterface $excepcion) {
+            if ($excepcion->getStatusCode() !== 409) {
+                throw $excepcion;
+            }
+
+            throw ValidationException::withMessages([
+                'status' => 'No se pudo aplicar ese cambio. Revisa el estado actualizado de la preparación antes de continuar.',
+            ]);
+        }
 
         return [
             ...$actual,
             'message' => 'Estado de preparación actualizado en KDS.',
         ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function avanzarHastaEstado(int $prepId, EstadoPreparacion $destino, Actor $actor, ?string $motivo): array
-    {
-        if ($destino === EstadoPreparacion::EnPreparacion) {
-            try {
-                $this->cocina->actualizarEstadoPreparacion($prepId, EstadoPreparacion::Aceptada, $actor);
-            } catch (\Throwable) {
-            }
-        }
-
-        return $this->cocina->actualizarEstadoPreparacion($prepId, $destino, $actor, $motivo);
     }
 }

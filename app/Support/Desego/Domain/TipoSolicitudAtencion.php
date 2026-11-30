@@ -11,6 +11,7 @@ enum TipoSolicitudAtencion: string
     case SolicitarCuenta = 'solicitar_cuenta';
     case Ayuda = 'ayuda';
     case Incidencia = 'incidencia';
+    case LlegadaQr = 'llegada_qr';
 
     /**
      * @return list<string>

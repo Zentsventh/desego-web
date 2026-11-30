@@ -72,7 +72,7 @@ class StoreController extends Controller
         $entradaNormalizada = $pedidos->normalizarEntradaTienda($request->all());
         $resultado = $pedidos->crearPedidoMulticanal($entradaNormalizada, $clave, $actor);
 
-        if ($actor === null) {
+        if ($actor?->clienteId === null) {
             $request->session()->push('platform_orders', (int) $resultado['order_id']);
         }
 

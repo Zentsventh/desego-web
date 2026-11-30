@@ -10,6 +10,7 @@ use App\Support\Desego\Domain\EstadoPreparacion;
 use App\Support\Desego\Domain\Rol;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\CreatesRestaurantDatabase;
 use Tests\TestCase;
 
@@ -178,12 +179,35 @@ class CatalogoPedidosKdsDespachoTest extends TestCase
 
         $this->assertCount(2, $preps);
 
-        $cocina = app(CocinaService::class);
-        $cocina->actualizarEstadoPreparacion((int) $preps[0], EstadoPreparacion::Aceptada, $actorCocina);
-        $cocina->actualizarEstadoPreparacion((int) $preps[0], EstadoPreparacion::EnPreparacion, $actorCocina);
-        $parcial = $cocina->actualizarEstadoPreparacion((int) $preps[0], EstadoPreparacion::Lista, $actorCocina);
+        $this->post('/admin', [
+            'email' => 'cocina.kds@desego.test',
+            'password' => 'ClaveSegura#2026',
+        ])->assertRedirect('/admin');
 
-        $this->assertSame('en_preparacion', $parcial['pedido_estado']);
+        $tablero = '/admin/seccion/cocina';
+        $getTablero = fn () => $this->get($tablero)->assertOk();
+        $actualizarPreparacion = fn (EstadoPreparacion $estado) => $this->from($tablero)
+            ->post('/admin/acciones/operations', [
+                'action' => 'kitchen_status',
+                'id' => $preps[0],
+                'status' => $estado->value,
+            ])->assertRedirect($tablero);
+
+        $getTablero()->assertInertia(fn (Assert $pagina) => $pagina
+            ->where('data.orders.0.next_status.value', EstadoPreparacion::Aceptada->value));
+        $actualizarPreparacion(EstadoPreparacion::Lista)->assertSessionHasErrors('status');
+        $this->assertSame(EstadoPreparacion::Registrada->value, DB::table('preparaciones')->where('id', $preps[0])->value('estado'));
+
+        $actualizarPreparacion(EstadoPreparacion::Aceptada)->assertSessionHasNoErrors();
+        $getTablero()->assertInertia(fn (Assert $pagina) => $pagina
+            ->where('data.orders.0.next_status.value', EstadoPreparacion::EnPreparacion->value));
+        $actualizarPreparacion(EstadoPreparacion::Aceptada)->assertSessionHasErrors('status');
+        $actualizarPreparacion(EstadoPreparacion::EnPreparacion)->assertSessionHasNoErrors();
+        $getTablero()->assertInertia(fn (Assert $pagina) => $pagina
+            ->where('data.orders.0.next_status.value', EstadoPreparacion::Lista->value));
+        $actualizarPreparacion(EstadoPreparacion::Lista)->assertSessionHasNoErrors();
+
+        $cocina = app(CocinaService::class);
         $this->assertSame('en_preparacion', DB::table('pedidos')->where('id', $pedidoId)->value('estado'));
 
         $cocina->actualizarEstadoPreparacion((int) $preps[1], EstadoPreparacion::Aceptada, $actorCocina);

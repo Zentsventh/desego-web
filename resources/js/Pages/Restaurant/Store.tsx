@@ -7,7 +7,7 @@ import React, {
     useState,
 } from "react";
 import type { ReactNode } from "react";
-import { Head, Link, router, usePage } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import {
     ArrowUpRight,
     ArrowRight,
@@ -27,8 +27,6 @@ import {
     Clock3,
     Sparkles,
     ShieldCheck,
-    Star,
-    ThumbsUp,
 } from "../../Components/Restaurant/Icons";
 import { useCart } from "../../hooks/useCart";
 import {
@@ -57,15 +55,7 @@ type BusinessHour = {
     close_time?: string;
     is_closed?: boolean;
 };
-type ProductReview = {
-    id: number;
-    reviewer_name?: string;
-    rating?: number;
-    comment?: string | null;
-    photo_url?: string | null;
-    admin_reply?: string | null;
-    helpful_count?: number;
-};
+
 type StoreCatalog = {
     products?: StoreProduct[];
     categories?: StoreCategory[];
@@ -98,7 +88,6 @@ type StoreCatalog = {
         min_subtotal?: number | string;
     }>;
     is_open_now?: boolean;
-    favorite_ids?: number[];
     customer_profile?: {
         name?: string;
         email?: string;
@@ -148,7 +137,13 @@ type StorePageProps = {
     lastOrder?: { order_number?: string; status?: string } | null;
     canonicalUrl: string;
     auth?: {
-        user?: { role_code?: string; name?: string; email?: string } | null;
+        user?: {
+            cliente_id?: number | null;
+            empleado_id?: number | null;
+            permissions?: string[];
+            name?: string;
+            email?: string;
+        } | null;
     };
 };
 
@@ -194,6 +189,16 @@ function DeferredMount({
 
     return <div ref={targetRef}>{isNearViewport ? children : fallback}</div>;
 }
+
+const BUSINESS_DAY_NAMES = [
+    "Lunes",
+    "Martes",
+    "Miércoles",
+    "Jueves",
+    "Viernes",
+    "Sábado",
+    "Domingo",
+];
 
 const DAY_SCHEMA: Record<number, string> = {
     1: "Monday",
@@ -243,7 +248,6 @@ export default function Store({
         business_hours: businessHours = [],
         promotions = [],
         is_open_now: isOpenNow = true,
-        favorite_ids: serverFavorites = [],
         customer_profile: customerProfile = null,
         customer_addresses: customerAddresses = [],
         payment_methods: paymentMethods = [
@@ -260,12 +264,14 @@ export default function Store({
     const [mode, setMode] = useState("Delivery");
     const [category, setCategory] = useState("all");
     const [sortBy, setSortBy] = useState("default");
-    const [onlyFavorites, setOnlyFavorites] = useState(false);
+    const [onlyFavorites, setOnlyFavorites] = useState(
+        () =>
+            typeof window !== "undefined" &&
+            new URLSearchParams(window.location.search).get("favoritos") ===
+                "1",
+    );
     const [query, setQuery] = useState("");
     const [favorites, setFavorites] = useState(() => {
-        if (auth?.user?.role_code === "customer") {
-            return serverFavorites.map(Number);
-        }
         try {
             const raw = JSON.parse(
                 localStorage.getItem("desego.favorites.v1") || "[]",
@@ -283,8 +289,6 @@ export default function Store({
     const [detailQty, setDetailQty] = useState(1);
     const [detailNotes, setDetailNotes] = useState("");
     const [detailOptions, setDetailOptions] = useState<number[]>([]);
-    const [productReviews, setProductReviews] = useState<ProductReview[]>([]);
-    const [loadingReviews, setLoadingReviews] = useState(false);
 
     const [scenePaused, setScenePaused] = useState(
         () =>
@@ -362,21 +366,6 @@ export default function Store({
 
         return () => cancelAnimationFrame(frame);
     }, [category, onlyFavorites]);
-
-    useEffect(() => {
-        if (auth?.user?.role_code === "customer") {
-            const customerFavorites = serverFavorites.map(Number);
-            setFavorites(customerFavorites);
-            try {
-                localStorage.setItem(
-                    "desego.favorites.v1",
-                    JSON.stringify(customerFavorites),
-                );
-            } catch {
-                // La cuenta sigue siendo la fuente de verdad si el almacenamiento local está bloqueado.
-            }
-        }
-    }, [auth?.user?.role_code, serverFavorites]);
 
     useEffect(() => {
         try {
@@ -558,17 +547,6 @@ export default function Store({
             if (dialog && !dialog.open) {
                 dialog.showModal();
             }
-
-            setLoadingReviews(true);
-            fetch(`/productos/${selectedProduct.id}/resenas`, {
-                headers: { Accept: "application/json" },
-            })
-                .then((r) => r.json())
-                .then((json) => {
-                    setProductReviews(json?.reviews || []);
-                })
-                .catch(() => setProductReviews([]))
-                .finally(() => setLoadingReviews(false));
         } else if (detailDialog.current?.open) {
             detailDialog.current.close();
         }
@@ -627,39 +605,18 @@ export default function Store({
         const next = exists
             ? favorites.filter((id) => id !== pid)
             : [...favorites, pid];
-        setFavorites(next);
         try {
             localStorage.setItem("desego.favorites.v1", JSON.stringify(next));
         } catch {
-            if (auth?.user?.role_code !== "customer") {
-                showToast("Tu navegador no permitió guardar este favorito.");
-                return;
-            }
+            showToast("Tu navegador no permitió guardar este favorito.");
+            return;
         }
-
-        if (auth?.user?.role_code === "customer") {
-            router.post(
-                `/cuenta/favoritos/${pid}/toggle`,
-                {},
-                {
-                    preserveScroll: true,
-                    preserveState: true,
-                    onError: () => {
-                        setFavorites(favorites);
-                        showToast(
-                            "No se pudo actualizar el favorito. Inténtalo de nuevo.",
-                        );
-                    },
-                },
-            );
-        }
+        setFavorites(next);
         showToast(
             `${product.name} ${
                 exists
                     ? "se quitó de favoritos."
-                    : auth?.user?.role_code === "customer"
-                      ? "se guardó en tus favoritos."
-                      : "se guardó en este dispositivo."
+                    : "se guardó en este dispositivo."
             }`,
         );
     }
@@ -694,43 +651,6 @@ export default function Store({
                 return [...prev, idNum];
             });
         }
-    }
-
-    function markReviewHelpful(reviewId: number): void {
-        const csrf =
-            document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
-                ?.content || "";
-        fetch("/api/reviews", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Accept: "application/json",
-                "X-CSRF-TOKEN": csrf,
-            },
-            body: JSON.stringify({
-                action: "review.helpful",
-                id: reviewId,
-                csrf_token: csrf,
-            }),
-        })
-            .then((r) => r.json())
-            .then((json) => {
-                if (json?.ok) {
-                    setProductReviews((prev) =>
-                        prev.map((rv) =>
-                            rv.id === reviewId
-                                ? {
-                                      ...rv,
-                                      helpful_count:
-                                          json.helpful_count ??
-                                          (rv.helpful_count || 0) + 1,
-                                  }
-                                : rv,
-                        ),
-                    );
-                }
-            })
-            .catch(() => {});
     }
 
     function moveScene(event: React.PointerEvent<HTMLDivElement>): void {
@@ -837,9 +757,12 @@ export default function Store({
         });
     }, [social, businessHours]);
 
+    const accountUser = auth?.user?.cliente_id ? auth.user : null;
     const isStaff = Boolean(
-        auth?.user?.role_code && auth.user.role_code !== "customer",
+        auth?.user?.empleado_id && auth.user.permissions?.length,
     );
+    const showCustomerAccess = Boolean(accountUser || !isStaff);
+    const accountHref = accountUser ? "/cuenta" : "/ingresar";
     const hasActiveFilter =
         category !== "all" || onlyFavorites || query.trim() !== "";
 
@@ -975,18 +898,14 @@ export default function Store({
                         </Link>
                     )}
 
-                    <Link
-                        href={auth?.user ? "/cuenta" : "/ingresar"}
-                        className="im-pill"
-                        aria-label={
-                            auth?.user
-                                ? "Ir a Mi cuenta"
-                                : "Ingresar a mi cuenta"
-                        }
-                    >
-                        <UserRound size={15} />
-                        <span>{auth?.user ? "Mi cuenta" : "Ingresar"}</span>
-                    </Link>
+                    {showCustomerAccess && (
+                        <Link href={accountHref} className="im-pill">
+                            <UserRound size={15} />
+                            <span>
+                                {accountUser ? "Mi cuenta" : "Ingresar"}
+                            </span>
+                        </Link>
+                    )}
 
                     {services.reservations_enabled !== false && (
                         <a
@@ -1050,18 +969,17 @@ export default function Store({
                             <ArrowUpRight size={26} />
                         </a>
                     ))}
-                    <Link
-                        href={auth?.user ? "/cuenta" : "/ingresar"}
-                        onClick={closeNavigation}
-                    >
-                        <UserRound size={20} />
-                        <span>
-                            {auth?.user
-                                ? "Mi cuenta"
-                                : "Ingresar / Registrarse"}
-                        </span>
-                        <ArrowUpRight size={26} />
-                    </Link>
+                    {showCustomerAccess && (
+                        <Link href={accountHref} onClick={closeNavigation}>
+                            <UserRound size={20} />
+                            <span>
+                                {accountUser
+                                    ? "Mi cuenta"
+                                    : "Ingresar / Registrarse"}
+                            </span>
+                            <ArrowUpRight size={26} />
+                        </Link>
+                    )}
                     {isStaff && (
                         <Link href="/admin" onClick={closeNavigation}>
                             <ShieldCheck size={20} />
@@ -1984,7 +1902,12 @@ export default function Store({
                                                 className={`im-hour-row ${isToday ? "is-today" : ""}`}
                                             >
                                                 <span>
-                                                    {h.day_name}
+                                                    {h.day_name ||
+                                                        BUSINESS_DAY_NAMES[
+                                                            Number(
+                                                                h.day_of_week,
+                                                            ) - 1
+                                                        ]}
                                                     {isToday && <em>Hoy</em>}
                                                 </span>
                                                 <strong
@@ -2199,8 +2122,13 @@ export default function Store({
                         MARINA PERUANA · HUAYCÁN, ATE, LIMA
                     </span>
                     <div className="im-footer-nav-links">
-                        <Link href={auth?.user ? "/cuenta" : "/ingresar"}>
-                            Mi cuenta <ArrowUpRight size={13} />
+                        <Link
+                            href={showCustomerAccess ? accountHref : "/admin"}
+                        >
+                            {showCustomerAccess
+                                ? "Mi cuenta"
+                                : "Panel Administrativo"}{" "}
+                            <ArrowUpRight size={13} />
                         </Link>
                         <a
                             href={STORE_SECTION_PATHS.carta}
@@ -2231,7 +2159,7 @@ export default function Store({
                 mode={mode}
                 setMode={setMode}
                 fee={fee}
-                accountUser={auth?.user}
+                accountUser={accountUser}
                 lastOrder={lastOrder}
                 deliveryZones={catalog?.delivery_zones || []}
                 social={social}
@@ -2478,82 +2406,6 @@ export default function Store({
                             </div>
 
                             {/* RESEÑAS APROBADAS DEL PLATO */}
-                            <div className="im-detail-section">
-                                <h4>
-                                    <Star size={14} filled />
-                                    <span>
-                                        Opiniones de comensales (
-                                        {productReviews.length})
-                                    </span>
-                                </h4>
-                                {loadingReviews ? (
-                                    <p className="im-detail-muted">
-                                        Cargando opiniones…
-                                    </p>
-                                ) : productReviews.length === 0 ? (
-                                    <p className="im-detail-muted">
-                                        Aún no hay reseñas publicadas para este
-                                        plato.
-                                    </p>
-                                ) : (
-                                    <div className="im-reviews-list">
-                                        {productReviews
-                                            .slice(0, 4)
-                                            .map((rv) => (
-                                                <div
-                                                    key={rv.id}
-                                                    className="im-review-item"
-                                                >
-                                                    <div className="im-review-head">
-                                                        <strong>
-                                                            {rv.reviewer_name}
-                                                        </strong>
-                                                        <span>
-                                                            {"★".repeat(
-                                                                Number(
-                                                                    rv.rating ||
-                                                                        5,
-                                                                ),
-                                                            )}
-                                                        </span>
-                                                    </div>
-                                                    {rv.comment && (
-                                                        <p>{rv.comment}</p>
-                                                    )}
-                                                    {rv.photo_url && (
-                                                        <img
-                                                            src={rv.photo_url}
-                                                            alt="Foto de reseña"
-                                                            className="im-review-photo"
-                                                        />
-                                                    )}
-                                                    {rv.admin_reply && (
-                                                        <div className="im-review-reply">
-                                                            <strong>
-                                                                Respuesta de
-                                                                DeSego:
-                                                            </strong>{" "}
-                                                            {rv.admin_reply}
-                                                        </div>
-                                                    )}
-                                                    <button
-                                                        type="button"
-                                                        className="im-review-helpful"
-                                                        onClick={() =>
-                                                            markReviewHelpful(
-                                                                rv.id,
-                                                            )
-                                                        }
-                                                    >
-                                                        <ThumbsUp size={12} />{" "}
-                                                        Útil (
-                                                        {rv.helpful_count || 0})
-                                                    </button>
-                                                </div>
-                                            ))}
-                                    </div>
-                                )}
-                            </div>
 
                             {/* PLATOS RELACIONADOS */}
                             {relatedProducts.length > 0 && (

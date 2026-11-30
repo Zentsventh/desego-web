@@ -23,7 +23,7 @@
 .dgbot :focus-visible { outline: 2px solid var(--bot-accent); outline-offset: 4px; }
 .dgbot input:focus-visible, .dgbot textarea:focus-visible, .dgbot select:focus-visible { outline: none !important; outline-offset: 0 !important; }
 .dgbot .dgbot-panel {
-    position: absolute; right: 0; bottom: 82px; width: 400px; max-width: calc(100vw - 48px);
+    position: absolute; inset: auto 0 82px auto; margin: 0; width: 400px; max-width: calc(100vw - 48px);
     height: 640px; max-height: calc(100dvh - 132px); display: flex; flex-direction: column;
     background: #fff; border: 1px solid #dce5ed; border-radius: 24px; overflow: hidden;
     box-shadow: 0 24px 80px #172d4626, 0 4px 16px #172d460d;

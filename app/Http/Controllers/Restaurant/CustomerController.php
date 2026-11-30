@@ -25,8 +25,14 @@ class CustomerController extends Controller
 
     public function index(): Response|RedirectResponse
     {
-        if ($this->identidad->actor() === null) {
-            return redirect()->route('restaurant.login');
+        $actor = $this->identidad->actor();
+
+        if ($actor?->clienteId === null) {
+            $destino = $actor?->esPersonal() && $actor->permisos !== []
+                ? 'admin.home'
+                : 'restaurant.login';
+
+            return redirect()->route($destino);
         }
 
         return Inertia::render('Restaurant/Account', ['account' => $this->cuenta->datos()]);
