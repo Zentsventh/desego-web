@@ -16,10 +16,7 @@ restore_document_root_on_failure() {
     if [[ "$deployment_status" -ne 0 ]]; then
         if [[ -n "$PREVIOUS_DOCUMENT_ROOT" && -d "$PREVIOUS_DOCUMENT_ROOT" ]]; then
             if [[ -e "$DOCUMENT_ROOT" ]]; then
-                failed_document_root="${DOCUMENT_ROOT}.failed-${current_commit:-unknown}"
-                if [[ ! -e "$failed_document_root" ]]; then
-                    mv "$DOCUMENT_ROOT" "$failed_document_root" || true
-                fi
+                mv "$DOCUMENT_ROOT" "${PREVIOUS_DOCUMENT_ROOT}.failed" || true
             fi
 
             if [[ ! -e "$DOCUMENT_ROOT" ]]; then
@@ -50,20 +47,16 @@ mkdir -p "$DOCUMENT_ROOT"
 exec 9>"$LOCK_PATH"
 if ! flock -n 9; then
     echo "Another deployment is already running."
-    exit 0
+    exit 1
 fi
 
 cd "$REPOSITORY_PATH"
 
-if [[ "${1:-}" == "--auto" ]]; then
+mode="${1:-}"
+if [[ "$mode" == "--auto" ]]; then
     git fetch --quiet origin main
     current_commit="$(git rev-parse HEAD)"
     remote_commit="$(git rev-parse origin/main)"
-
-    if [[ "$current_commit" == "$remote_commit" ]]; then
-        echo "Already up to date."
-        exit 0
-    fi
 
     if [[ -n "$(git status --porcelain)" ]]; then
         echo "Refusing to deploy: the cPanel repository has local changes."
@@ -71,62 +64,70 @@ if [[ "${1:-}" == "--auto" ]]; then
         exit 1
     fi
 
-    if ! git diff --quiet "$current_commit" "$remote_commit" -- composer.json composer.lock && ! command -v composer >/dev/null 2>&1; then
-        echo "Composer dependencies changed, but Composer is unavailable. Install it before allowing this update."
-        exit 1
+    if [[ "$current_commit" != "$remote_commit" ]]; then
+        git merge --ff-only origin/main
     fi
-
-    git merge --ff-only origin/main
-elif [[ "${1:-}" != "--deploy" ]]; then
+elif [[ "$mode" != "--deploy" ]]; then
     echo "Usage: deploy-cpanel.sh --auto|--deploy"
     exit 2
 fi
 
 current_commit="$(git rev-parse HEAD)"
 last_deployed_commit="$(cat "$LAST_DEPLOYED_PATH" 2>/dev/null || true)"
-if [[ "$last_deployed_commit" == "$current_commit" ]]; then
+if [[ "$mode" == "--auto" && "$last_deployed_commit" == "$current_commit" ]]; then
     echo "Commit $current_commit is already deployed."
     exit 0
 fi
 
-composer_lock_changed=false
+asset_source_commit="$(git show "$current_commit:public/build/source-commit.txt" 2>/dev/null || true)"
+if [[ ! "$asset_source_commit" =~ ^[0-9a-f]{40}$ ]] \
+    || ! git diff --quiet "$asset_source_commit" "$current_commit" -- resources package.json package-lock.json vite.config.js tsconfig.json; then
+    echo "Production assets are outdated or missing. Wait for Build cPanel production assets, then update and deploy again."
+    exit 1
+fi
 
-if [[ -f public/build/source-commit.txt ]]; then
-    asset_source_commit="$(cat public/build/source-commit.txt 2>/dev/null || true)"
-    expected_asset_source_commit="$(git rev-parse "${current_commit}^" 2>/dev/null || true)"
-
-    if [[ -n "$asset_source_commit" && "$asset_source_commit" != "$expected_asset_source_commit" && "$asset_source_commit" != "$current_commit" ]]; then
-        echo "Warning: source-commit.txt ($asset_source_commit) differs from HEAD^ ($expected_asset_source_commit); proceeding with manifest validation."
+preferred_php="$PHP_BIN"
+PHP_BIN=""
+for candidate in "$preferred_php" /usr/local/bin/ea-php83 "$(command -v php || true)"; do
+    if [[ -n "$candidate" && -x "$candidate" ]] \
+        && "$candidate" -r 'exit(PHP_VERSION_ID >= 80300 && PHP_VERSION_ID < 90000 && extension_loaded("pdo_mysql") ? 0 : 1);'; then
+        PHP_BIN="$candidate"
+        break
     fi
-fi
-
-if [[ -n "$last_deployed_commit" ]] && git cat-file -e "$last_deployed_commit^{commit}" 2>/dev/null; then
-    if ! git diff --quiet "$last_deployed_commit" "$current_commit" -- composer.json composer.lock; then
-        composer_lock_changed=true
-    fi
-fi
-
-if [[ ! -x "$PHP_BIN" ]]; then
-    PHP_BIN="$(command -v php || true)"
-fi
+done
 
 if [[ -z "$PHP_BIN" ]]; then
-    echo "PHP CLI was not found. Set PHP_BIN in deploy-cpanel.sh to the hosting PHP 8.3+ binary."
+    echo "No compatible PHP CLI was found. Enable PHP 8.3 or later with pdo_mysql."
     exit 1
 fi
 
-if ! "$PHP_BIN" -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);'; then
-    echo "The selected PHP CLI is older than 8.3. Set PHP_BIN to the hosting PHP 8.3+ binary."
-    exit 1
-fi
+if [[ ! -f vendor/autoload.php || ! -f vendor/composer/installed.json ]] || ! "$PHP_BIN" -r '
+    $locked = json_decode(file_get_contents("composer.lock"), true, flags: JSON_THROW_ON_ERROR)["packages"];
+    $installed = json_decode(file_get_contents("vendor/composer/installed.json"), true, flags: JSON_THROW_ON_ERROR)["packages"];
+    $installedByName = array_column($installed, null, "name");
 
-if [[ ! -f vendor/autoload.php ]]; then
-    if command -v composer >/dev/null 2>&1; then
-        composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
-    else
-        echo "Composer dependencies are missing. Install production dependencies before deploying."
+    foreach ($locked as $package) {
+        $actual = $installedByName[$package["name"]] ?? [];
+        if (($actual["version"] ?? null) !== $package["version"]
+            || ($actual["source"]["reference"] ?? null) !== ($package["source"]["reference"] ?? null)) {
+            exit(1);
+        }
+    }
+'; then
+    composer_bin=""
+    for candidate in "$HOME/composer.phar" /usr/local/bin/composer /opt/cpanel/composer/bin/composer "$(command -v composer || true)"; do
+        if [[ -n "$candidate" && -f "$candidate" ]] && "$PHP_BIN" "$candidate" --version --no-ansi 2>/dev/null | grep -q '^Composer version '; then
+            composer_bin="$candidate"
+            break
+        fi
+    done
+
+    if [[ -z "$composer_bin" ]]; then
+        echo "Production dependencies are missing or outdated. Run Preparar DESEGO para cPanel for this revision and extract vendor/ into the private repository via File Manager."
         exit 1
     fi
+
+    "$PHP_BIN" "$composer_bin" install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
 fi
 
 if ! DOCUMENT_ROOT="$DOCUMENT_ROOT" "$PHP_BIN" -r '
@@ -138,7 +139,10 @@ if ! DOCUMENT_ROOT="$DOCUMENT_ROOT" "$PHP_BIN" -r '
     $uploadPath = rtrim((string) ($environment["DESEGO_UPLOAD_PATH"] ?? ""), DIRECTORY_SEPARATOR);
 
     if ($uploadPath === "" && $documentRoot !== "") {
-        file_put_contents(".env", rtrim($envContent)."\nDESEGO_UPLOAD_PATH=".$defaultUploadPath."\n");
+        if (file_put_contents(".env", rtrim($envContent)."\nDESEGO_UPLOAD_PATH=".$defaultUploadPath."\n", LOCK_EX) === false) {
+            fwrite(STDERR, "Could not save DESEGO_UPLOAD_PATH in .env.\n");
+            exit(1);
+        }
         $environment["DESEGO_UPLOAD_PATH"] = $defaultUploadPath;
         $uploadPath = $defaultUploadPath;
     }
@@ -178,14 +182,6 @@ for writable_path in storage bootstrap/cache "$DOCUMENT_ROOT" "$UPLOADS_PATH"; d
     fi
 done
 
-if [[ "$composer_lock_changed" == "true" ]]; then
-    if command -v composer >/dev/null 2>&1; then
-        composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
-    else
-        echo "Warning: composer.lock changed, but composer CLI is not in PATH; keeping existing vendor/ directory."
-    fi
-fi
-
 if [[ ! -f public/build/manifest.json ]]; then
     echo "Refusing deployment because the Vite production manifest is missing. Build assets before deploying."
     exit 1
@@ -193,8 +189,8 @@ fi
 
 if ! "$PHP_BIN" -r '
     $manifest = json_decode(file_get_contents("public/build/manifest.json"), true, flags: JSON_THROW_ON_ERROR);
-    if (! is_array($manifest) || $manifest === []) {
-        fwrite(STDERR, "The Vite production manifest is empty or invalid.\n");
+    if (! isset($manifest["resources/css/app.css"]["file"], $manifest["resources/js/app.tsx"]["file"])) {
+        fwrite(STDERR, "The Vite production manifest is missing the application entry points.\n");
         exit(1);
     }
 
@@ -202,11 +198,19 @@ if ! "$PHP_BIN" -r '
         $assets = array_merge(
             isset($entry["file"]) ? [$entry["file"]] : [],
             $entry["css"] ?? [],
+            $entry["assets"] ?? [],
         );
 
         foreach ($assets as $asset) {
             if (! is_string($asset) || str_starts_with($asset, "/") || str_contains($asset, "..") || ! is_file("public/build/".$asset)) {
                 fwrite(STDERR, "A file referenced by public/build/manifest.json is missing or invalid: ".(string) $asset."\n");
+                exit(1);
+            }
+        }
+
+        foreach (array_merge($entry["imports"] ?? [], $entry["dynamicImports"] ?? []) as $import) {
+            if (! isset($manifest[$import])) {
+                fwrite(STDERR, "A Vite chunk is missing from the manifest: ".$import."\n");
                 exit(1);
             }
         }
@@ -216,22 +220,20 @@ if ! "$PHP_BIN" -r '
     exit 1
 fi
 
-STAGING_DOCUMENT_ROOT="${DOCUMENT_ROOT}.staging-${current_commit}"
-PREVIOUS_DOCUMENT_ROOT="${DOCUMENT_ROOT}.previous-${current_commit}"
-
-if [[ -e "$STAGING_DOCUMENT_ROOT" || -e "$PREVIOUS_DOCUMENT_ROOT" ]]; then
-    echo "Refusing deployment because a staging or previous document root already exists for this commit."
-    exit 1
+STAGING_DOCUMENT_ROOT="$(mktemp -d "${DOCUMENT_ROOT}.staging-XXXXXXXX")"
+PREVIOUS_DOCUMENT_ROOT="${DOCUMENT_ROOT}.previous-${current_commit:0:7}-${STAGING_DOCUMENT_ROOT##*-}"
+/bin/cp -a "$DOCUMENT_ROOT/." "$STAGING_DOCUMENT_ROOT/"
+git archive "$current_commit" public | tar -x -C "$STAGING_DOCUMENT_ROOT" --strip-components=1
+rm -f -- "$STAGING_DOCUMENT_ROOT/hot"
+if [[ -f "$DOCUMENT_ROOT/.htaccess" ]]; then
+    awk '/^# php -- BEGIN cPanel-generated handler/ { handler = 1; print "" } handler { print } /^# php -- END cPanel-generated handler/ { handler = 0 }' \
+        "$DOCUMENT_ROOT/.htaccess" >> "$STAGING_DOCUMENT_ROOT/.htaccess"
 fi
 
-mkdir -p "$STAGING_DOCUMENT_ROOT"
-if [[ -d "$DOCUMENT_ROOT" ]]; then
-    /bin/cp -a "$DOCUMENT_ROOT/." "$STAGING_DOCUMENT_ROOT/"
-fi
-/bin/cp -a public/. "$STAGING_DOCUMENT_ROOT/"
-
-"$PHP_BIN" artisan migrate --force
-"$PHP_BIN" artisan optimize
+chmod --reference="$DOCUMENT_ROOT" "$STAGING_DOCUMENT_ROOT"
+"$PHP_BIN" artisan config:clear --no-interaction
+"$PHP_BIN" artisan migrate --force --no-interaction
+"$PHP_BIN" artisan optimize --no-interaction
 
 mv "$DOCUMENT_ROOT" "$PREVIOUS_DOCUMENT_ROOT"
 mv "$STAGING_DOCUMENT_ROOT" "$DOCUMENT_ROOT"

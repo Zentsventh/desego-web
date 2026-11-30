@@ -43,6 +43,8 @@ class ReservasSalonPagosTest extends TestCase
         $this->assertDatabaseHas('mesas', ['id' => $mesa->id, 'estado' => 'ocupada']);
         $this->assertDatabaseHas('ocupaciones_mesa', ['sesion_id' => $sesionId, 'mesa_id' => $mesa->id, 'validada_por' => null]);
         $this->assertDatabaseHas('cuentas', ['sesion_id' => $sesionId, 'estado' => 'abierta']);
+        $this->getJson($ruta)->assertOk()->assertJsonPath('occupied', true)
+            ->assertJsonPath('table.status', 'ocupada');
 
         $this->postJson($ruta.'/join', ['name' => 'Ana', 'confirm' => true])->assertOk()
             ->assertJsonPath('visit.id', $sesionId)->assertJsonPath('members.1.name', 'Ana');
@@ -77,6 +79,8 @@ class ReservasSalonPagosTest extends TestCase
         ]);
         $mesaReservada = DB::table('bloqueos_mesa')->where('reserva_id', $retencion['id'])->value('mesa_id');
         $qrReservado = DB::table('mesas')->where('id', $mesaReservada)->value('qr_codigo');
+        $this->getJson('/api/mobile/dining/tables/'.$qrReservado)
+            ->assertOk()->assertJsonPath('can_join', false)->assertJsonPath('occupied', false);
         $this->postJson('/api/mobile/dining/tables/'.$qrReservado.'/join', $datos)->assertConflict();
         $this->assertDatabaseCount('sesiones_consumo', 0);
     }

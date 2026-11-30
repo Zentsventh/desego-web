@@ -139,6 +139,10 @@ class SalonService implements SalonContrato
         $tieneOcupacionActiva = $ocupacion !== null;
         $sesionAbierta = $ocupacion !== null && $ocupacion->sesion_estado === EstadoSesionConsumo::Abierta->value;
         $inactiva = $mesa->estado === EstadoMesa::Inactiva->value;
+        $puedeAbrirPorQr = ! $tieneOcupacionActiva
+            && $mesa->estado === EstadoMesa::Libre->value
+            && ! $this->mesaBloqueadaParaIngresoQr((int) $mesa->id);
+        $puedeIngresar = ! $inactiva && ($sesionAbierta || $puedeAbrirPorQr);
 
         return [
             'ok' => true,
@@ -153,7 +157,7 @@ class SalonService implements SalonContrato
             ],
             'ocupada' => $tieneOcupacionActiva,
             'sesion_abierta' => $sesionAbierta,
-            'requiere_apertura_personal' => ! $sesionAbierta && $mesa->estado !== EstadoMesa::Libre->value,
+            'requiere_apertura_personal' => ! $puedeIngresar,
             'table' => [
                 'id' => (int) $mesa->id,
                 'number' => $numero,
@@ -163,7 +167,7 @@ class SalonService implements SalonContrato
                 'status' => (string) $mesa->estado,
             ],
             'occupied' => $tieneOcupacionActiva,
-            'can_join' => ! $inactiva && ($sesionAbierta || (! $tieneOcupacionActiva && $mesa->estado === EstadoMesa::Libre->value)),
+            'can_join' => $puedeIngresar,
             'maintenance' => $inactiva,
         ];
     }
@@ -192,95 +196,95 @@ class SalonService implements SalonContrato
     /** @return array{sesion_id: int, ocupacion_id: int, cuenta_id: int} */
     private function crearSesionMesa(object $mesa, ?Actor $actor, ?int $reservaId, bool $porQr = false): array
     {
-            $mesaId = (int) $mesa->id;
-            if ($mesa->estado === EstadoMesa::PorLimpiar->value) {
-                abort(409, 'La mesa está pendiente de limpieza. Registra la limpieza validada antes de ocuparla.');
+        $mesaId = (int) $mesa->id;
+        if ($mesa->estado === EstadoMesa::PorLimpiar->value) {
+            abort(409, 'La mesa está pendiente de limpieza. Registra la limpieza validada antes de ocuparla.');
+        }
+        if ($mesa->estado === EstadoMesa::Ocupada->value) {
+            abort(409, 'La mesa ya se encuentra ocupada.');
+        }
+        if ($mesa->estado !== EstadoMesa::Libre->value) {
+            abort(409, 'La mesa no se encuentra habilitada para atención.');
+        }
+
+        $ocupacionActiva = DB::table('ocupaciones_mesa')
+            ->where('mesa_id', $mesaId)
+            ->whereNull('fin_en')
+            ->lockForUpdate()
+            ->exists();
+
+        if ($ocupacionActiva) {
+            abort(409, 'La mesa ya cuenta con una ocupación activa.');
+        }
+
+        $clienteId = null;
+        if ($reservaId !== null) {
+            $reserva = DB::table('reservas')->where('id', $reservaId)->lockForUpdate()->first();
+            if ($reserva === null) {
+                abort(404, 'La reserva indicada no existe.');
             }
-            if ($mesa->estado === EstadoMesa::Ocupada->value) {
-                abort(409, 'La mesa ya se encuentra ocupada.');
-            }
-            if ($mesa->estado !== EstadoMesa::Libre->value) {
-                abort(409, 'La mesa no se encuentra habilitada para atención.');
-            }
+            $clienteId = $reserva->cliente_id !== null ? (int) $reserva->cliente_id : null;
+        }
 
-            $ocupacionActiva = DB::table('ocupaciones_mesa')
-                ->where('mesa_id', $mesaId)
-                ->whereNull('fin_en')
-                ->lockForUpdate()
-                ->exists();
+        $ahora = CarbonImmutable::now('UTC');
+        $ahoraSql = $this->formatoUtc($ahora);
 
-            if ($ocupacionActiva) {
-                abort(409, 'La mesa ya cuenta con una ocupación activa.');
-            }
+        $sesionId = (int) DB::table('sesiones_consumo')->insertGetId([
+            'reserva_id' => $reservaId,
+            'abierta_por' => $porQr ? null : $actor?->usuarioId,
+            'estado' => EstadoSesionConsumo::Abierta->value,
+            'abierta_en' => $ahoraSql,
+            'cerrada_en' => null,
+        ]);
 
-            $clienteId = null;
-            if ($reservaId !== null) {
-                $reserva = DB::table('reservas')->where('id', $reservaId)->lockForUpdate()->first();
-                if ($reserva === null) {
-                    abort(404, 'La reserva indicada no existe.');
-                }
-                $clienteId = $reserva->cliente_id !== null ? (int) $reserva->cliente_id : null;
-            }
+        $ocupacionId = (int) DB::table('ocupaciones_mesa')->insertGetId([
+            'sesion_id' => $sesionId,
+            'mesa_id' => $mesaId,
+            'validada_por' => $porQr ? null : $actor?->usuarioId,
+            'inicio_en' => $ahoraSql,
+            'fin_en' => null,
+        ]);
 
-            $ahora = CarbonImmutable::now('UTC');
-            $ahoraSql = $this->formatoUtc($ahora);
+        $cuentaId = (int) DB::table('cuentas')->insertGetId([
+            'sesion_id' => $sesionId,
+            'cliente_id' => $clienteId,
+            'estado' => EstadoCuenta::Abierta->value,
+            'abierta_en' => $ahoraSql,
+            'cerrada_en' => null,
+        ]);
 
-            $sesionId = (int) DB::table('sesiones_consumo')->insertGetId([
-                'reserva_id' => $reservaId,
-                'abierta_por' => $porQr ? null : $actor?->usuarioId,
-                'estado' => EstadoSesionConsumo::Abierta->value,
-                'abierta_en' => $ahoraSql,
-                'cerrada_en' => null,
-            ]);
+        DB::table('mesas')->where('id', $mesaId)->update([
+            'estado' => EstadoMesa::Ocupada->value,
+        ]);
 
-            $ocupacionId = (int) DB::table('ocupaciones_mesa')->insertGetId([
+        if ($porQr) {
+            DB::table('solicitudes_atencion')->insert([
                 'sesion_id' => $sesionId,
+                'tipo' => TipoSolicitudAtencion::LlegadaQr->value,
+                'estado' => EstadoSolicitudAtencion::Pendiente->value,
+                'solicitada_en' => $ahoraSql,
+            ]);
+        }
+
+        $this->auditoria->registrar(
+            $actor?->usuarioId,
+            'salon.sesion_abierta',
+            'sesiones_consumo',
+            $sesionId,
+            [
                 'mesa_id' => $mesaId,
-                'validada_por' => $porQr ? null : $actor?->usuarioId,
-                'inicio_en' => $ahoraSql,
-                'fin_en' => null,
-            ]);
-
-            $cuentaId = (int) DB::table('cuentas')->insertGetId([
-                'sesion_id' => $sesionId,
-                'cliente_id' => $clienteId,
-                'estado' => EstadoCuenta::Abierta->value,
-                'abierta_en' => $ahoraSql,
-                'cerrada_en' => null,
-            ]);
-
-            DB::table('mesas')->where('id', $mesaId)->update([
-                'estado' => EstadoMesa::Ocupada->value,
-            ]);
-
-            if ($porQr) {
-                DB::table('solicitudes_atencion')->insert([
-                    'sesion_id' => $sesionId,
-                    'tipo' => TipoSolicitudAtencion::LlegadaQr->value,
-                    'estado' => EstadoSolicitudAtencion::Pendiente->value,
-                    'solicitada_en' => $ahoraSql,
-                ]);
-            }
-
-            $this->auditoria->registrar(
-                $actor?->usuarioId,
-                'salon.sesion_abierta',
-                'sesiones_consumo',
-                $sesionId,
-                [
-                    'mesa_id' => $mesaId,
-                    'ocupacion_id' => $ocupacionId,
-                    'cuenta_id' => $cuentaId,
-                    'reserva_id' => $reservaId,
-                    'por_qr' => $porQr,
-                ],
-            );
-
-            return [
-                'sesion_id' => $sesionId,
                 'ocupacion_id' => $ocupacionId,
                 'cuenta_id' => $cuentaId,
-            ];
+                'reserva_id' => $reservaId,
+                'por_qr' => $porQr,
+            ],
+        );
+
+        return [
+            'sesion_id' => $sesionId,
+            'ocupacion_id' => $ocupacionId,
+            'cuenta_id' => $cuentaId,
+        ];
     }
 
     /**
@@ -371,17 +375,23 @@ class SalonService implements SalonContrato
             abort_if($sesionEsperada !== null && (int) $sesionId !== $sesionEsperada, 403, 'El QR no corresponde a esta sesión de mesa.');
 
             if ($sesionId === null) {
-                $ahora = CarbonImmutable::now('UTC');
-                $configuracion = $this->parametros->reservas();
-                $finEstimado = $ahora->addMinutes($configuracion['duraciones']['1-2'] + $configuracion['limpieza_minutos']);
-                $noDisponibles = app(DisponibilidadReservaService::class)->mapaMesasNoDisponibles($ahora, $finEstimado);
-                abort_if(isset($noDisponibles[$mesa->id]), 409, 'Esta mesa está reservada. Consulta al personal o escanea el QR de otra mesa.');
+                abort_if($mesa->estado === EstadoMesa::Libre->value && $this->mesaBloqueadaParaIngresoQr((int) $mesa->id), 409, 'Esta mesa está reservada. Consulta al personal o escanea el QR de otra mesa.');
 
                 $sesionId = $this->crearSesionMesa($mesa, $actorCliente, null, porQr: true)['sesion_id'];
             }
 
             return $this->unirParticipante((int) $sesionId, $actorCliente, $nombre);
         }, 3);
+    }
+
+    private function mesaBloqueadaParaIngresoQr(int $mesaId): bool
+    {
+        $ahora = CarbonImmutable::now('UTC');
+        $configuracion = $this->parametros->reservas();
+        $finEstimado = $ahora->addMinutes($configuracion['duraciones']['1-2'] + $configuracion['limpieza_minutos']);
+        $noDisponibles = app(DisponibilidadReservaService::class)->mapaMesasNoDisponibles($ahora, $finEstimado);
+
+        return isset($noDisponibles[$mesaId]);
     }
 
     /**

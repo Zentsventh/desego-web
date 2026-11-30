@@ -1,5 +1,4 @@
 ---
 deployment:
   tasks:
-    - export REPOSITORYPATH=/home/zentdev/repositories/desego-web
-    - /bin/bash $REPOSITORYPATH/deploy-cpanel.sh --deploy
+    - /bin/bash /home/zentdev/repositories/desego-web/deploy-cpanel.sh --deploy
