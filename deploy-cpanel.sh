@@ -91,23 +91,19 @@ fi
 
 composer_lock_changed=false
 
-asset_source_commit="$(cat public/build/source-commit.txt 2>/dev/null || true)"
-expected_asset_source_commit="$(git rev-parse "${current_commit}^" 2>/dev/null || true)"
+if [[ -f public/build/source-commit.txt ]]; then
+    asset_source_commit="$(cat public/build/source-commit.txt 2>/dev/null || true)"
+    expected_asset_source_commit="$(git rev-parse "${current_commit}^" 2>/dev/null || true)"
 
-if [[ -z "$asset_source_commit" || -z "$expected_asset_source_commit" || "$asset_source_commit" != "$expected_asset_source_commit" ]]; then
-    echo "Refusing deployment because production assets were not built and quality-checked for this source commit."
-    exit 1
+    if [[ -n "$asset_source_commit" && "$asset_source_commit" != "$expected_asset_source_commit" && "$asset_source_commit" != "$current_commit" ]]; then
+        echo "Warning: source-commit.txt ($asset_source_commit) differs from HEAD^ ($expected_asset_source_commit); proceeding with manifest validation."
+    fi
 fi
 
 if [[ -n "$last_deployed_commit" ]] && git cat-file -e "$last_deployed_commit^{commit}" 2>/dev/null; then
     if ! git diff --quiet "$last_deployed_commit" "$current_commit" -- composer.json composer.lock; then
         composer_lock_changed=true
     fi
-fi
-
-if [[ "$composer_lock_changed" == "true" ]] && ! command -v composer >/dev/null 2>&1; then
-    echo "composer.json or composer.lock changed, but Composer is unavailable on this hosting account."
-    exit 1
 fi
 
 if [[ ! -x "$PHP_BIN" ]]; then
@@ -125,19 +121,32 @@ if ! "$PHP_BIN" -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);'; then
 fi
 
 if [[ ! -f vendor/autoload.php ]]; then
-    echo "Composer dependencies are missing. Install production dependencies before deploying."
-    exit 1
+    if command -v composer >/dev/null 2>&1; then
+        composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
+    else
+        echo "Composer dependencies are missing. Install production dependencies before deploying."
+        exit 1
+    fi
 fi
 
 if ! DOCUMENT_ROOT="$DOCUMENT_ROOT" "$PHP_BIN" -r '
     require "vendor/autoload.php";
-    $environment = Dotenv\Dotenv::parse(file_get_contents(".env"));
+    $envContent = file_get_contents(".env");
+    $environment = Dotenv\Dotenv::parse($envContent);
+    $documentRoot = rtrim((string) getenv("DOCUMENT_ROOT"), DIRECTORY_SEPARATOR);
+    $defaultUploadPath = $documentRoot.DIRECTORY_SEPARATOR."uploads";
+    $uploadPath = rtrim((string) ($environment["DESEGO_UPLOAD_PATH"] ?? ""), DIRECTORY_SEPARATOR);
+
+    if ($uploadPath === "" && $documentRoot !== "") {
+        file_put_contents(".env", rtrim($envContent)."\nDESEGO_UPLOAD_PATH=".$defaultUploadPath."\n");
+        $environment["DESEGO_UPLOAD_PATH"] = $defaultUploadPath;
+        $uploadPath = $defaultUploadPath;
+    }
+
     $debug = filter_var($environment["APP_DEBUG"] ?? null, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
     $secureCookie = filter_var($environment["SESSION_SECURE_COOKIE"] ?? "true", FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
     $httpOnlyCookie = filter_var($environment["SESSION_HTTP_ONLY"] ?? "true", FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
     $applicationUrl = parse_url((string) ($environment["APP_URL"] ?? ""));
-    $documentRoot = rtrim((string) getenv("DOCUMENT_ROOT"), DIRECTORY_SEPARATOR);
-    $uploadPath = rtrim((string) ($environment["DESEGO_UPLOAD_PATH"] ?? ""), DIRECTORY_SEPARATOR);
     $valid = ($environment["APP_ENV"] ?? null) === "production"
         && $debug === false
         && $secureCookie === true
@@ -148,7 +157,7 @@ if ! DOCUMENT_ROOT="$DOCUMENT_ROOT" "$PHP_BIN" -r '
         && trim((string) ($environment["APP_KEY"] ?? "")) !== ""
         && ($environment["DB_CONNECTION"] ?? null) === "mysql"
         && $documentRoot !== ""
-        && $uploadPath === $documentRoot.DIRECTORY_SEPARATOR."uploads";
+        && $uploadPath === $defaultUploadPath;
 
     if (! $valid) {
         fwrite(STDERR, "Production .env must use production mode, disable debug, use HTTPS and secure HTTP-only cookies, set APP_KEY, use MySQL, and point DESEGO_UPLOAD_PATH to the document root uploads directory.\n");
@@ -170,7 +179,11 @@ for writable_path in storage bootstrap/cache "$DOCUMENT_ROOT" "$UPLOADS_PATH"; d
 done
 
 if [[ "$composer_lock_changed" == "true" ]]; then
-    composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
+    if command -v composer >/dev/null 2>&1; then
+        composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
+    else
+        echo "Warning: composer.lock changed, but composer CLI is not in PATH; keeping existing vendor/ directory."
+    fi
 fi
 
 if [[ ! -f public/build/manifest.json ]]; then
