@@ -38,6 +38,12 @@ export default function AdminEditor({
     close: () => void;
 }) {
     const { auth } = usePage<AdminPageProps>().props;
+    const kitchenRow =
+        section === "cocina"
+            ? data.orders?.find((row: AdminRow) => row.id === editing?.id)
+            : undefined;
+    const kitchenStatus: { value: string; label: string } | null | undefined =
+        kitchenRow?.next_status;
     const defaults = {
         categorias: {
             action: editing ? "category.update" : "category.create",
@@ -235,12 +241,6 @@ export default function AdminEditor({
         cocina: {
             action: "kitchen_status",
             id: editing?.id || "",
-            status:
-                editing?.status === "Pendiente"
-                    ? "Preparando"
-                    : editing?.status === "Preparando"
-                      ? "Listo"
-                      : "Listo",
         },
         delivery: {
             action: "delivery_status",
@@ -463,7 +463,12 @@ export default function AdminEditor({
 
     const submit = (e: any) => {
         e.preventDefault();
+        if (section === "cocina" && !kitchenStatus) return;
+
         form.transform((values) => {
+            if (section === "cocina" && kitchenStatus) {
+                return { ...values, status: kitchenStatus.value };
+            }
             if (section === "inventario") {
                 return { ...values, ingredient_id: values.id };
             }
@@ -2824,7 +2829,17 @@ export default function AdminEditor({
                     </>
                 )}
 
-                {["cocina", "delivery"].includes(section) && (
+                {section === "cocina" &&
+                    (kitchenStatus ? (
+                        <div className="glass-field">
+                            <span>Estado actual: {kitchenRow.status}</span>
+                            <span>Siguiente paso: {kitchenStatus.label}</span>
+                        </div>
+                    ) : (
+                        <p>Esta preparación ya no tiene cambios disponibles.</p>
+                    ))}
+
+                {section === "delivery" && (
                     <label className="glass-field">
                         Nuevo estado operativo
                         <select
@@ -2834,14 +2849,13 @@ export default function AdminEditor({
                                 form.setData("status", e.target.value)
                             }
                         >
-                            {(section === "cocina"
-                                ? ["Preparando", "Listo"]
-                                : ["En reparto", "Entregado", "Incidencia"]
-                            ).map((s: any) => (
-                                <option key={s} value={s}>
-                                    {s}
-                                </option>
-                            ))}
+                            {["En reparto", "Entregado", "Incidencia"].map(
+                                (s) => (
+                                    <option key={s} value={s}>
+                                        {s}
+                                    </option>
+                                ),
+                            )}
                         </select>
                     </label>
                 )}
@@ -4599,14 +4613,19 @@ export default function AdminEditor({
                     </button>
                     <button
                         type="submit"
-                        disabled={form.processing}
+                        disabled={
+                            form.processing ||
+                            (section === "cocina" && !kitchenStatus)
+                        }
                         className="glass-btn glass-btn-primary"
                     >
                         {form.processing
                             ? "Guardando..."
-                            : editing && section === "soporte"
-                              ? "Actualizar estado y ticket"
-                              : "Guardar en base de datos"}
+                            : section === "cocina"
+                              ? (kitchenStatus?.label ?? "Guardar")
+                              : editing && section === "soporte"
+                                ? "Actualizar estado y ticket"
+                                : "Guardar en base de datos"}
                     </button>
                 </div>
             </form>
