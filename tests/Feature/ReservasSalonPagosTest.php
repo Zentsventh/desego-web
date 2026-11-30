@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Services\Cocina\CocinaService;
+use App\Services\Compartido\Idempotencia;
 use App\Services\Compartido\IdentidadService;
 use App\Services\Pagos\ComprobanteService;
 use App\Services\Pagos\ConciliacionService;
 use App\Services\Pagos\NiubizGateway;
 use App\Services\Pagos\PagoService;
+use App\Services\Reservas\ReservaService;
 use App\Services\Salon\SalonService;
 use App\Support\Desego\Domain\EstadoPreparacion;
 use App\Support\Desego\Domain\MedioPago;
@@ -16,12 +18,96 @@ use App\Support\Desego\Domain\TipoComprobante;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Mockery;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\CreatesRestaurantDatabase;
 use Tests\TestCase;
 
 class ReservasSalonPagosTest extends TestCase
 {
     use CreatesRestaurantDatabase;
+
+    public function test_cliente_necesita_el_qr_de_la_sesion_para_unirse(): void
+    {
+        $mesa = DB::table('mesas')->orderBy('id')->first();
+        $mozoId = $this->crearUsuario(Rol::Mozo, 'mozo.qr@desego.test');
+        $actor = app(IdentidadService::class)->cargarActor($mozoId);
+        $sesionId = app(SalonService::class)->abrirSesionMesa((int) $mesa->id, $actor)['sesion_id'];
+
+        $this->crearUsuario(Rol::Cliente, 'cliente.qr@desego.test');
+        $token = (string) $this->postJson('/api/v1/auth/login', [
+            'email' => 'cliente.qr@desego.test', 'password' => 'ClaveSegura#2026',
+        ])->json('token');
+
+        $this->withToken($token)->postJson('/api/v1/sesiones/'.$sesionId.'/participantes')->assertForbidden();
+        $this->assertSame(0, DB::table('participantes_sesion')->count());
+        $this->withToken($token)->postJson('/api/v1/sesiones/'.($sesionId + 1).'/participantes', [
+            'qr_codigo' => $mesa->qr_codigo,
+        ])->assertForbidden();
+        $this->withToken($token)->postJson('/api/v1/sesiones/'.$sesionId.'/participantes', [
+            'qr_codigo' => $mesa->qr_codigo,
+        ])->assertCreated()->assertJsonPath('sesion_id', (string) $sesionId);
+    }
+
+    public function test_operacion_idempotente_revierte_sus_cambios_si_falla(): void
+    {
+        try {
+            app(Idempotencia::class)->ejecutar('prueba', 'operacion-fallida', [], function (): array {
+                DB::table('mesas')->where('id', DB::table('mesas')->value('id'))->update(['sector' => 'Cambio temporal']);
+                throw new \RuntimeException('Fallo de prueba');
+            });
+            $this->fail('La operación debía fallar.');
+        } catch (\RuntimeException $excepcion) {
+            $this->assertSame('Fallo de prueba', $excepcion->getMessage());
+        }
+
+        $this->assertFalse(DB::table('mesas')->where('sector', 'Cambio temporal')->exists());
+        $this->assertFalse(DB::table('solicitudes_idempotentes')->where('clave', 'operacion-fallida')->exists());
+        $resultado = app(Idempotencia::class)->ejecutar('prueba', 'operacion-fallida', [], fn (): array => ['ok' => true]);
+        $this->assertTrue($resultado['ok']);
+    }
+
+    public function test_personal_sin_permiso_no_puede_confirmar_reservas(): void
+    {
+        $cocinaId = $this->crearUsuario(Rol::CocinaBarra, 'cocina.reserva@desego.test');
+        $actor = app(IdentidadService::class)->cargarActor($cocinaId);
+        $reserva = app(ReservaService::class)->crearRetencion([
+            'fecha' => now('America/Lima')->addDay()->toDateString(), 'hora' => '14:00',
+            'personas' => 2, 'contacto_nombre' => 'Cliente Reserva', 'contacto_telefono' => '987123456',
+        ]);
+        $this->expectException(HttpException::class);
+        app(ReservaService::class)->confirmarReserva((int) $reserva['id'], $actor);
+    }
+
+    public function test_anticipo_cubre_todas_las_mesas_y_no_permite_un_segundo_intento(): void
+    {
+        $mesas = DB::table('mesas')->orderBy('id')->limit(2)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $reserva = app(ReservaService::class)->crearRetencion([
+            'fecha' => now('America/Lima')->addDay()->toDateString(), 'hora' => '14:00',
+            'personas' => 2, 'contacto_nombre' => 'Cliente Reserva', 'contacto_telefono' => '987123456',
+            'mesa_ids' => $mesas,
+        ]);
+
+        $pagos = app(PagoService::class);
+        $pago = $pagos->iniciarPagoReserva((int) $reserva['id'], 'anticipo-uno');
+        $this->assertSame('20.00', $pago['monto']);
+        $this->assertSame($pago['pago_id'], $pagos->iniciarPagoReserva((int) $reserva['id'], 'anticipo-uno')['pago_id']);
+        $this->expectException(HttpException::class);
+        $pagos->iniciarPagoReserva((int) $reserva['id'], 'anticipo-dos');
+    }
+
+    public function test_reserva_invitada_no_se_asocia_a_cliente_por_correo_o_telefono(): void
+    {
+        $usuarioId = $this->crearUsuario(Rol::Cliente, 'titular@desego.test');
+        DB::table('clientes')->where('usuario_id', $usuarioId)->update(['telefono' => '987123456']);
+
+        $reserva = app(ReservaService::class)->crearRetencion([
+            'fecha' => now('America/Lima')->addDay()->toDateString(), 'hora' => '14:00',
+            'personas' => 2, 'contacto_nombre' => 'Invitado', 'contacto_telefono' => '987123456',
+            'correo' => 'titular@desego.test',
+        ]);
+
+        $this->assertNull(DB::table('reservas')->where('id', $reserva['id'])->value('cliente_id'));
+    }
 
     public function test_reserva_expirada_libera_bloqueo_y_no_permite_confirmacion_tardia(): void
     {
@@ -195,8 +281,9 @@ class ReservasSalonPagosTest extends TestCase
         ]);
         $this->app->instance(NiubizGateway::class, $gateway);
 
+        $clavePago = (string) Str::uuid();
         $inicioPago = $this->withToken($tokenCliente)
-            ->withHeader('Idempotency-Key', (string) Str::uuid())
+            ->withHeader('Idempotency-Key', $clavePago)
             ->postJson('/api/v1/pedidos/'.$pedidoId.'/pagos', [
                 'medio' => 'tarjeta_niubiz',
             ])
@@ -205,6 +292,13 @@ class ReservasSalonPagosTest extends TestCase
         $pagoId = (int) $inicioPago->json('pago_id');
         $referencia = (string) $inicioPago->json('referencia');
         $monto = (string) $inicioPago->json('monto');
+
+        $this->withToken($tokenCliente)->withHeader('Idempotency-Key', (string) Str::uuid())
+            ->postJson('/api/v1/pedidos/'.$pedidoId.'/pagos', ['medio' => 'tarjeta_niubiz'])->assertConflict();
+        $this->withToken($tokenCliente)->withHeader('Idempotency-Key', $clavePago)
+            ->postJson('/api/v1/pedidos/'.$pedidoId.'/pagos', ['medio' => 'tarjeta_niubiz'])
+            ->assertCreated()->assertJsonPath('pago_id', (string) $pagoId);
+        $this->assertSame(1, DB::table('pagos')->where('cuenta_id', $cuentaId)->count());
 
         $cuerpo = json_encode([
             'event_id' => 'evt-niubiz-0001',

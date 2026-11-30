@@ -56,7 +56,7 @@ class ReservaService
         $this->disponibilidad->validarVentanaReserva($inicioUtc, $personas, $duracionConsumo);
         $this->validarLimitePorTelefono($normalizados['contacto_telefono'], $inicioUtc, $finConsumoUtc);
 
-        $clienteId = $this->resolverClienteId($actor, $normalizados['contacto_telefono'], $normalizados['correo']);
+        $clienteId = $actor?->clienteId;
 
         $reservaId = DB::transaction(function () use (
             $normalizados,
@@ -176,6 +176,8 @@ class ReservaService
                 if ($reserva->cliente_id === null || (int) $reserva->cliente_id !== $actor->clienteId) {
                     abort(404, 'Reserva no encontrada.');
                 }
+            } elseif ($actor !== null) {
+                abort_unless($actor->puede(Permiso::ReservaCrear), 403, 'No tienes permiso para confirmar reservas.');
             }
 
             $estadoActual = EstadoReserva::from((string) $reserva->estado);
@@ -1158,24 +1160,6 @@ class ReservaService
                 'contacto_telefono' => ["Se alcanzó el máximo de {$maximoActivas} reservas activas para este número de contacto."],
             ]);
         }
-    }
-
-    private function resolverClienteId(?Actor $actor, string $telefono, ?string $correo): ?int
-    {
-        if ($actor?->clienteId !== null) {
-            return $actor->clienteId;
-        }
-
-        if ($correo !== null && $correo !== '') {
-            $porCorreo = DB::table('clientes')->where('correo', $correo)->value('id');
-            if ($porCorreo !== null) {
-                return (int) $porCorreo;
-            }
-        }
-
-        $porTelefono = DB::table('clientes')->where('telefono', $telefono)->value('id');
-
-        return $porTelefono !== null ? (int) $porTelefono : null;
     }
 
     private function encolarNotificacion(

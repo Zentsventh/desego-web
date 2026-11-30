@@ -207,7 +207,9 @@ export default function AdminDeliveryZones({
                                         Radio
                                     </dt>
                                     <dd>
-                                        {z.radius_km ? `${z.radius_km} km` : "—"}
+                                        {z.radius_km
+                                            ? `${z.radius_km} km`
+                                            : "—"}
                                     </dd>
                                 </div>
                                 <div>
@@ -268,11 +270,7 @@ export default function AdminDeliveryZones({
             )}
 
             {openForm && (
-                <dialog
-                    open
-                    className="glass-modal-backdrop"
-                    aria-modal="true"
-                >
+                <dialog open className="glass-modal-backdrop" aria-modal="true">
                     <button
                         type="button"
                         className="glass-modal-dismiss"

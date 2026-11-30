@@ -380,24 +380,36 @@ export default function AdminReservationTables({
                                 Pax
                             </span>
                             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-600/10 text-emerald-700">
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" aria-hidden="true" />
+                                <span
+                                    className="h-1.5 w-1.5 rounded-full bg-emerald-600"
+                                    aria-hidden="true"
+                                />
                                 {metrics.availableTables} libres
                             </span>
                             {metrics.reservedTables > 0 && (
                                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-600/10 text-amber-700">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-amber-600" aria-hidden="true" />
+                                    <span
+                                        className="h-1.5 w-1.5 rounded-full bg-amber-600"
+                                        aria-hidden="true"
+                                    />
                                     {metrics.reservedTables} con reserva
                                 </span>
                             )}
                             {metrics.occupiedTables > 0 && (
                                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#004797]/10 text-[#004797]">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-[#004797]" aria-hidden="true" />
+                                    <span
+                                        className="h-1.5 w-1.5 rounded-full bg-[#004797]"
+                                        aria-hidden="true"
+                                    />
                                     {metrics.occupiedTables} en salón
                                 </span>
                             )}
                             {metrics.cleaningTables > 0 && (
                                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-purple-600/10 text-purple-700">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-purple-600" aria-hidden="true" />
+                                    <span
+                                        className="h-1.5 w-1.5 rounded-full bg-purple-600"
+                                        aria-hidden="true"
+                                    />
                                     {metrics.cleaningTables} por limpiar
                                 </span>
                             )}

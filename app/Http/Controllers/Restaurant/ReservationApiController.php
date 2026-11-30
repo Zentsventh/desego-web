@@ -15,7 +15,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
+use Throwable;
 
 class ReservationApiController extends Controller
 {
@@ -77,6 +79,10 @@ class ReservationApiController extends Controller
         ]);
 
         $phone = (string) preg_replace('/[^0-9]/', '', $data['phone']);
+        if (strlen($phone) === 9 && str_starts_with($phone, '9')) {
+            $phone = '51'.$phone;
+        }
+        abort_unless(strlen($phone) >= 10 && strlen($phone) <= 15, 422, 'Ingresa un número de teléfono válido con código de país.');
         $rateKey = 'otp_request:'.$phone.':'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($rateKey, 4)) {
@@ -99,11 +105,38 @@ class ReservationApiController extends Controller
             'expires_at' => $expiresAt->toIso8601String(),
         ], $expiresAt);
 
+        if (! app()->environment('testing', 'local')) {
+            $token = trim((string) (config('services.whatsapp.token') ?: config('desego.integration_environment.DESEGO_WHATSAPP_TOKEN', '')));
+            $endpoint = trim((string) config('services.whatsapp.verification_endpoint'));
+            if ($token === '' || ! str_starts_with($endpoint, 'https://')) {
+                Cache::forget('desego:otp:'.$phone);
+                abort(503, 'La verificación telefónica no está disponible en este momento.');
+            }
+
+            try {
+                $respuesta = Http::withToken($token)->acceptJson()->connectTimeout(2)->timeout(6)
+                    ->post($endpoint, [
+                        'messaging_product' => 'whatsapp',
+                        'to' => $phone,
+                        'type' => 'text',
+                        'text' => ['body' => 'Tu código de verificación de DESEGO es '.$otp.'. Vence en 10 minutos.'],
+                    ]);
+                if (! $respuesta->successful()) {
+                    Cache::forget('desego:otp:'.$phone);
+                    abort(503, 'No fue posible enviar el código de verificación.');
+                }
+            } catch (Throwable $excepcion) {
+                Cache::forget('desego:otp:'.$phone);
+                report($excepcion);
+                abort(503, 'No fue posible enviar el código de verificación.');
+            }
+        }
+
         return response()->json([
             'ok' => true,
             'message' => 'Código de verificación generado.',
             'expires_at' => $expiresAt->toIso8601String(),
-            'debug_code' => config('app.debug') || app()->environment('testing', 'local') ? $otp : null,
+            'debug_code' => app()->environment('testing', 'local') ? $otp : null,
         ]);
     }
 
@@ -115,16 +148,19 @@ class ReservationApiController extends Controller
         ]);
 
         $phone = (string) preg_replace('/[^0-9]/', '', $data['phone']);
+        if (strlen($phone) === 9 && str_starts_with($phone, '9')) {
+            $phone = '51'.$phone;
+        }
         $claveCache = 'desego:otp:'.$phone;
         $registro = Cache::get($claveCache);
 
-        if (! is_array($registro) || ! isset($registro['hash']) || ! Hash::check($data['code'], (string) $registro['hash'])) {
+        if (! is_array($registro) || ! isset($registro['hash'], $registro['expires_at']) || CarbonImmutable::parse($registro['expires_at'])->isPast() || ! Hash::check($data['code'], (string) $registro['hash'])) {
             if (is_array($registro)) {
                 $registro['attempts'] = ((int) ($registro['attempts'] ?? 0)) + 1;
                 if ($registro['attempts'] >= 5) {
                     Cache::forget($claveCache);
                 } else {
-                    Cache::put($claveCache, $registro, now()->addMinutes(5));
+                    Cache::put($claveCache, $registro, CarbonImmutable::parse($registro['expires_at']));
                 }
             }
 
@@ -135,6 +171,7 @@ class ReservationApiController extends Controller
         }
 
         Cache::forget($claveCache);
+        $request->session()->put('reservas_telefono_verificado', ['telefono' => $phone, 'expira_en' => now()->addMinutes(10)->toIso8601String()]);
 
         return response()->json([
             'ok' => true,

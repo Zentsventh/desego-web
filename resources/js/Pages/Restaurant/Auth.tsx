@@ -120,8 +120,13 @@ export default function Auth({
 
                     {!staff && !forgot && !reset && (
                         <div className="dg-google-auth-wrap">
-                            <a href="/auth/google/redirect" className="dg-google-btn">
-                                {register ? "Crear cuenta con Google" : "Continuar con Google"}
+                            <a
+                                href="/auth/google/redirect"
+                                className="dg-google-btn"
+                            >
+                                {register
+                                    ? "Crear cuenta con Google"
+                                    : "Continuar con Google"}
                             </a>
                             <div className="dg-auth-divider">
                                 <span>o con correo electrónico</span>

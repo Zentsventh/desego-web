@@ -4656,7 +4656,7 @@ export default function Account({ account }: AccountPageProps) {
                                                         onChange={(e) => {
                                                             const nextType =
                                                                 e.target.value;
-                                                                                                                        const rawNum =
+                                                            const rawNum =
                                                                 String(
                                                                     profile.data
                                                                         .document_number ||
@@ -4800,7 +4800,7 @@ export default function Account({ account }: AccountPageProps) {
                                                                           .document_number
                                                             }
                                                             onChange={(e) => {
-                                                                                                                                const docType =
+                                                                const docType =
                                                                     profile.data
                                                                         .document_type;
                                                                 const raw =

@@ -26,35 +26,32 @@ class Idempotencia
         $huella = hash('sha256', json_encode($this->ordenar($solicitud), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $ahora = now()->utc();
 
-        try {
-            $registroId = (int) DB::table('solicitudes_idempotentes')->insertGetId([
-                'operacion' => $operacion,
-                'clave' => $clave,
-                'hash_solicitud' => $huella,
-                'estado' => EstadoSolicitudIdempotente::EnProceso->value,
-                'creada_en' => $ahora,
-            ]);
-        } catch (QueryException $excepcion) {
-            if (! $this->esDuplicado($excepcion)) {
-                throw $excepcion;
+        return DB::transaction(function () use ($operacion, $clave, $huella, $ahora, $accion): array {
+            try {
+                $registroId = (int) DB::table('solicitudes_idempotentes')->insertGetId([
+                    'operacion' => $operacion,
+                    'clave' => $clave,
+                    'hash_solicitud' => $huella,
+                    'estado' => EstadoSolicitudIdempotente::EnProceso->value,
+                    'creada_en' => $ahora,
+                ]);
+            } catch (QueryException $excepcion) {
+                if (! $this->esDuplicado($excepcion)) {
+                    throw $excepcion;
+                }
+
+                return $this->resultadoExistente($operacion, $clave, $huella);
             }
 
-            return $this->resultadoExistente($operacion, $clave, $huella);
-        }
-
-        try {
             $resultado = $accion();
-        } catch (\Throwable $excepcion) {
-            DB::table('solicitudes_idempotentes')->where('id', $registroId)->delete();
-            throw $excepcion;
-        }
-        DB::table('solicitudes_idempotentes')->where('id', $registroId)->update([
-            'estado' => EstadoSolicitudIdempotente::Completada->value,
-            'respuesta_resumen' => json_encode($resultado, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'completada_en' => now()->utc(),
-        ]);
+            DB::table('solicitudes_idempotentes')->where('id', $registroId)->update([
+                'estado' => EstadoSolicitudIdempotente::Completada->value,
+                'respuesta_resumen' => json_encode($resultado, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+                'completada_en' => now()->utc(),
+            ]);
 
-        return $resultado;
+            return $resultado;
+        });
     }
 
     /**

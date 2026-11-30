@@ -332,7 +332,7 @@ class SalonService implements SalonContrato
      *
      * @return array{participante_id: int, sesion_id: int, mesa_id: int, token: string, expira_en: string}
      */
-    public function unirPorQr(string $qrCodigo, ?Actor $actorCliente = null): array
+    public function unirPorQr(string $qrCodigo, ?Actor $actorCliente = null, ?int $sesionEsperada = null): array
     {
         $limpio = trim($qrCodigo);
         if ($limpio === '') {
@@ -364,6 +364,8 @@ class SalonService implements SalonContrato
         if ($ocupacion->sesion_estado !== EstadoSesionConsumo::Abierta->value) {
             abort(409, 'La cuenta de esta mesa está en cierre. Solicita ayuda al mozo.');
         }
+
+        abort_if($sesionEsperada !== null && (int) $ocupacion->sesion_id !== $sesionEsperada, 403, 'El QR no corresponde a esta sesión de mesa.');
 
         return $this->unirParticipante((int) $ocupacion->sesion_id, $actorCliente);
     }

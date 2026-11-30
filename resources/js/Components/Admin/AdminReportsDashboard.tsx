@@ -63,11 +63,7 @@ function formatShortDate(dateStr: string): string {
     return `${parts[2]} ${months[mIdx]}`;
 }
 
-export function ReportsTrendChart({
-    series = [],
-}: {
-    series: ReportRow[];
-}) {
+export function ReportsTrendChart({ series = [] }: { series: ReportRow[] }) {
     const safeSeries = useMemo(() => {
         if (!Array.isArray(series) || series.length === 0) return [];
         return series.map((item) => ({
@@ -135,7 +131,10 @@ export function ReportsTrendChart({
             ? `${line} L ${points[points.length - 1].cx} ${baseline} L ${points[0].cx} ${baseline} Z`
             : "";
 
-    const barWidth = Math.max(8, Math.min(28, Math.floor(innerWidth / count) - 6));
+    const barWidth = Math.max(
+        8,
+        Math.min(28, Math.floor(innerWidth / count) - 6),
+    );
     const labelStep = Math.max(1, Math.ceil(count / 7));
     const avgY = y(avgDaily);
 
@@ -152,14 +151,46 @@ export function ReportsTrendChart({
                 aria-label="Evolución diaria de ingresos netos"
             >
                 <defs>
-                    <linearGradient id="repTrendArea" x1="0" x2="0" y1="0" y2="1">
-                        <stop offset="0%" stopColor="#004797" stopOpacity="0.28" />
-                        <stop offset="65%" stopColor="#1d72d2" stopOpacity="0.08" />
-                        <stop offset="100%" stopColor="#004797" stopOpacity="0.0" />
+                    <linearGradient
+                        id="repTrendArea"
+                        x1="0"
+                        x2="0"
+                        y1="0"
+                        y2="1"
+                    >
+                        <stop
+                            offset="0%"
+                            stopColor="#004797"
+                            stopOpacity="0.28"
+                        />
+                        <stop
+                            offset="65%"
+                            stopColor="#1d72d2"
+                            stopOpacity="0.08"
+                        />
+                        <stop
+                            offset="100%"
+                            stopColor="#004797"
+                            stopOpacity="0.0"
+                        />
                     </linearGradient>
-                    <linearGradient id="repTrendBar" x1="0" x2="0" y1="0" y2="1">
-                        <stop offset="0%" stopColor="#004797" stopOpacity="0.18" />
-                        <stop offset="100%" stopColor="#004797" stopOpacity="0.03" />
+                    <linearGradient
+                        id="repTrendBar"
+                        x1="0"
+                        x2="0"
+                        y1="0"
+                        y2="1"
+                    >
+                        <stop
+                            offset="0%"
+                            stopColor="#004797"
+                            stopOpacity="0.18"
+                        />
+                        <stop
+                            offset="100%"
+                            stopColor="#004797"
+                            stopOpacity="0.03"
+                        />
                     </linearGradient>
                 </defs>
 
@@ -219,7 +250,8 @@ export function ReportsTrendChart({
                     const showLabel =
                         isLast ||
                         (idx % labelStep === 0 &&
-                            points.length - 1 - idx >= Math.ceil(labelStep * 0.65));
+                            points.length - 1 - idx >=
+                                Math.ceil(labelStep * 0.65));
                     return (
                         <g key={`pt-${pt.day}`}>
                             {isPeak && (
@@ -395,7 +427,10 @@ export function ReportsDistributionDonut({
                                     {row[labelKey]}
                                 </span>
                                 <strong>
-                                    {money(val)} <small>· {pct}%{cnt > 0 ? ` (${cnt})` : ""}</small>
+                                    {money(val)}{" "}
+                                    <small>
+                                        · {pct}%{cnt > 0 ? ` (${cnt})` : ""}
+                                    </small>
                                 </strong>
                             </div>
                             <div className="glass-legend-bar">
@@ -630,7 +665,10 @@ export default function AdminReportsDashboard({
                             onChange={(e) => setCustomTo(e.target.value)}
                             aria-label="Fecha final"
                         />
-                        <button type="submit" className="glass-btn glass-btn-sm">
+                        <button
+                            type="submit"
+                            className="glass-btn glass-btn-sm"
+                        >
                             Aplicar
                         </button>
                     </form>
@@ -660,7 +698,9 @@ export default function AdminReportsDashboard({
                             ) : (
                                 <TrendingDown size={12} />
                             )}
-                            {growthPct >= 0 ? `+${growthPct}%` : `${growthPct}%`}
+                            {growthPct >= 0
+                                ? `+${growthPct}%`
+                                : `${growthPct}%`}
                         </span>
                     </div>
                     <h2>Ingresos netos cobrados</h2>
@@ -717,9 +757,7 @@ export default function AdminReportsDashboard({
                         <span className="glass-metric-icon">
                             <Award size={20} strokeWidth={1.7} />
                         </span>
-                        <span className="glass-metric-detail">
-                            Por comanda
-                        </span>
+                        <span className="glass-metric-detail">Por comanda</span>
                     </div>
                     <h2>Ticket promedio</h2>
                     <strong className="glass-metric-value">
@@ -813,9 +851,7 @@ export default function AdminReportsDashboard({
                                 {busiestHour ? (
                                     <>
                                         La franja de mayor demanda es{" "}
-                                        <strong>
-                                            {busiestHour.hour_slot}
-                                        </strong>{" "}
+                                        <strong>{busiestHour.hour_slot}</strong>{" "}
                                         con{" "}
                                         <strong>
                                             {busiestHour.order_count} pedidos
@@ -839,11 +875,16 @@ export default function AdminReportsDashboard({
                                 {starChannel ? (
                                     <>
                                         El canal{" "}
-                                        <strong>{starChannel.order_type}</strong>{" "}
+                                        <strong>
+                                            {starChannel.order_type}
+                                        </strong>{" "}
                                         aporta el{" "}
-                                        <strong>{starChannel.share_pct}%</strong>{" "}
-                                        de los ingresos ({starChannel.order_count}{" "}
-                                        pedidos, ticket prom.{" "}
+                                        <strong>
+                                            {starChannel.share_pct}%
+                                        </strong>{" "}
+                                        de los ingresos (
+                                        {starChannel.order_count} pedidos,
+                                        ticket prom.{" "}
                                         {money(starChannel.average_ticket)}).
                                         {starMethod
                                             ? ` El medio de cobro preferido es ${starMethod.method} (${starMethod.share_pct}%).`
@@ -872,7 +913,8 @@ export default function AdminReportsDashboard({
                             </h3>
                             <p className="glass-panel-sub">
                                 Curva de ventas cobradas día por día con línea
-                                punteada de promedio diario ({money(avgDailyNet)}
+                                punteada de promedio diario (
+                                {money(avgDailyNet)}
                                 /día) y detección de pico
                             </p>
                         </div>

@@ -229,16 +229,13 @@ class ReservasSalonApiController extends Controller
         if ($actor === null) {
             $qr = trim((string) $request->input('qr_codigo', ''));
             abort_if($qr === '', 401, 'Proporciona el código QR de la mesa o inicia sesión.');
-            $participante = $salon->unirPorQr($qr, null);
+            $participante = $salon->unirPorQr($qr, null, (int) $id);
         } elseif ($actor->esPersonal() && $actor->puede(Permiso::MesaAtender)) {
             $participante = $salon->unirParticipante((int) $id, null);
         } else {
             $qr = trim((string) $request->input('qr_codigo', ''));
-            if ($qr !== '') {
-                $participante = $salon->unirPorQr($qr, $actor);
-            } else {
-                $participante = $salon->unirParticipante((int) $id, $actor);
-            }
+            abort_if($qr === '', 403, 'Escanea el código QR de la mesa para unirte a esta sesión.');
+            $participante = $salon->unirPorQr($qr, $actor, (int) $id);
         }
 
         return ApiRespuesta::ok([

@@ -18,6 +18,19 @@ jobs:
   backend:
     name: Backend tests
     runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: test-only-password
+          MARIADB_ROOT_HOST: "%"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ptest-only-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
 
     steps:
       - name: Check out source
@@ -27,7 +40,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
-          extensions: mbstring, intl, pdo_sqlite, sqlite3, bcmath, curl, xml, zip, gd
+          extensions: mbstring, intl, pdo_mysql, pdo_sqlite, sqlite3, bcmath, curl, xml, zip, gd
           tools: composer:v2
           coverage: none
 
@@ -41,6 +54,10 @@ jobs:
         run: composer test
         env:
           APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USERNAME: root
+          DB_PASSWORD: test-only-password
 
   frontend:
     name: Frontend checks

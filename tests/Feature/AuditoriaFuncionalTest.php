@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Services\Pagos\NiubizGateway;
 use App\Support\Desego\DatabaseIntegrityAudit;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -16,6 +18,43 @@ use Tests\TestCase;
 class AuditoriaFuncionalTest extends TestCase
 {
     use CreatesRestaurantDatabase;
+
+    public function test_verificacion_telefonica_envia_codigo_y_lo_valida_una_sola_vez(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $this->app['env'] = 'production';
+        config(['services.whatsapp.token' => 'token-de-prueba', 'services.whatsapp.verification_endpoint' => 'https://example.test/messages']);
+        $codigo = null;
+        Http::fake(function ($request) use (&$codigo) {
+            preg_match('/\b\d{6}\b/', (string) $request['text']['body'], $coincidencias);
+            $codigo = $coincidencias[0] ?? null;
+
+            return Http::response(['messages' => [['id' => 'test']]], 200);
+        });
+
+        try {
+            $this->postJson('/api/reservas/verificar-cliente', ['phone' => '987123456'])
+                ->assertOk()->assertJsonPath('debug_code', null);
+            $this->assertNotNull($codigo);
+            $this->postJson('/api/reservas/validar-otp', ['phone' => '987123456', 'code' => $codigo])
+                ->assertOk()->assertSessionHas('reservas_telefono_verificado.telefono', '51987123456');
+            $this->postJson('/api/reservas/validar-otp', ['phone' => '987123456', 'code' => $codigo])->assertUnprocessable();
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+    }
+
+    public function test_verificacion_telefonica_no_afirma_envio_si_proveedor_no_esta_configurado(): void
+    {
+        $this->withoutMiddleware(PreventRequestForgery::class);
+        $this->app['env'] = 'production';
+        config(['services.whatsapp.token' => null, 'desego.integration_environment.DESEGO_WHATSAPP_TOKEN' => null]);
+        try {
+            $this->postJson('/api/reservas/verificar-cliente', ['phone' => '987123456'])->assertStatus(503);
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+    }
 
     public function test_las_paginas_publicas_utilizan_el_esquema_actual(): void
     {

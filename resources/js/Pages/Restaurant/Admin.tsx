@@ -666,8 +666,7 @@ export default function Admin({
             navigation
                 .filter(
                     (item: any) =>
-                        item.key !== "dashboard" &&
-                        item.key !== "inventario",
+                        item.key !== "dashboard" && item.key !== "inventario",
                 )
                 .slice(0, 8),
         [navigation],
@@ -892,8 +891,8 @@ export default function Admin({
                                             <h2>Vista general</h2>
                                             <p>
                                                 Estado operativo en vivo de
-                                                ventas, pedidos y
-                                                salón del restaurante.
+                                                ventas, pedidos y salón del
+                                                restaurante.
                                             </p>
                                         </div>
                                         <button
@@ -1866,9 +1865,7 @@ export default function Admin({
                             )) ||
                         (canEdit[section] &&
                             moduleSubTab === "primary" &&
-                            auth?.user?.permissions?.includes(
-                                canEdit[section],
-                            ))
+                            auth?.user?.permissions?.includes(canEdit[section]))
                             ? (row) => {
                                   setEditing(row);
                                   setEditor(true);

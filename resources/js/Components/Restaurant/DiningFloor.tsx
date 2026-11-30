@@ -439,10 +439,7 @@ export default function DiningFloor() {
                 earliestTimestamp = orderTs;
             }
             const orderLevelNote = extractOrderCustomerNotes(o);
-            if (
-                orderLevelNote &&
-                !criticalNotes.includes(orderLevelNote)
-            ) {
+            if (orderLevelNote && !criticalNotes.includes(orderLevelNote)) {
                 criticalNotes.push(orderLevelNote);
             }
             (o.items || []).forEach((it) => {
@@ -629,7 +626,6 @@ export default function DiningFloor() {
                     >
                         {qr ? "Ver plano" : "Códigos QR"}
                     </button>
-
                 </div>
             </header>
 
@@ -840,9 +836,7 @@ export default function DiningFloor() {
                                         </div>
                                     </div>
 
-                                    <div
-                                        className="dining-room dining-room-2d dining-architectural-blueprint"
-                                    >
+                                    <div className="dining-room dining-room-2d dining-architectural-blueprint">
                                         {/* Zonas Arquitectónicas Superiores (Cocina / Barra Marina y Caja / Recepción) */}
                                         <div className="dining-blueprint-zones-top">
                                             <div className="dining-blueprint-station">
@@ -863,7 +857,10 @@ export default function DiningFloor() {
                                                             : "Despacho en tiempo real sincronizado"}
                                                     </span>
                                                 </div>
-                                                <div className="station-counter-diagram" aria-hidden="true">
+                                                <div
+                                                    className="station-counter-diagram"
+                                                    aria-hidden="true"
+                                                >
                                                     <span />
                                                     <span />
                                                     <span />

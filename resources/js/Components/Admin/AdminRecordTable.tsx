@@ -383,8 +383,14 @@ export default function AdminRecordTable({
             ]);
             for (const key of searchKeys) {
                 const raw = row?.[key];
-                if (raw !== null && raw !== undefined && typeof raw !== "object") {
-                    const formatted = String(display(raw, key, section) ?? raw).toLowerCase();
+                if (
+                    raw !== null &&
+                    raw !== undefined &&
+                    typeof raw !== "object"
+                ) {
+                    const formatted = String(
+                        display(raw, key, section) ?? raw,
+                    ).toLowerCase();
                     if (
                         String(raw).toLowerCase().includes(needle) ||
                         formatted.includes(needle)

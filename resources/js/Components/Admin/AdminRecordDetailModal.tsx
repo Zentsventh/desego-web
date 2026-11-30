@@ -674,10 +674,8 @@ export function AdminRecordDetailModal({
                                         <strong className="text-slate-900 text-xs uppercase tracking-wider block">
                                             Historial de reservas (
                                             {
-                                                (
-                                                    row.recent_reservations ||
-                                                    []
-                                                ).length
+                                                (row.recent_reservations || [])
+                                                    .length
                                             }
                                             )
                                         </strong>
@@ -770,7 +768,8 @@ export function AdminRecordDetailModal({
                                         Cliente
                                     </span>
                                     <strong className="text-slate-900 font-semibold">
-                                        {row.customer_name || "Cliente en local"}
+                                        {row.customer_name ||
+                                            "Cliente en local"}
                                     </strong>
                                     {(row.customer_phone ||
                                         row.recipient_phone) && (
@@ -1192,21 +1191,23 @@ export function AdminRecordDetailModal({
                 )}
 
                 {/* GRILLA DE ATRIBUTOS (solo cuando no es vista especializada de Pedido o Cliente) */}
-                {section !== "clientes" && !isOrderView && scalarEntries.length > 0 && (
-                    <div className="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
-                        {scalarEntries.map(([key, value]) => (
-                            <div key={key} className="min-w-0">
-                                <span className="text-[11px] text-slate-500 block">
-                                    {columnLabels[key] ||
-                                        adminText(key, key, section)}
-                                </span>
-                                <strong className="text-slate-900 break-words">
-                                    {display(value, key, section)}
-                                </strong>
-                            </div>
-                        ))}
-                    </div>
-                )}
+                {section !== "clientes" &&
+                    !isOrderView &&
+                    scalarEntries.length > 0 && (
+                        <div className="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+                            {scalarEntries.map(([key, value]) => (
+                                <div key={key} className="min-w-0">
+                                    <span className="text-[11px] text-slate-500 block">
+                                        {columnLabels[key] ||
+                                            adminText(key, key, section)}
+                                    </span>
+                                    <strong className="text-slate-900 break-words">
+                                        {display(value, key, section)}
+                                    </strong>
+                                </div>
+                            ))}
+                        </div>
+                    )}
 
                 {row.details_json && (
                     <div className="p-3 rounded-xl bg-slate-900 text-slate-100 text-xs font-mono overflow-x-auto">

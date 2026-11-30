@@ -46,6 +46,12 @@ return [
         'document_url' => env('API_PERU_DOCUMENT_URL', 'https://api.apis.net.pe/v2'),
     ],
 
+    'whatsapp' => [
+        'token' => env('DESEGO_WHATSAPP_TOKEN'),
+        'endpoint' => env('DESEGO_WHATSAPP_ENDPOINT', 'https://graph.facebook.com/v21.0/me/messages'),
+        'verification_endpoint' => env('DESEGO_WHATSAPP_VERIFICATION_ENDPOINT'),
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),

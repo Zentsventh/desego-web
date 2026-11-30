@@ -1291,7 +1291,9 @@ export default function AdminEditor({
                         <AdminSubTabs
                             label="Secciones de configuración del plato"
                             active={cartaTab}
-                            onChange={(key) => setCartaTab(key as typeof cartaTab)}
+                            onChange={(key) =>
+                                setCartaTab(key as typeof cartaTab)
+                            }
                             tabs={[
                                 {
                                     key: "general",
@@ -1302,7 +1304,8 @@ export default function AdminEditor({
                                     key: "options",
                                     label: "Opciones y extras",
                                     icon: SlidersHorizontal,
-                                    count: (form.data.option_groups || []).length,
+                                    count: (form.data.option_groups || [])
+                                        .length,
                                 },
                             ]}
                         />
@@ -1318,7 +1321,10 @@ export default function AdminEditor({
                                             maxLength={32}
                                             value={form.data.code}
                                             onChange={(e: any) =>
-                                                form.setData("code", e.target.value)
+                                                form.setData(
+                                                    "code",
+                                                    e.target.value,
+                                                )
                                             }
                                         />
                                     </label>
@@ -1329,7 +1335,10 @@ export default function AdminEditor({
                                             className={inputCls}
                                             value={form.data.name}
                                             onChange={(e: any) =>
-                                                form.setData("name", e.target.value)
+                                                form.setData(
+                                                    "name",
+                                                    e.target.value,
+                                                )
                                             }
                                         />
                                     </label>
@@ -1369,7 +1378,10 @@ export default function AdminEditor({
                                             className={inputCls}
                                             value={form.data.price}
                                             onChange={(e: any) =>
-                                                form.setData("price", e.target.value)
+                                                form.setData(
+                                                    "price",
+                                                    e.target.value,
+                                                )
                                             }
                                         />
                                     </label>
@@ -1379,7 +1391,10 @@ export default function AdminEditor({
                                             className={inputCls}
                                             value={form.data.status}
                                             onChange={(e: any) =>
-                                                form.setData("status", e.target.value)
+                                                form.setData(
+                                                    "status",
+                                                    e.target.value,
+                                                )
                                             }
                                         >
                                             <option value="available">
@@ -1400,13 +1415,17 @@ export default function AdminEditor({
                                         className={inputCls}
                                         value={form.data.description}
                                         onChange={(e: any) =>
-                                            form.setData("description", e.target.value)
+                                            form.setData(
+                                                "description",
+                                                e.target.value,
+                                            )
                                         }
                                     />
                                 </label>
 
                                 <label className="glass-field">
-                                    Platos incluidos (para Dúos, Tríos o Rondas marinas)
+                                    Platos incluidos (para Dúos, Tríos o Rondas
+                                    marinas)
                                     <input
                                         className={inputCls}
                                         placeholder="Ej. Defina aquí los platos incluidos cuando estén confirmados"
@@ -1422,7 +1441,8 @@ export default function AdminEditor({
 
                                 <div className="glass-field">
                                     <span>
-                                        Imagen principal del plato (URL o archivo real)
+                                        Imagen principal del plato (URL o
+                                        archivo real)
                                     </span>
                                     <div className="flex flex-wrap gap-2 items-center mt-1">
                                         <input
@@ -1464,7 +1484,9 @@ export default function AdminEditor({
 
                                 <div className="glass-field">
                                     <div className="flex items-center justify-between">
-                                        <span>Galería adicional de imágenes</span>
+                                        <span>
+                                            Galería adicional de imágenes
+                                        </span>
                                         <div className="flex gap-2">
                                             <label className="glass-btn glass-btn-sm cursor-pointer inline-flex items-center gap-1 text-xs">
                                                 <Upload size={12} />
@@ -1480,7 +1502,8 @@ export default function AdminEditor({
                                                                 form.setData(
                                                                     "gallery",
                                                                     [
-                                                                        ...(form.data
+                                                                        ...(form
+                                                                            .data
                                                                             .gallery ||
                                                                             []),
                                                                         url,
@@ -1495,7 +1518,8 @@ export default function AdminEditor({
                                                 className="glass-btn glass-btn-sm text-xs"
                                                 onClick={() =>
                                                     form.setData("gallery", [
-                                                        ...(form.data.gallery || []),
+                                                        ...(form.data.gallery ||
+                                                            []),
                                                         "",
                                                     ])
                                                 }
@@ -1516,11 +1540,15 @@ export default function AdminEditor({
                                                     value={gUrl}
                                                     onChange={(e: any) => {
                                                         const copy = [
-                                                            ...(form.data.gallery ||
-                                                                []),
+                                                            ...(form.data
+                                                                .gallery || []),
                                                         ];
-                                                        copy[idx] = e.target.value;
-                                                        form.setData("gallery", copy);
+                                                        copy[idx] =
+                                                            e.target.value;
+                                                        form.setData(
+                                                            "gallery",
+                                                            copy,
+                                                        );
                                                     }}
                                                 />
                                                 <button
@@ -1530,8 +1558,10 @@ export default function AdminEditor({
                                                         form.setData(
                                                             "gallery",
                                                             form.data.gallery.filter(
-                                                                (_: any, i: number) =>
-                                                                    i !== idx,
+                                                                (
+                                                                    _: any,
+                                                                    i: number,
+                                                                ) => i !== idx,
                                                             ),
                                                         )
                                                     }
@@ -1548,7 +1578,9 @@ export default function AdminEditor({
                                     <label className="inline-flex items-center gap-2 cursor-pointer">
                                         <input
                                             type="checkbox"
-                                            checked={Boolean(form.data.is_featured)}
+                                            checked={Boolean(
+                                                form.data.is_featured,
+                                            )}
                                             onChange={(e: any) =>
                                                 form.setData(
                                                     "is_featured",
@@ -1561,7 +1593,9 @@ export default function AdminEditor({
                                     <label className="inline-flex items-center gap-2 cursor-pointer">
                                         <input
                                             type="checkbox"
-                                            checked={Boolean(form.data.is_popular)}
+                                            checked={Boolean(
+                                                form.data.is_popular,
+                                            )}
                                             onChange={(e: any) =>
                                                 form.setData(
                                                     "is_popular",
@@ -1576,7 +1610,10 @@ export default function AdminEditor({
                                             type="checkbox"
                                             checked={Boolean(form.data.is_new)}
                                             onChange={(e: any) =>
-                                                form.setData("is_new", e.target.checked)
+                                                form.setData(
+                                                    "is_new",
+                                                    e.target.checked,
+                                                )
                                             }
                                         />
                                         <span>Nuevo ingreso</span>
@@ -1590,8 +1627,8 @@ export default function AdminEditor({
                             <div className="glass-field pt-1">
                                 <div className="flex items-center justify-between mb-2">
                                     <span>
-                                        Receta de insumos (opcional · controla stock
-                                        y alérgenos)
+                                        Receta de insumos (opcional · controla
+                                        stock y alérgenos)
                                     </span>
                                     {ingredients.length > 0 && (
                                         <button
@@ -1603,7 +1640,8 @@ export default function AdminEditor({
                                                         []),
                                                     {
                                                         ingredient_id:
-                                                            ingredients[0]?.id || 1,
+                                                            ingredients[0]
+                                                                ?.id || 1,
                                                         quantity: "0.200",
                                                     },
                                                 ])
@@ -1616,7 +1654,9 @@ export default function AdminEditor({
                                 {(form.data.ingredients || []).length === 0 ? (
                                     <p className="text-xs opacity-70 p-3 rounded-xl bg-slate-50 border border-slate-200">
                                         Sin receta asignada (disponibilidad
-                                        controlada manualmente). Agrega insumos para descontar Kardex automáticamente por cada plato vendido.
+                                        controlada manualmente). Agrega insumos
+                                        para descontar Kardex automáticamente
+                                        por cada plato vendido.
                                     </p>
                                 ) : (
                                     (form.data.ingredients || []).map(
@@ -1635,9 +1675,11 @@ export default function AdminEditor({
                                                         ];
                                                         copy[idx] = {
                                                             ...copy[idx],
-                                                            ingredient_id: Number(
-                                                                e.target.value,
-                                                            ),
+                                                            ingredient_id:
+                                                                Number(
+                                                                    e.target
+                                                                        .value,
+                                                                ),
                                                         };
                                                         form.setData(
                                                             "ingredients",
@@ -1645,19 +1687,21 @@ export default function AdminEditor({
                                                         );
                                                     }}
                                                 >
-                                                    {ingredients.map((i: any) => (
-                                                        <option
-                                                            key={i.id}
-                                                            value={i.id}
-                                                        >
-                                                            {i.name} (
-                                                            {adminText(
-                                                                i.unit,
-                                                                "unit",
-                                                            )}
-                                                            )
-                                                        </option>
-                                                    ))}
+                                                    {ingredients.map(
+                                                        (i: any) => (
+                                                            <option
+                                                                key={i.id}
+                                                                value={i.id}
+                                                            >
+                                                                {i.name} (
+                                                                {adminText(
+                                                                    i.unit,
+                                                                    "unit",
+                                                                )}
+                                                                )
+                                                            </option>
+                                                        ),
+                                                    )}
                                                 </select>
                                                 <input
                                                     type="number"
@@ -1712,15 +1756,16 @@ export default function AdminEditor({
                             <div className="glass-field pt-1">
                                 <div className="flex items-center justify-between mb-2">
                                     <span>
-                                        Opciones y adicionales del plato (ej. Nivel
-                                        de ají, Guarnición)
+                                        Opciones y adicionales del plato (ej.
+                                        Nivel de ají, Guarnición)
                                     </span>
                                     <button
                                         type="button"
                                         className="glass-btn glass-btn-sm text-xs"
                                         onClick={() =>
                                             form.setData("option_groups", [
-                                                ...(form.data.option_groups || []),
+                                                ...(form.data.option_groups ||
+                                                    []),
                                                 {
                                                     name: "Nivel de picante",
                                                     is_required: false,
@@ -1739,9 +1784,11 @@ export default function AdminEditor({
                                         + Grupo de opciones
                                     </button>
                                 </div>
-                                {(form.data.option_groups || []).length === 0 ? (
+                                {(form.data.option_groups || []).length ===
+                                0 ? (
                                     <p className="text-xs opacity-70 p-3 rounded-xl bg-slate-50 border border-slate-200">
-                                        Este plato aún no tiene grupos de opciones o adicionales configurados.
+                                        Este plato aún no tiene grupos de
+                                        opciones o adicionales configurados.
                                     </p>
                                 ) : (
                                     (form.data.option_groups || []).map(
@@ -1762,7 +1809,8 @@ export default function AdminEditor({
                                                             ];
                                                             copy[gIdx] = {
                                                                 ...copy[gIdx],
-                                                                name: e.target.value,
+                                                                name: e.target
+                                                                    .value,
                                                             };
                                                             form.setData(
                                                                 "option_groups",
@@ -1776,13 +1824,17 @@ export default function AdminEditor({
                                                             checked={Boolean(
                                                                 grp.is_required,
                                                             )}
-                                                            onChange={(e: any) => {
+                                                            onChange={(
+                                                                e: any,
+                                                            ) => {
                                                                 const copy = [
                                                                     ...form.data
                                                                         .option_groups,
                                                                 ];
                                                                 copy[gIdx] = {
-                                                                    ...copy[gIdx],
+                                                                    ...copy[
+                                                                        gIdx
+                                                                    ],
                                                                     is_required:
                                                                         e.target
                                                                             .checked,
@@ -1806,8 +1858,10 @@ export default function AdminEditor({
                                                             copy[gIdx] = {
                                                                 ...copy[gIdx],
                                                                 options: [
-                                                                    ...(copy[gIdx]
-                                                                        .options || []),
+                                                                    ...(copy[
+                                                                        gIdx
+                                                                    ].options ||
+                                                                        []),
                                                                     {
                                                                         name: "",
                                                                         price_delta: 0,
@@ -1833,7 +1887,9 @@ export default function AdminEditor({
                                                                     (
                                                                         _: any,
                                                                         i: number,
-                                                                    ) => i !== gIdx,
+                                                                    ) =>
+                                                                        i !==
+                                                                        gIdx,
                                                                 ),
                                                             )
                                                         }
@@ -1842,7 +1898,10 @@ export default function AdminEditor({
                                                     </button>
                                                 </div>
                                                 {(grp.options || []).map(
-                                                    (opt: any, oIdx: number) => (
+                                                    (
+                                                        opt: any,
+                                                        oIdx: number,
+                                                    ) => (
                                                         <div
                                                             key={oIdx}
                                                             className="grid grid-cols-12 gap-2 items-center"
@@ -1851,24 +1910,39 @@ export default function AdminEditor({
                                                                 className={`${inputCls} col-span-7`}
                                                                 placeholder="Nombre opción"
                                                                 value={opt.name}
-                                                                onChange={(e: any) => {
-                                                                    const copy = [
-                                                                        ...form.data
-                                                                            .option_groups,
-                                                                    ];
-                                                                    const opts = [
-                                                                        ...copy[gIdx]
-                                                                            .options,
-                                                                    ];
-                                                                    opts[oIdx] = {
-                                                                        ...opts[oIdx],
-                                                                        name: e.target
-                                                                            .value,
-                                                                    };
-                                                                    copy[gIdx] = {
-                                                                        ...copy[gIdx],
-                                                                        options: opts,
-                                                                    };
+                                                                onChange={(
+                                                                    e: any,
+                                                                ) => {
+                                                                    const copy =
+                                                                        [
+                                                                            ...form
+                                                                                .data
+                                                                                .option_groups,
+                                                                        ];
+                                                                    const opts =
+                                                                        [
+                                                                            ...copy[
+                                                                                gIdx
+                                                                            ]
+                                                                                .options,
+                                                                        ];
+                                                                    opts[oIdx] =
+                                                                        {
+                                                                            ...opts[
+                                                                                oIdx
+                                                                            ],
+                                                                            name: e
+                                                                                .target
+                                                                                .value,
+                                                                        };
+                                                                    copy[gIdx] =
+                                                                        {
+                                                                            ...copy[
+                                                                                gIdx
+                                                                            ],
+                                                                            options:
+                                                                                opts,
+                                                                        };
                                                                     form.setData(
                                                                         "option_groups",
                                                                         copy,
@@ -1881,26 +1955,43 @@ export default function AdminEditor({
                                                                 min="0"
                                                                 className={`${inputCls} col-span-4`}
                                                                 placeholder="+ S/ 0.00"
-                                                                value={opt.price_delta}
-                                                                onChange={(e: any) => {
-                                                                    const copy = [
-                                                                        ...form.data
-                                                                            .option_groups,
-                                                                    ];
-                                                                    const opts = [
-                                                                        ...copy[gIdx]
-                                                                            .options,
-                                                                    ];
-                                                                    opts[oIdx] = {
-                                                                        ...opts[oIdx],
-                                                                        price_delta:
-                                                                            e.target
-                                                                                .value,
-                                                                    };
-                                                                    copy[gIdx] = {
-                                                                        ...copy[gIdx],
-                                                                        options: opts,
-                                                                    };
+                                                                value={
+                                                                    opt.price_delta
+                                                                }
+                                                                onChange={(
+                                                                    e: any,
+                                                                ) => {
+                                                                    const copy =
+                                                                        [
+                                                                            ...form
+                                                                                .data
+                                                                                .option_groups,
+                                                                        ];
+                                                                    const opts =
+                                                                        [
+                                                                            ...copy[
+                                                                                gIdx
+                                                                            ]
+                                                                                .options,
+                                                                        ];
+                                                                    opts[oIdx] =
+                                                                        {
+                                                                            ...opts[
+                                                                                oIdx
+                                                                            ],
+                                                                            price_delta:
+                                                                                e
+                                                                                    .target
+                                                                                    .value,
+                                                                        };
+                                                                    copy[gIdx] =
+                                                                        {
+                                                                            ...copy[
+                                                                                gIdx
+                                                                            ],
+                                                                            options:
+                                                                                opts,
+                                                                        };
                                                                     form.setData(
                                                                         "option_groups",
                                                                         copy,
@@ -1911,23 +2002,29 @@ export default function AdminEditor({
                                                                 type="button"
                                                                 className="glass-btn glass-btn-sm col-span-1 flex justify-center"
                                                                 onClick={() => {
-                                                                    const copy = [
-                                                                        ...form.data
-                                                                            .option_groups,
-                                                                    ];
-                                                                    copy[gIdx] = {
-                                                                        ...copy[gIdx],
-                                                                        options: copy[
-                                                                            gIdx
-                                                                        ].options.filter(
-                                                                            (
-                                                                                _: any,
-                                                                                i: number,
-                                                                            ) =>
-                                                                                i !==
-                                                                                oIdx,
-                                                                        ),
-                                                                    };
+                                                                    const copy =
+                                                                        [
+                                                                            ...form
+                                                                                .data
+                                                                                .option_groups,
+                                                                        ];
+                                                                    copy[gIdx] =
+                                                                        {
+                                                                            ...copy[
+                                                                                gIdx
+                                                                            ],
+                                                                            options:
+                                                                                copy[
+                                                                                    gIdx
+                                                                                ].options.filter(
+                                                                                    (
+                                                                                        _: any,
+                                                                                        i: number,
+                                                                                    ) =>
+                                                                                        i !==
+                                                                                        oIdx,
+                                                                                ),
+                                                                        };
                                                                     form.setData(
                                                                         "option_groups",
                                                                         copy,
@@ -2091,7 +2188,7 @@ export default function AdminEditor({
                                     value={form.data.document_type}
                                     onChange={(e: any) => {
                                         const nextType = e.target.value;
-                                                                                const currentRaw = String(
+                                        const currentRaw = String(
                                             form.data.document_number || "",
                                         );
                                         const nextNum =
@@ -2169,7 +2266,7 @@ export default function AdminEditor({
                                         }
                                         value={form.data.document_number}
                                         onChange={(e: any) => {
-                                                                                        const docType =
+                                            const docType =
                                                 form.data.document_type;
                                             const raw = e.target.value;
                                             const sanitized =
@@ -3059,7 +3156,7 @@ export default function AdminEditor({
                                                 placeholder="11 dígitos numéricos"
                                                 value={form.data.tax_id}
                                                 onChange={(e: any) => {
-                                                                                                        form.setData(
+                                                    form.setData(
                                                         "tax_id",
                                                         e.target.value
                                                             .replace(/\D/g, "")

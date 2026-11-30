@@ -154,6 +154,17 @@ class PagoService implements PagosContrato
         return $this->totalesCuenta($cuentaId)['saldo_exigible'];
     }
 
+    private function montoNiubizPendienteCuenta(int $cuentaId): int
+    {
+        $montos = DB::table('pagos')
+            ->where('cuenta_id', $cuentaId)
+            ->where('medio', MedioPago::TarjetaNiubiz->value)
+            ->where('estado', EstadoPago::Pendiente->value)
+            ->pluck('monto');
+
+        return $montos->sum(static fn ($monto): int => (int) round((float) $monto * 100));
+    }
+
     /**
      * @return array{pago_id: int, intento_id: ?int, referencia: ?string, checkout_url: ?string, monto: string, estado: string}
      */
@@ -208,6 +219,7 @@ class PagoService implements PagosContrato
 
                 $saldo = $this->saldoExigible($cuentaId);
                 $saldoCents = (int) round((float) $saldo * 100);
+                $pendienteCents = $this->montoNiubizPendienteCuenta($cuentaId);
                 abort_if($saldoCents <= 0, 409, 'La cuenta no tiene saldo exigible pendiente.');
 
                 if ($montoNormalizado !== null) {
@@ -218,6 +230,12 @@ class PagoService implements PagosContrato
                 } else {
                     $montoFinal = $saldo;
                 }
+
+                abort_if(
+                    (int) round((float) $montoFinal * 100) + $pendienteCents > $saldoCents,
+                    409,
+                    'Existe un pago en línea pendiente; verifica su estado antes de iniciar otro cobro.',
+                );
 
                 $ahora = $this->ahoraUtcString();
                 $pagoId = (int) DB::table('pagos')->insertGetId([
@@ -301,9 +319,11 @@ class PagoService implements PagosContrato
                     abort_if($expira->lessThanOrEqualTo(CarbonImmutable::now('UTC')), 409, 'La retención de la reserva ha expirado.');
                 }
 
+                abort_if(DB::table('pagos')->where('reserva_id', $reservaId)->where('medio', MedioPago::TarjetaNiubiz->value)->where('estado', EstadoPago::Pendiente->value)->exists(), 409, 'Existe un pago de anticipo pendiente; verifica su estado antes de iniciar otro.');
+                $cantidadMesas = DB::table('bloqueos_mesa')->where('reserva_id', $reservaId)->where('estado', EstadoBloqueoMesa::Retenido->value)->count();
                 $anticipoConfig = (float) ($this->parametros->reservas()['anticipo_monto'] ?? 0);
-                abort_if((int) round($anticipoConfig * 100) <= 0, 422, 'El monto de anticipo configurado debe ser mayor que cero.');
-                $monto = ApiRespuesta::monto($anticipoConfig);
+                abort_if($cantidadMesas < 1 || (int) round($anticipoConfig * 100) <= 0, 422, 'La reserva no tiene mesas retenidas o el anticipo configurado no es válido.');
+                $monto = ApiRespuesta::monto($anticipoConfig * $cantidadMesas);
 
                 $ahora = $this->ahoraUtcString();
                 $pagoId = (int) DB::table('pagos')->insertGetId([
@@ -729,6 +749,7 @@ class PagoService implements PagosContrato
                 $montoCents = (int) round((float) $montoNormalizado * 100);
                 abort_if($saldoCents <= 0, 409, 'La cuenta no tiene saldo pendiente por cobrar.');
                 abort_if($montoCents > $saldoCents, 422, 'El monto del cobro supera el saldo exigible de la cuenta.');
+                abort_if($montoCents + $this->montoNiubizPendienteCuenta($cuentaId) > $saldoCents, 409, 'Existe un pago en línea pendiente; verifica su estado antes de cobrar.');
 
                 $ahora = $this->ahoraUtcString();
                 $pagoId = (int) DB::table('pagos')->insertGetId([
