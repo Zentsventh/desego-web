@@ -985,6 +985,17 @@ class ConversacionService
             $conversacion = DB::table('conversaciones')->where('id', $conversacionId)->lockForUpdate()->first();
             abort_unless($conversacion !== null, 404, 'La conversación no existe.');
 
+            if ($canal === Canal::Web->value
+                && $conversacion->estado === EstadoConversacion::Derivada->value
+                && $conversacion->asignado_a === null
+                && $this->derivadaPorFalloDelProveedor($conversacionId)) {
+                $conversacion->estado = EstadoConversacion::Bot->value;
+                DB::table('conversaciones')->where('id', $conversacionId)->update([
+                    'estado' => $conversacion->estado,
+                ]);
+                $this->auditoria->registrar($autorUsuarioId, 'conversacion.reintento_ia', 'conversaciones', $conversacionId);
+            }
+
             if ($idExterno !== null && $idExterno !== '') {
                 $mensajePrevio = DB::table('mensajes')
                     ->where('conversacion_id', $conversacionId)
@@ -1152,6 +1163,18 @@ class ConversacionService
                 'respuesta' => $resultadoIa['respuesta'],
             ];
         });
+    }
+
+    private function derivadaPorFalloDelProveedor(int $conversacionId): bool
+    {
+        $resumen = DB::table('auditoria_eventos')
+            ->where('entidad', 'conversaciones')
+            ->where('registro_id', $conversacionId)
+            ->where('accion', 'conversacion.derivada')
+            ->latest('id')
+            ->value('datos_resumen');
+
+        return (json_decode((string) $resumen, true)['motivo'] ?? null) === 'proveedor_no_disponible';
     }
 
     private function buscarConversacionAbiertaWeb(?int $clienteId, ?string $huella): ?int

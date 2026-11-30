@@ -195,6 +195,16 @@ function DeferredMount({
     return <div ref={targetRef}>{isNearViewport ? children : fallback}</div>;
 }
 
+const BUSINESS_DAY_NAMES = [
+    "Lunes",
+    "Martes",
+    "Miércoles",
+    "Jueves",
+    "Viernes",
+    "Sábado",
+    "Domingo",
+];
+
 const DAY_SCHEMA: Record<number, string> = {
     1: "Monday",
     2: "Tuesday",
@@ -1984,7 +1994,12 @@ export default function Store({
                                                 className={`im-hour-row ${isToday ? "is-today" : ""}`}
                                             >
                                                 <span>
-                                                    {h.day_name}
+                                                    {h.day_name ||
+                                                        BUSINESS_DAY_NAMES[
+                                                            Number(
+                                                                h.day_of_week,
+                                                            ) - 1
+                                                        ]}
                                                     {isToday && <em>Hoy</em>}
                                                 </span>
                                                 <strong
