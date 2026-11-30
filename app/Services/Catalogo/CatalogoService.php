@@ -13,6 +13,7 @@ use App\Support\Desego\Domain\TipoProducto;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -909,18 +910,28 @@ class CatalogoService
 
     public function imagenPorDefecto(string $nombre): string
     {
-        $texto = mb_strtolower($nombre);
-        if (str_contains($texto, 'ceviche') || str_contains($texto, 'cebiche') || str_contains($texto, 'leche de tigre')) {
-            return '/images/ceviche-hero.webp';
-        }
-        if (str_contains($texto, 'chicharr') || str_contains($texto, 'jalea')) {
-            return '/images/jalea-marina.webp';
-        }
-        if (str_contains($texto, 'arroz') || str_contains($texto, 'chaufa')) {
-            return '/images/arroz-mariscos.webp';
-        }
+        $plato = Str::slug($nombre);
 
-        return '/images/ceviche-hero.webp';
+        return match (true) {
+            $plato === 'arroz-con-pato' => '/images/menu/arroz-con-pato.png',
+            $plato === 'choritos-a-la-chalaca' => '/images/menu/choritos-a-la-chalaca.png',
+            $plato === 'ronda-marina' => '/images/menu/ronda-marina.png',
+            in_array($plato, ['chicharron-de-calamar', 'chicharron-de-pota'], true) => '/images/menu/chicharron-de-calamar.webp',
+            $plato === 'chicharron-de-langostinos' => '/images/menu/chicharron-de-langostinos.webp',
+            $plato === 'maracuya' => '/images/menu/maracuya.webp',
+            str_starts_with($plato, 'spaghetti') || str_starts_with($plato, 'tallarin') => '/images/menu/spaghetti-de-mariscos.webp',
+            in_array($plato, ['artesanales', 'heineken', 'corona', 'flying-fish'], true) => '/images/menu/cervezas-artesanales.png',
+            str_starts_with($plato, 'causa') => '/assets/images/dish_causa_marina.jpg',
+            str_starts_with($plato, 'tiradito') => '/assets/images/dish_tiradito.jpg',
+            str_starts_with($plato, 'leche-') => '/assets/images/dish_leche_tigre.jpg',
+            str_starts_with($plato, 'ceviche-mixto') => '/assets/images/dish_ceviche_mixto.jpg',
+            str_starts_with($plato, 'ceviche-clasico') => '/assets/images/dish_ceviche_clasico.jpg',
+            str_starts_with($plato, 'chicharron') || str_starts_with($plato, 'jalea') || $plato === 'yucas-fritas' => '/assets/images/dish_jalea_mixta.jpg',
+            str_contains($plato, 'arroz') || str_contains($plato, 'chaufa') => '/assets/images/dish_arroz_mariscos.jpg',
+            str_starts_with($plato, 'chicha') || $plato === 'bebidas-refrescantes' => '/assets/images/drink_chicha_morada.jpg',
+            str_starts_with($plato, 'parihuela') || str_starts_with($plato, 'chilcano') || str_starts_with($plato, 'sudado') => '/assets/images/dish_chupe_langostinos.jpg',
+            default => '/images/menu/food_ceviche.jpg',
+        };
     }
 
     /**
