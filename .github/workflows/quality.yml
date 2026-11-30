@@ -24,6 +24,7 @@ jobs:
         env:
           MARIADB_ROOT_PASSWORD: test-only-password
           MARIADB_ROOT_HOST: "%"
+          MARIADB_DATABASE: desego_browser_ci
         ports:
           - 3306:3306
         options: >-
@@ -58,6 +59,46 @@ jobs:
           DB_PORT: 3306
           DB_USERNAME: root
           DB_PASSWORD: test-only-password
+
+      - name: Set up Node.js for browser smoke test
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Prepare compiled site and browser
+        run: |
+          npm ci
+          npm run build
+          bash deploy-cpanel.sh --validate-assets
+          npm install --prefix "$RUNNER_TEMP/desego-playwright" --no-save playwright@1.65.1
+          "$RUNNER_TEMP/desego-playwright/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Verify the storefront and staff sign-in in Chromium
+        env:
+          APP_ENV: local
+          APP_URL: http://127.0.0.1:8000
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: desego_browser_ci
+          DB_USERNAME: root
+          DB_PASSWORD: test-only-password
+          SESSION_DRIVER: file
+          CACHE_STORE: array
+          DESEGO_ADMIN_EMAIL: browser-admin@desego.test
+          DESEGO_ADMIN_PASSWORD: test-only-admin-password
+        run: |
+          php artisan migrate --seed --no-interaction
+          php artisan serve --host=127.0.0.1 --port=8000 --no-reload > "$RUNNER_TEMP/desego-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true; cat "$RUNNER_TEMP/desego-http.log"' EXIT
+          curl --silent --show-error --fail --retry 10 --retry-connrefused --max-time 5 http://127.0.0.1:8000/up > /dev/null
+          DESEGO_PLAYWRIGHT_DIR="$RUNNER_TEMP/desego-playwright/node_modules/playwright" \
+          DESEGO_SMOKE_ADMIN_EMAIL="$DESEGO_ADMIN_EMAIL" \
+          DESEGO_SMOKE_ADMIN_PASSWORD="$DESEGO_ADMIN_PASSWORD" \
+          node tests/cpanel-smoke.mjs
 
   frontend:
     name: Frontend checks

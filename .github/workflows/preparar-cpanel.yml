@@ -41,7 +41,8 @@ jobs:
       - name: Verificar archivos
         run: |
           test -f vendor/autoload.php
-          test -f public/build/manifest.json
+          bash deploy-cpanel.sh --validate-assets
+          git rev-parse HEAD > public/build/source-commit.txt
 
       - name: Generar ZIP
         run: |

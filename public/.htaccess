@@ -1,3 +1,5 @@
+DirectoryIndex index.php
+
 <IfModule mod_setenvif.c>
     SetEnvIf Request_URI "^/build/assets/.*\.(css|js|svg)$" DESEGO_FINGERPRINTED_ASSET
 </IfModule>
@@ -16,6 +18,7 @@
     </IfModule>
 
     RewriteEngine On
+    RewriteBase /
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
@@ -30,8 +33,11 @@
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
 
+    # Fingerprinted files are served directly, including a server 404 when missing.
+    RewriteRule ^build(?:/|$) - [L]
+
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteRule ^ index.php [L]
+    RewriteRule ^ /index.php [L]
 </IfModule>

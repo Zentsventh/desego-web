@@ -40,6 +40,9 @@ jobs:
       - name: Build production assets
         run: npm run build
 
+      - name: Validate Vite manifest and assets
+        run: bash deploy-cpanel.sh --validate-assets
+
       - name: Record the source commit used for this build
         env:
           SOURCE_COMMIT: ${{ github.event.workflow_run.head_sha }}

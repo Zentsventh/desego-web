@@ -50,19 +50,16 @@ Oxlint conserva una línea base temporal de 81 advertencias existentes y falla s
 
 ## Despliegue en cPanel
 
-El workflow **Build cPanel production assets** compila los assets solo después de que el workflow de calidad termine correctamente. Descarga el artefacto de esa ejecución de calidad, publica un commit con los archivos compilados y registra la revisión fuente usada para generarlos. El script de despliegue rechaza assets ausentes o asociados a otra revisión.
+GitHub Actions ejecuta **Quality checks**, incluida una prueba de la portada, la carta y el inicio de sesi?n del personal en Chromium. **Build cPanel production assets** verifica el manifiesto de Vite y publica los archivos compilados en `main` cuando termina la comprobaci?n del mismo commit. El directorio de despliegue es `/home/zentdev/public_html/desego`. El checkout privado y su `.env` est?n en `/home/zentdev/repositories/desego-web`.
 
-Antes de habilitar el despliegue:
+- **Manual**. Cuando est?n publicados los archivos compilados, abre **Git Version Control ? Pull or Deploy** y pulsa **Update from Remote** y **Deploy HEAD Commit**. El segundo bot?n tambi?n permite reparar el mismo commit. Consulta `/home/zentdev/logs/desego-deploy.log` en el Administrador de archivos si cPanel informa un fallo.
+- **Autom?tico**. Si administras los despliegues por Cron, el comando es `/bin/bash /home/zentdev/repositories/desego-web/deploy-cpanel.sh --auto`. El script espera una compilaci?n v?lida antes de avanzar el checkout y reintenta mientras el commit remoto siga pendiente de verificaci?n. Ambos modos usan el mismo bloqueo.
 
-1. Revisa y configura las rutas del repositorio, document root y binario PHP en `deploy-cpanel.sh` para la cuenta de hosting.
-2. Instala `vendor/` con dependencias de producción. El hosting debe usar PHP 8.3+ y tener las extensiones que requiere Laravel.
-3. Configura el `.env` del servidor fuera del repositorio: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` HTTPS, `APP_KEY`, `DB_CONNECTION=mysql`, `SESSION_SECURE_COOKIE=true`, `SESSION_HTTP_ONLY=true` y `DESEGO_UPLOAD_PATH` con la ruta absoluta a `<document-root>/uploads`. Esa carpeta debe ser escribible por PHP para que las imágenes queden visibles sin esperar otro despliegue.
-4. Asegura que `storage`, `bootstrap/cache` y el document root sean escribibles por la cuenta de despliegue.
-5. Programa un respaldo verificable de la base de datos y los archivos subidos antes del primer despliegue y antes de cambios de esquema importantes. Conserva una vía de restauración probada.
-6. Espera a que finalicen los workflows de calidad y compilación antes de ejecutar el despliegue. El script prepara el nuevo contenido en un directorio temporal junto al document root, aplica las migraciones con `php artisan migrate --force` y sustituye el document root conservando el anterior como `*.previous-<commit>`. Si la sustitución falla, intenta restaurar la raíz anterior.
-7. Configura el cron de Laravel Scheduler cada minuto con el usuario y la versión de PHP del hosting. El scheduler procesa expiraciones de reservas y ejecuta tareas de respaldo y limpieza.
+Cada despliegue guarda Laravel y su cach? en una versi?n privada en `/home/zentdev/.desego-deploy/releases`. Comparte el `.env` y `storage` del checkout, y conserva el directorio p?blico de cargas y el controlador PHP de cPanel. Copia primero los assets de Vite y comprueba sus tipos MIME por HTTPS. El cambio de `build/manifest.json` activa juntos Laravel y Vite mediante una operaci?n at?mica. Las comprobaciones de portada, carta y accesos determinan cu?ndo se registra el despliegue como exitoso. Si fallan, se recuperan los archivos publicados previamente. Los recursos con huella de versiones anteriores quedan disponibles para navegadores con pesta?as abiertas.
 
-El despliegue conserva copias completas del document root anterior, incluidas las cargas de `uploads`; vigila el espacio disponible y define una retención antes de automatizar su limpieza. Esta restauración cubre archivos públicos, no revierte cambios de base de datos ni el código actualizado en el checkout del repositorio. Trata cada migración como una operación de producción: respalda primero la base de datos y comprueba que el esquema siga siendo compatible con la versión anterior y la nueva de la aplicación.
+Si hay una migraci?n aprobada pendiente, el script crea primero el respaldo cifrado de la aplicaci?n. La migraci?n del QR es la actualmente aprobada. Al incorporar nuevas migraciones, revisa que sean compatibles con la versi?n anterior y actualiza la lista del despliegue. La reversi?n de archivos conserva la base de datos tras una migraci?n, y los respaldos cifrados quedan disponibles para recuperaci?n desde las herramientas existentes.
+
+El hosting utiliza PHP 8.3 o posterior con PDO MySQL. Si necesitas preparar `vendor/` en otro entorno, ejecuta **Preparar DESEGO para cPanel** en GitHub Actions y extrae `vendor/` del ZIP dentro del checkout privado desde el Administrador de archivos. Revisa peri?dicamente el espacio de versiones privadas y archivos antiguos. Conserva siempre la versi?n activa y la inmediatamente anterior junto con sus assets y respaldos.
 
 ## Pagos Niubiz
 

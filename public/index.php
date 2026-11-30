@@ -1,13 +1,22 @@
 <?php
 
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Vite;
 use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
 
-$applicationPath = getenv('LARAVEL_BASE_PATH') ?: dirname(__DIR__);
+$manifestPath = __DIR__.'/build/manifest.json';
+clearstatcache(true, $manifestPath);
+$releaseManifest = is_link($manifestPath) ? readlink($manifestPath) : false;
+$releaseId = is_string($releaseManifest) && preg_match('/^manifest-([a-f0-9]{40}-[a-zA-Z0-9]{8})\.json$/D', $releaseManifest, $matches) === 1
+    ? $matches[1]
+    : null;
+$applicationPath = $releaseId !== null
+    ? dirname(__DIR__, 2).'/.desego-deploy/releases/'.$releaseId
+    : (getenv('LARAVEL_BASE_PATH') ?: dirname(__DIR__));
 
-if (! is_file($applicationPath.'/bootstrap/app.php')) {
+if ($releaseId === null && ! is_file($applicationPath.'/bootstrap/app.php')) {
     $applicationPath = dirname(__DIR__, 2).'/repositories/desego-web';
 }
 
@@ -23,5 +32,11 @@ require $applicationPath.'/vendor/autoload.php';
 /** @var Application $app */
 $app = require_once $applicationPath.'/bootstrap/app.php';
 $app->usePublicPath(__DIR__);
+if ($releaseId !== null) {
+    $app->make(Vite::class)
+        ->useManifestFilename($releaseManifest)
+        ->useHotFile($applicationPath.'/bootstrap/cache/vite.hot');
+    header('X-Desego-Release: '.$releaseId);
+}
 
 $app->handleRequest(Request::capture());
