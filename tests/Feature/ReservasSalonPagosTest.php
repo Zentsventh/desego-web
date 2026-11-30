@@ -26,6 +26,22 @@ class ReservasSalonPagosTest extends TestCase
 {
     use CreatesRestaurantDatabase;
 
+    public function test_el_qr_permite_ingresar_cuando_el_personal_abre_la_mesa(): void
+    {
+        $mesa = DB::table('mesas')->orderBy('id')->first();
+        $ruta = '/api/mobile/dining/tables/'.$mesa->qr_codigo;
+
+        $this->getJson($ruta)->assertOk()->assertJsonPath('can_join', false);
+        $this->postJson($ruta.'/join')->assertConflict();
+
+        $mozoId = $this->crearUsuario(Rol::Mozo, 'mozo.habilita@desego.test');
+        $actor = app(IdentidadService::class)->cargarActor($mozoId);
+        app(SalonService::class)->abrirSesionMesa((int) $mesa->id, $actor);
+
+        $this->getJson($ruta)->assertOk()->assertJsonPath('can_join', true);
+        $this->postJson($ruta.'/join')->assertOk()->assertJsonStructure(['member_token']);
+    }
+
     public function test_cliente_necesita_el_qr_de_la_sesion_para_unirse(): void
     {
         $mesa = DB::table('mesas')->orderBy('id')->first();

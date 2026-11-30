@@ -128,6 +128,7 @@ class SalonService implements SalonContrato
             ->whereNull('ocupaciones_mesa.fin_en')
             ->select([
                 'ocupaciones_mesa.id as ocupacion_id',
+                'ocupaciones_mesa.validada_por',
                 'sesiones_consumo.id as sesion_id',
                 'sesiones_consumo.estado as sesion_estado',
             ])
@@ -162,7 +163,7 @@ class SalonService implements SalonContrato
                 'status' => (string) $mesa->estado,
             ],
             'occupied' => $tieneOcupacionActiva,
-            'can_join' => $sesionAbierta && ! $inactiva,
+            'can_join' => $sesionAbierta && $ocupacion->validada_por !== null && ! $inactiva,
             'maintenance' => $inactiva,
         ];
     }
