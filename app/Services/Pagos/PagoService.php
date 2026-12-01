@@ -26,6 +26,7 @@ use App\Support\Desego\Domain\ResultadoConciliacion;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -427,7 +428,11 @@ class PagoService implements PagosContrato
                 $antifraude,
                 $datosMapa,
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $excepcion) {
+            Log::warning('No se pudo iniciar el checkout de Niubiz.', [
+                'intento_id' => $intentoId,
+                'excepcion' => $excepcion::class,
+            ]);
             abort(503, 'No se pudo establecer sesión con Niubiz. No se realizó ningún cobro.');
         }
 

@@ -90,6 +90,10 @@ class NiubizGateway
 
         $token = trim($respuesta->body());
         if (! $respuesta->successful() || $token === '') {
+            Log::warning('Niubiz no pudo emitir el token de seguridad.', [
+                'entorno' => $this->entorno(),
+                'http_status' => $respuesta->status(),
+            ]);
             throw new RuntimeException('Niubiz no emitió un token de seguridad válido.');
         }
 
@@ -131,6 +135,12 @@ class NiubizGateway
 
         $sessionKey = $respuesta->json('sessionKey');
         if (! $respuesta->successful() || ! is_string($sessionKey) || trim($sessionKey) === '') {
+            $codigoError = $respuesta->json('errorCode') ?? $respuesta->json('code');
+            Log::warning('Niubiz no pudo crear la sesión de checkout.', [
+                'entorno' => $this->entorno(),
+                'http_status' => $respuesta->status(),
+                'codigo_error' => is_scalar($codigoError) ? mb_substr((string) $codigoError, 0, 80) : null,
+            ]);
             throw new RuntimeException('Niubiz no pudo crear la sesión de checkout.');
         }
 

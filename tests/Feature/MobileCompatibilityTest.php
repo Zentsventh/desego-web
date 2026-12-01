@@ -196,7 +196,7 @@ class MobileCompatibilityTest extends TestCase
         DB::table('pagos')->insert([
             'cuenta_id' => $cuentaId,
             'pedido_id' => $pedidoId,
-            'medio' => 'billetera',
+            'medio' => 'plin',
             'monto' => 500.00,
             'moneda' => 'PEN',
             'estado' => 'aprobado',
@@ -211,7 +211,7 @@ class MobileCompatibilityTest extends TestCase
         $rewardId = (int) $cuentaConPuntos->json('rewards.0.id');
         $this->postJson('/api/mobile/loyalty/redeem', ['reward_id' => $rewardId])
             ->assertOk()
-            ->assertJsonStructure(['redemption_code', 'points_balance']);
+            ->assertJsonStructure(['code', 'points_balance']);
 
         $this->postJson('/api/mobile/reviews', [
             'order_id' => $pedidoId,
