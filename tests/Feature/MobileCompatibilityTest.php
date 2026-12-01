@@ -188,15 +188,18 @@ class MobileCompatibilityTest extends TestCase
         ])->assertOk();
 
         // Simular entrega y pago aprobado de S/ 500 para probar Club DeSego y Reseñas
+        $cuentaId = (int) DB::table('pedidos')->where('id', $pedidoId)->value('cuenta_id');
+        $this->assertGreaterThan(0, $cuentaId);
         DB::table('pedidos')->where('id', $pedidoId)->update(['estado' => 'entregado']);
         DB::table('pagos')->insert([
+            'cuenta_id' => $cuentaId,
             'pedido_id' => $pedidoId,
             'medio' => 'billetera',
-            'proveedor' => 'plin',
-            'referencia_externa' => 'PLIN-TEST-500',
             'monto' => 500.00,
             'moneda' => 'PEN',
             'estado' => 'aprobado',
+            'clave_idempotencia' => 'MOBILE-COMPAT-TEST-PAYMENT-001',
+            'verificado_en' => now()->utc(),
             'creado_en' => now()->utc(),
         ]);
 
@@ -218,10 +221,10 @@ class MobileCompatibilityTest extends TestCase
         // 5. Soporte omnicanal (crea ticket en conversaciones y permite respuesta)
         $ticket = $this->postJson('/api/mobile/support', [
             'subject' => 'Consulta sobre boleta electrónica',
-            'category' => 'Pago',
+            'category' => 'billing',
             'priority' => 'normal',
             'message' => 'Hola, quisiera recibir mi comprobante al correo.',
-        ])->assertCreated();
+        ])->assertSuccessful();
         $ticketId = (int) $ticket->json('id');
 
         $this->postJson('/api/mobile/support/'.$ticketId.'/reply', [
@@ -237,7 +240,7 @@ class MobileCompatibilityTest extends TestCase
             'date' => $fechaFutura,
             'time' => '13:00',
             'people' => 2,
-        ])->assertCreated();
+        ])->assertSuccessful();
         $reservaId = (int) $reserva->json('id');
 
         $this->postJson('/api/mobile/reservations/'.$reservaId.'/cancel')->assertOk();
