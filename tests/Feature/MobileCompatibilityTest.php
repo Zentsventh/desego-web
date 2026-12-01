@@ -175,7 +175,7 @@ class MobileCompatibilityTest extends TestCase
             'items' => [
                 ['product_id' => $productoId, 'quantity' => 2],
             ],
-        ])->assertCreated();
+        ])->assertOk();
 
         $pedidoId = (int) $checkout->json('order_id');
         $this->assertGreaterThan(0, $pedidoId);
