@@ -3288,7 +3288,7 @@ export default function Account({ account }: AccountPageProps) {
                         {/* TAB 6B: MÉTODOS DE PAGO GUARDADOS                            */}
                         {/* ============================================================ */}
                         {tab === "payments" && (
-                            <section className="dg-account-section dg-account-columns dg-payment-layout">
+                            <section className="dg-account-section dg-account-columns dg-account-view-payments dg-payment-layout">
                                 <div className="dg-payment-catalog">
                                     <div className="dg-account-section-head dg-payment-catalog-heading">
                                         <div>
@@ -3549,9 +3549,7 @@ export default function Account({ account }: AccountPageProps) {
                                     {(account.payment_methods || []).length >
                                         0 && (
                                         <>
-                                            <h3
-                                                className="dg-payment-saved-heading"
-                                            >
+                                            <h3 className="dg-payment-saved-heading">
                                                 Mis métodos guardados (
                                                 {account.payment_methods.length}
                                                 )
@@ -3872,9 +3870,8 @@ export default function Account({ account }: AccountPageProps) {
                                         errors={paymentMethodForm.errors}
                                     />
 
-                                    <div
+                                    <output
                                         className="dg-payment-info"
-                                        role="status"
                                         aria-live="polite"
                                     >
                                         <span className="dg-payment-info-icon">
@@ -3907,7 +3904,7 @@ export default function Account({ account }: AccountPageProps) {
                                                     paymentMethodForm.data.type,
                                             )?.scope_label ?? "Disponible"}
                                         </span>
-                                    </div>
+                                    </output>
 
                                     {paymentMethodForm.data.type ===
                                         "cash_change" && (
