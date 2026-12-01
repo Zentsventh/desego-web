@@ -20,7 +20,10 @@ function desego_backup_config(): array
         $key = is_string($bin) ? $bin : '';
     }
     if ($key === '') {
-        $key = (string) config('app.key', 'desego-default-backup-key');
+        $key = trim((string) config('app.key', ''));
+    }
+    if ($key === '') {
+        throw new RuntimeException('Falta configurar DESEGO_BACKUP_KEY o APP_KEY para cifrar respaldos.');
     }
 
     $storageDir = (string) ($config['storage_dir'] ?? storage_path('app/private/desego/backups'));

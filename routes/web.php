@@ -49,19 +49,19 @@ Route::middleware(HandleInertiaRequests::class)->group(function (): void {
     Route::post('/panel/ingresar', [SessionController::class, 'staffLogin'])->middleware('throttle:restaurant-auth');
 
     Route::get('/cuenta', [CustomerController::class, 'index']);
-    Route::post('/cuenta/perfil', [CustomerController::class, 'profile']);
+    Route::post('/cuenta/perfil', [CustomerController::class, 'profile'])->middleware('throttle:20,1');
     Route::post('/cuenta/pedidos/{id}/pagar', [OrderPaymentController::class, 'start'])->whereNumber('id')->middleware('throttle:5,1')->name('customer.payment.start');
     Route::post('/cuenta/password', [CustomerController::class, 'password']);
     Route::post('/cuenta/direcciones', [CustomerController::class, 'address']);
     Route::post('/cuenta/direcciones/{id}/predeterminada', [CustomerController::class, 'defaultAddress']);
-    Route::delete('/cuenta/direcciones/{id}', [CustomerController::class, 'deleteAddress']);
+    Route::delete('/cuenta/direcciones/{id}', [CustomerController::class, 'deleteAddress'])->whereNumber('id');
     Route::post('/cuenta/metodos-pago', [CustomerController::class, 'paymentMethod']);
     Route::post('/cuenta/metodos-pago/{id}/predeterminado', [CustomerController::class, 'defaultPaymentMethod']);
     Route::delete('/cuenta/metodos-pago/{id}', [CustomerController::class, 'deletePaymentMethod']);
-    Route::post('/cuenta/pedidos/{id}/cancelar', [CustomerController::class, 'cancelOrder']);
-    Route::get('/cuenta/pedidos/{id}/comprobante', [CustomerController::class, 'receipt'])->name('customer.order.receipt');
-    Route::post('/cuenta/reservas/{id}/cancelar', [CustomerController::class, 'cancelReservation']);
-    Route::post('/cuenta/reservas/{id}/reprogramar', [CustomerController::class, 'rescheduleReservation']);
+    Route::post('/cuenta/pedidos/{id}/cancelar', [CustomerController::class, 'cancelOrder'])->whereNumber('id');
+    Route::get('/cuenta/pedidos/{id}/comprobante', [CustomerController::class, 'receipt'])->whereNumber('id')->name('customer.order.receipt');
+    Route::post('/cuenta/reservas/{id}/cancelar', [CustomerController::class, 'cancelReservation'])->whereNumber('id');
+    Route::post('/cuenta/reservas/{id}/reprogramar', [CustomerController::class, 'rescheduleReservation'])->whereNumber('id');
     Route::post('/cuenta/preferencias', [CustomerController::class, 'preferences']);
     Route::post('/cuenta/consentimientos', [CustomerController::class, 'consent']);
     Route::post('/cuenta/privacidad', [CustomerController::class, 'privacyRequest']);
@@ -106,19 +106,19 @@ Route::prefix('api/reservas')->group(function (): void {
 Route::prefix('api/admin')->group(function (): void {
     Route::get('/reservas', [AdminReservationController::class, 'index']);
     Route::get('/reservas/calendario', [AdminReservationController::class, 'calendario']);
-    Route::post('/reservas/{id}/check-in', [AdminReservationController::class, 'checkIn']);
-    Route::post('/reservas/{id}/asignar-mesa', [AdminReservationController::class, 'asignarMesa']);
-    Route::post('/reservas/{id}/sentar', [AdminReservationController::class, 'sentar']);
-    Route::post('/reservas/{id}/finalizar', [AdminReservationController::class, 'finalizar']);
-    Route::post('/reservas/{id}/cancelar', [AdminReservationController::class, 'cancelar']);
-    Route::post('/reservas/{id}/reembolsar', [AdminReservationController::class, 'reembolsar']);
+    Route::post('/reservas/{id}/check-in', [AdminReservationController::class, 'checkIn'])->whereNumber('id');
+    Route::post('/reservas/{id}/asignar-mesa', [AdminReservationController::class, 'asignarMesa'])->whereNumber('id');
+    Route::post('/reservas/{id}/sentar', [AdminReservationController::class, 'sentar'])->whereNumber('id');
+    Route::post('/reservas/{id}/finalizar', [AdminReservationController::class, 'finalizar'])->whereNumber('id');
+    Route::post('/reservas/{id}/cancelar', [AdminReservationController::class, 'cancelar'])->whereNumber('id');
+    Route::post('/reservas/{id}/reembolsar', [AdminReservationController::class, 'reembolsar'])->whereNumber('id');
 
     Route::get('/mesas', [AdminReservationController::class, 'mesas']);
     Route::post('/mesas', [AdminReservationController::class, 'crearMesa']);
-    Route::patch('/mesas/{id}', [AdminReservationController::class, 'actualizarMesa']);
+    Route::patch('/mesas/{id}', [AdminReservationController::class, 'actualizarMesa'])->whereNumber('id');
     Route::get('/reservas/mesas', [AdminReservationController::class, 'mesas']);
     Route::post('/reservas/mesas', [AdminReservationController::class, 'crearMesa']);
-    Route::patch('/reservas/mesas/{id}', [AdminReservationController::class, 'actualizarMesa']);
+    Route::patch('/reservas/mesas/{id}', [AdminReservationController::class, 'actualizarMesa'])->whereNumber('id');
     Route::get('/reservas/configuracion', [AdminReservationController::class, 'configuracion']);
     Route::put('/reservas/configuracion', [AdminReservationController::class, 'actualizarConfiguracion']);
 });

@@ -50,6 +50,7 @@ interface ReservationConfiguration {
 interface ReservationTablesResponse {
     ok?: boolean;
     tables?: ReservationTable[];
+    config?: ReservationConfiguration;
     configuration?: ReservationConfiguration;
     message?: string;
 }
@@ -154,8 +155,9 @@ export default function AdminReservationTables({
                 headers: { Accept: "application/json" },
             });
             const data = (await res.json()) as ReservationTablesResponse;
-            if (data.ok && data.configuration) {
-                setConfig(data.configuration);
+            const resolvedConfig = data.config ?? data.configuration;
+            if (data.ok && resolvedConfig) {
+                setConfig(resolvedConfig);
             }
         } catch (err) {
             console.error("Error fetching config", err);

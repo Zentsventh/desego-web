@@ -40,6 +40,7 @@ class CustomerController extends Controller
 
     public function profile(Request $request, Archivos $archivos): RedirectResponse
     {
+        $this->cuenta->cliente();
         $datos = $request->all();
         if ($request->hasFile('avatar')) {
             $datos['avatar_url'] = $archivos->guardarImagen($request->file('avatar'), 'avatars');
@@ -166,15 +167,17 @@ class CustomerController extends Controller
         return back()->with('success', $resultado['message']);
     }
 
-    public function deactivate(): RedirectResponse
+    public function deactivate(Request $request): RedirectResponse
     {
+        $this->cuenta->verificarConfirmacionBaja($request->all(), false);
         $resultado = $this->cuenta->solicitarPrivacidad(TipoSolicitudPrivacidad::Oposicion->value, true);
 
         return redirect('/')->with('success', $resultado['message']);
     }
 
-    public function deleteAccount(): RedirectResponse
+    public function deleteAccount(Request $request): RedirectResponse
     {
+        $this->cuenta->verificarConfirmacionBaja($request->all(), true);
         $resultado = $this->cuenta->solicitarPrivacidad(TipoSolicitudPrivacidad::Cancelacion->value, true);
 
         return redirect('/')->with('success', $resultado['message']);

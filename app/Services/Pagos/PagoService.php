@@ -67,9 +67,12 @@ class PagoService implements PagosContrato
         $brutoDetallesCents = 0;
         $descuentoDetallesCents = 0;
         $detalleIds = [];
+        $cantidadPorDetalle = [];
         foreach ($lineas as $linea) {
-            $detalleIds[] = (int) $linea->id;
+            $detalleId = (int) $linea->id;
+            $detalleIds[] = $detalleId;
             $cantidad = (int) $linea->cantidad;
+            $cantidadPorDetalle[$detalleId] = $cantidad;
             $brutoDetallesCents += (int) round((float) $linea->precio_unitario * 100) * $cantidad;
             $descuentoDetallesCents += (int) round((float) $linea->descuento_unitario * 100) * $cantidad;
         }
@@ -78,9 +81,10 @@ class PagoService implements PagosContrato
         if ($detalleIds !== []) {
             $opciones = DB::table('opciones_detalle_pedido')
                 ->whereIn('detalle_id', $detalleIds)
-                ->get(['precio_unitario', 'cantidad']);
+                ->get(['detalle_id', 'precio_unitario', 'cantidad']);
             foreach ($opciones as $opcion) {
-                $opcionesCents += (int) round((float) $opcion->precio_unitario * 100) * (int) $opcion->cantidad;
+                $cantidadLinea = $cantidadPorDetalle[(int) $opcion->detalle_id] ?? 1;
+                $opcionesCents += (int) round((float) $opcion->precio_unitario * 100) * (int) $opcion->cantidad * $cantidadLinea;
             }
         }
 
@@ -951,6 +955,18 @@ class PagoService implements PagosContrato
                 'Solo se pueden reembolsar pagos que se encuentren aprobados.',
             );
 
+            if ($pago->reserva_id !== null) {
+                $anticipoAplicadoActivo = DB::table('aplicaciones_anticipo')
+                    ->where('pago_id', $pagoId)
+                    ->whereNull('revertido_en')
+                    ->exists();
+                abort_if(
+                    $anticipoAplicadoActivo,
+                    409,
+                    'El anticipo está aplicado a una cuenta de salón; reviértelo antes de reembolsar.',
+                );
+            }
+
             $reembolsosPrevios = DB::table('reembolsos')
                 ->where('pago_id', $pagoId)
                 ->where('estado', '!=', EstadoReembolso::Rechazado->value)
@@ -988,6 +1004,12 @@ class PagoService implements PagosContrato
                 $cuenta = DB::table('cuentas')->where('id', $pago->cuenta_id)->lockForUpdate()->first();
                 if ($cuenta !== null && (string) $cuenta->estado === EstadoCuenta::Pagada->value && $this->saldoExigible((int) $cuenta->id) !== '0.00') {
                     DB::table('cuentas')->where('id', $cuenta->id)->update(['estado' => EstadoCuenta::Abierta->value]);
+                    if ($cuenta->sesion_id !== null) {
+                        DB::table('sesiones_consumo')
+                            ->where('id', $cuenta->sesion_id)
+                            ->where('estado', EstadoSesionConsumo::Pagada->value)
+                            ->update(['estado' => EstadoSesionConsumo::Abierta->value]);
+                    }
                 }
             }
 
@@ -1280,13 +1302,13 @@ class PagoService implements PagosContrato
         }
 
         $pedidosPorConfirmar = collect();
-        if ($pedidoIdDirecto !== null) {
-            $directo = DB::table('pedidos')->where('id', $pedidoIdDirecto)->lockForUpdate()->first();
-            if ($directo !== null && (string) $directo->estado === EstadoPedido::PendienteConfirmacion->value) {
-                $pedidosPorConfirmar->push($directo);
-            }
-        }
         if ($saldo === '0.00') {
+            if ($pedidoIdDirecto !== null) {
+                $directo = DB::table('pedidos')->where('id', $pedidoIdDirecto)->lockForUpdate()->first();
+                if ($directo !== null && (string) $directo->estado === EstadoPedido::PendienteConfirmacion->value) {
+                    $pedidosPorConfirmar->push($directo);
+                }
+            }
             $pendientesCuenta = DB::table('pedidos')
                 ->where('cuenta_id', $cuentaId)
                 ->where('estado', EstadoPedido::PendienteConfirmacion->value)

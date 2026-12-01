@@ -390,13 +390,16 @@ export default function ChatBot() {
     }, [open]);
 
     useEffect(() => {
-        if (!open || !conversationId || sending) {
+        if (!open || !conversationId) {
             return undefined;
         }
 
         let cancelled = false;
         let initialized = false;
         const sync = async () => {
+            if (sendingRef.current) {
+                return;
+            }
             pollRef.current?.abort();
             const controller = new AbortController();
             pollRef.current = controller;
@@ -410,6 +413,14 @@ export default function ChatBot() {
                         signal: controller.signal,
                     },
                 );
+                if (response.status === 404) {
+                    conversationRef.current = null;
+                    setConversationId(null);
+                    try {
+                        sessionStorage.removeItem(CONVERSATION_KEY);
+                    } catch {}
+                    return;
+                }
                 if (!response.ok || response.redirected) {
                     return;
                 }
@@ -472,7 +483,7 @@ export default function ChatBot() {
             clearInterval(interval);
             pollRef.current?.abort();
         };
-    }, [open, conversationId, sending]);
+    }, [open, conversationId]);
 
     const send = async (text: string): Promise<void> => {
         const message = text.trim();
@@ -522,6 +533,7 @@ export default function ChatBot() {
             }
             if (response.status === 404) {
                 conversationRef.current = null;
+                setConversationId(null);
                 try {
                     sessionStorage.removeItem(CONVERSATION_KEY);
                 } catch {}

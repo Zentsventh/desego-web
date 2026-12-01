@@ -1,0 +1,63 @@
+services:
+  app:
+    build:
+      context: .
+      target: app-runtime
+    env_file:
+      - .env.docker
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+    volumes:
+      - laravel_storage:/var/www/html/storage
+      - uploads:/var/www/html/public/uploads
+
+  scheduler:
+    build:
+      context: .
+      target: app-runtime
+    command: php artisan schedule:work
+    env_file:
+      - .env.docker
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+    volumes:
+      - laravel_storage:/var/www/html/storage
+      - uploads:/var/www/html/public/uploads
+
+  web:
+    build:
+      context: .
+      target: web
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+    restart: unless-stopped
+    volumes:
+      - uploads:/var/www/html/public/uploads:ro
+
+  database:
+    image: mysql:8.0
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+volumes:
+  laravel_storage:
+  mysql_data:
+  uploads:

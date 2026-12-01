@@ -102,7 +102,7 @@ class ReservasSeccion implements SeccionAdmin
                 $actor,
             ),
             'finalizar', 'reservation.complete' => $this->reservas->finalizarReserva($id, $actor),
-            'cancelar', 'reservation.cancel' => $this->reservas->cancelarReserva($id, $actor, isset($datos['motivo']) ? (string) $datos['motivo'] : (isset($datos['reason']) ? (string) $datos['reason'] : null)),
+            'cancelar', 'reservation.cancel', 'reservation.delete' => $this->reservas->cancelarReserva($id, $actor, isset($datos['motivo']) ? (string) $datos['motivo'] : (isset($datos['reason']) ? (string) $datos['reason'] : null)),
             'reprogramar', 'reservation.reschedule' => $this->reservas->reprogramarReserva($id, $datos, $actor),
             'actualizar', 'reservation.update' => $this->ejecutarActualizacion($id, $datos, $actor),
             'reembolsar', 'reservation.refund' => $this->reservas->solicitarReembolso($id, (string) ($datos['motivo'] ?? $datos['reason'] ?? 'Reembolso administrativo'), $actor),
@@ -153,11 +153,15 @@ class ReservasSeccion implements SeccionAdmin
                 EstadoReserva::Confirmada->value => $this->reservas->confirmarReserva($reservaId, $actor),
                 EstadoReserva::Atendida->value => $this->reservas->sentarReserva(
                     $reservaId,
-                    isset($datos['table_id']) && $datos['table_id'] !== '' ? (int) $datos['table_id'] : null,
+                    isset($datos['mesa_id']) && $datos['mesa_id'] !== '' ? (int) $datos['mesa_id'] : (isset($datos['table_id']) && $datos['table_id'] !== '' ? (int) $datos['table_id'] : null),
                     $actor,
                 ),
                 EstadoReserva::Finalizada->value => $this->reservas->finalizarReserva($reservaId, $actor),
-                EstadoReserva::Cancelada->value => $this->reservas->cancelarReserva($reservaId, $actor, isset($datos['notes']) ? (string) $datos['notes'] : null),
+                EstadoReserva::Cancelada->value => $this->reservas->cancelarReserva(
+                    $reservaId,
+                    $actor,
+                    isset($datos['motivo']) ? (string) $datos['motivo'] : (isset($datos['reason']) ? (string) $datos['reason'] : (isset($datos['notes']) ? (string) $datos['notes'] : null)),
+                ),
                 default => $this->reservas->reprogramarReserva($reservaId, $datos, $actor),
             };
         }

@@ -275,19 +275,18 @@ export default function InteractiveMap({
 
     // Merge provided deliveryZones with officialDeliveryZones
     const normalizedZones = useMemo<DeliveryZone[]>(() => {
-        const hasOfficialInProps =
-            Array.isArray(deliveryZones) &&
-            deliveryZones.some(
-                (z) => z.color || (z.name && z.name.startsWith("Zone")),
-            );
+        const hasBackendZones =
+            Array.isArray(deliveryZones) && deliveryZones.length > 0;
         const officialZones = officialDeliveryZones as DeliveryZone[];
-        const baseList: DeliveryZone[] = hasOfficialInProps
+        const baseList: DeliveryZone[] = hasBackendZones
             ? deliveryZones
             : officialZones;
 
         return baseList.map((z) => {
             const official = officialZones.find(
-                (oz) => oz.id === z.id || oz.name === z.name,
+                (oz) =>
+                    oz.id === z.id ||
+                    oz.name?.toLowerCase() === z.name?.toLowerCase(),
             );
             const type =
                 z.type ||
@@ -349,46 +348,13 @@ export default function InteractiveMap({
         }
 
         coverageRequestRef.current?.abort();
-        const controller = new AbortController();
-        coverageRequestRef.current = controller;
-
-        try {
-            const res = await fetch(
-                `/api/storefront?view=coverage&lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`,
-                {
-                    headers: { Accept: "application/json" },
-                    signal: controller.signal,
-                    cache: "no-store",
-                },
-            );
-            if (res.ok) {
-                const json = await res.json();
-                if (json?.ok && typeof json.covered === "boolean") {
-                    const zone = json.zone || json.matched_zone || null;
-                    const covered = Boolean(json.covered && zone);
-                    setCoverageInfo({
-                        covered,
-                        zone: covered ? zone : null,
-                        message: json.message || "",
-                    });
-                    onZoneDetected?.(covered ? zone : null);
-                    return;
-                }
-            }
-        } catch (error) {
-            if (error instanceof Error && error.name === "AbortError") {
-                return;
-            }
-        }
-
-        // Client-side fallback matching
         const matched = matchZoneClientSide(lat, lng, normalizedZones);
         setCoverageInfo({
             covered: Boolean(matched),
             zone: matched,
             message: matched
                 ? `Dentro de cobertura: ${matched.name}`
-                : "Ubicación fuera de nuestras 10 zonas oficiales de reparto.",
+                : "Ubicación fuera de nuestras zonas de reparto activas.",
         });
         onZoneDetected?.(matched);
     };
@@ -716,8 +682,7 @@ export default function InteractiveMap({
                         </button>
                     </div>
 
-                    <form
-                        onSubmit={handleSearchAddress}
+                    <div
                         style={{
                             display: "flex",
                             gap: "6px",
@@ -730,6 +695,14 @@ export default function InteractiveMap({
                                 placeholder="Escribe tu calle o avenida en Huaycán..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        handleSearchAddress(
+                                            e as unknown as React.FormEvent<HTMLFormElement>,
+                                        );
+                                    }
+                                }}
                                 style={{
                                     width: "100%",
                                     padding: "5px 10px 5px 28px",
@@ -751,8 +724,13 @@ export default function InteractiveMap({
                             />
                         </div>
                         <button
-                            type="submit"
+                            type="button"
                             disabled={searching}
+                            onClick={(e) =>
+                                handleSearchAddress(
+                                    e as unknown as React.FormEvent<HTMLFormElement>,
+                                )
+                            }
                             style={{
                                 padding: "5px 10px",
                                 borderRadius: "6px",
@@ -766,7 +744,7 @@ export default function InteractiveMap({
                         >
                             {searching ? "Buscando..." : "Buscar"}
                         </button>
-                    </form>
+                    </div>
                 </div>
             )}
 

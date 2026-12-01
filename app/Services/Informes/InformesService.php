@@ -343,7 +343,7 @@ class InformesService
             ->where('p_filtro2.creado_en', '>=', $desdeUtc)
             ->where('p_filtro2.creado_en', '<', $finExclusivoUtc)
             ->groupBy('dp2.pedido_id')
-            ->selectRaw('dp2.pedido_id, SUM(odp.cantidad * odp.precio_unitario) AS neto_opciones');
+            ->selectRaw('dp2.pedido_id, SUM(odp.cantidad * odp.precio_unitario * dp2.cantidad) AS neto_opciones');
 
         return DB::table('pedidos as p')
             ->leftJoinSub($lineasSub, 'lp', 'lp.pedido_id', '=', 'p.id')
@@ -548,7 +548,7 @@ class InformesService
             ->where('p_f.creado_en', '>=', $desdeUtc)
             ->where('p_f.creado_en', '<', $finExclusivoUtc)
             ->groupBy('odp.detalle_id')
-            ->selectRaw('odp.detalle_id, SUM(odp.cantidad * odp.precio_unitario) AS extra_opciones');
+            ->selectRaw('odp.detalle_id, SUM(odp.cantidad * odp.precio_unitario * dp_f.cantidad) AS extra_opciones');
 
         $filas = DB::table('detalles_pedido as dp')
             ->join('pedidos as p', 'p.id', '=', 'dp.pedido_id')
@@ -604,7 +604,7 @@ class InformesService
             ->where('p_f.creado_en', '>=', $desdeUtc)
             ->where('p_f.creado_en', '<', $finExclusivoUtc)
             ->groupBy('odp.detalle_id')
-            ->selectRaw('odp.detalle_id, SUM(odp.cantidad * odp.precio_unitario) AS extra_opciones');
+            ->selectRaw('odp.detalle_id, SUM(odp.cantidad * odp.precio_unitario * dp_f.cantidad) AS extra_opciones');
 
         $filas = DB::table('detalles_pedido as dp')
             ->join('pedidos as p', 'p.id', '=', 'dp.pedido_id')

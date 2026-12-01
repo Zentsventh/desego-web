@@ -179,30 +179,16 @@ class AutenticacionService
             ]);
 
             $telefono = ($validados['telefono'] ?? '') !== '' ? $validados['telefono'] : null;
-            $fichaExistente = DB::table('clientes')
-                ->whereNull('usuario_id')
-                ->where('correo', $validados['correo'])
-                ->first(['id']);
-
-            if ($fichaExistente !== null) {
-                DB::table('clientes')->where('id', $fichaExistente->id)->update([
-                    'usuario_id' => $nuevoUsuarioId,
-                    'nombre' => $validados['nombre'],
-                    'telefono' => $telefono ?? DB::table('clientes')->where('id', $fichaExistente->id)->value('telefono'),
-                    'estado' => EstadoUsuario::Activo->value,
-                ]);
-            } else {
-                DB::table('clientes')->insert([
-                    'usuario_id' => $nuevoUsuarioId,
-                    'nombre' => $validados['nombre'],
-                    'telefono' => $telefono,
-                    'correo' => $validados['correo'],
-                    'creado_en' => $ahora,
-                    'canal_contacto_preferido' => Canal::Web->value,
-                    'preferencias_declaradas' => null,
-                    'estado' => EstadoUsuario::Activo->value,
-                ]);
-            }
+            DB::table('clientes')->insert([
+                'usuario_id' => $nuevoUsuarioId,
+                'nombre' => $validados['nombre'],
+                'telefono' => $telefono,
+                'correo' => $validados['correo'],
+                'creado_en' => $ahora,
+                'canal_contacto_preferido' => Canal::Web->value,
+                'preferencias_declaradas' => null,
+                'estado' => EstadoUsuario::Activo->value,
+            ]);
 
             $this->auditoria->registrar($nuevoUsuarioId, 'auth.registro_cliente', 'usuarios', $nuevoUsuarioId, [
                 'correo' => $validados['correo'],
@@ -244,7 +230,9 @@ class AutenticacionService
             throw new HttpException(403, 'La cuenta no dispone de un perfil activo.');
         }
 
-        $esPerfilMovilPermitido = ($actor->tieneRol(Rol::Cliente) || $actor->tieneRol(Rol::Mozo))
+        $esClienteMovil = $actor->tieneRol(Rol::Cliente) && $actor->clienteId !== null;
+        $esMozoMovil = $actor->tieneRol(Rol::Mozo) && $actor->esPersonal();
+        $esPerfilMovilPermitido = ($esClienteMovil || $esMozoMovil)
             && ! $actor->tieneRol(Rol::Administrador);
 
         if (! $esPerfilMovilPermitido) {

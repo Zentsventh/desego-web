@@ -844,21 +844,32 @@ export default function Admin({
                                 <ArrowUpRight size={13} strokeWidth={1.8} />
                             </Link>
 
-                            <Link
-                                href="/admin/seccion/reservas"
-                                className="smart-icon-btn flex items-center justify-center"
-                                title="Reservas y salón"
-                            >
-                                <CalendarDays size={16} aria-hidden="true" />
-                            </Link>
+                            {navigation.some(
+                                (item) => item.key === "reservas",
+                            ) && (
+                                <Link
+                                    href="/admin/seccion/reservas"
+                                    className="smart-icon-btn flex items-center justify-center"
+                                    title="Reservas y salón"
+                                >
+                                    <CalendarDays
+                                        size={16}
+                                        aria-hidden="true"
+                                    />
+                                </Link>
+                            )}
 
-                            <Link
-                                href="/admin/seccion/chatbot"
-                                className="smart-icon-btn flex items-center justify-center"
-                                title="Atención y chatbot"
-                            >
-                                <Bell size={16} aria-hidden="true" />
-                            </Link>
+                            {navigation.some(
+                                (item) => item.key === "chatbot",
+                            ) && (
+                                <Link
+                                    href="/admin/seccion/chatbot"
+                                    className="smart-icon-btn flex items-center justify-center"
+                                    title="Atención y chatbot"
+                                >
+                                    <Bell size={16} aria-hidden="true" />
+                                </Link>
+                            )}
 
                             <div
                                 className="smart-avatar-circle"

@@ -206,6 +206,36 @@ class ConciliacionService
         $acumuladoCuentaCents = [];
         $reservasConPagoAprobado = [];
 
+        $cuentasIds = $pagosRango->pluck('cuenta_id')->filter()->map(static fn (mixed $v): int => (int) $v)->unique()->values()->all();
+        if ($cuentasIds !== []) {
+            $pagosPreviosCuenta = DB::table('pagos')
+                ->whereIn('cuenta_id', $cuentasIds)
+                ->where('creado_en', '<', $conciliacion->desde_en)
+                ->where('estado', EstadoPago::Aprobado->value)
+                ->get(['id', 'cuenta_id', 'monto']);
+            foreach ($pagosPreviosCuenta as $previoPago) {
+                $cid = (int) $previoPago->cuenta_id;
+                $reemPrevio = (int) round((float) DB::table('reembolsos')
+                    ->where('pago_id', $previoPago->id)
+                    ->where('estado', EstadoReembolso::Confirmado->value)
+                    ->sum('monto') * 100);
+                $netoPrevio = max(0, (int) round((float) $previoPago->monto * 100) - $reemPrevio);
+                $acumuladoCuentaCents[$cid] = ($acumuladoCuentaCents[$cid] ?? 0) + $netoPrevio;
+            }
+        }
+
+        $reservasIds = $pagosRango->pluck('reserva_id')->filter()->map(static fn (mixed $v): int => (int) $v)->unique()->values()->all();
+        if ($reservasIds !== []) {
+            $previasRes = DB::table('pagos')
+                ->whereIn('reserva_id', $reservasIds)
+                ->where('creado_en', '<', $conciliacion->desde_en)
+                ->where('estado', EstadoPago::Aprobado->value)
+                ->pluck('reserva_id');
+            foreach ($previasRes as $ridPrev) {
+                $reservasConPagoAprobado[(int) $ridPrev] = true;
+            }
+        }
+
         foreach ($pagosRango as $pago) {
             $resultado = $this->clasificarPago($pago, $acumuladoCuentaCents, $reservasConPagoAprobado);
 
@@ -242,6 +272,10 @@ class ConciliacionService
                 ->exists();
 
             return $fueDiferencia ? ResultadoConciliacion::Diferencia : ResultadoConciliacion::Rechazado;
+        }
+
+        if ($estado === EstadoPago::Reembolsado) {
+            return ResultadoConciliacion::Diferencia;
         }
 
         $yaMarcadoTardio = DB::table('conciliacion_detalles')

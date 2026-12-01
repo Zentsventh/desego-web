@@ -16,6 +16,7 @@ use App\Support\Desego\Domain\EstadoPedido;
 use App\Support\Desego\Domain\EstadoPreparacion;
 use App\Support\Desego\Domain\EstadoSesionConsumo;
 use App\Support\Desego\Domain\MedioPago;
+use App\Support\Desego\Domain\Permiso;
 use App\Support\Desego\Domain\TipoSolicitudAtencion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -118,18 +119,33 @@ class DiningController extends Controller
         $token = (string) $request->header('X-Dining-Token', '');
         $validados = $request->validate([
             'checkout_key' => ['nullable', 'string', 'max:130'],
+            'notes' => ['nullable', 'string', 'max:300'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.product_id' => ['required', 'integer', 'min:1'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:20'],
             'items.*.notes' => ['nullable', 'string', 'max:300'],
+            'items.*.selected_options' => ['nullable', 'array'],
+            'items.*.opciones' => ['nullable', 'array'],
         ]);
 
-        $clave = trim((string) ($validados['checkout_key'] ?? $request->header('Idempotency-Key') ?? Str::uuid()));
-        $lineas = array_map(static fn (array $i): array => [
-            'variante_id' => (int) $i['product_id'],
-            'cantidad' => (int) $i['quantity'],
-            'observacion' => $i['notes'] ?? null,
-        ], $validados['items']);
+        $clave = trim((string) ($validados['checkout_key'] ?? $request->header('Idempotency-Key') ?? ''));
+        if ($clave === '') {
+            $clave = (string) Str::uuid();
+        }
+        $notaGeneral = isset($validados['notes']) && trim((string) $validados['notes']) !== ''
+            ? trim((string) $validados['notes'])
+            : null;
+
+        $lineas = array_map(static function (array $i) use ($notaGeneral): array {
+            $notaItem = isset($i['notes']) && trim((string) $i['notes']) !== '' ? trim((string) $i['notes']) : null;
+
+            return [
+                'variante_id' => (int) $i['product_id'],
+                'cantidad' => (int) $i['quantity'],
+                'observacion' => $notaItem ?? $notaGeneral,
+                'opciones' => $i['opciones'] ?? $i['selected_options'] ?? [],
+            ];
+        }, $validados['items']);
 
         $this->salon->enviarComanda($token, $lineas, $clave, $this->identidad->actor($request));
         $estado = $this->salon->estadoSesionPorToken($token);
@@ -265,6 +281,7 @@ class DiningController extends Controller
                 'variante_id' => (int) ($i['variante_id'] ?? $i['product_id'] ?? 0),
                 'cantidad' => max(1, (int) ($i['cantidad'] ?? $i['quantity'] ?? 1)),
                 'observacion' => $i['observacion'] ?? $i['notes'] ?? null,
+                'opciones' => $i['opciones'] ?? $i['selected_options'] ?? [],
             ], $items);
         }
 
@@ -281,25 +298,38 @@ class DiningController extends Controller
         $cuentaId = (int) (DB::table('cuentas')->where('sesion_id', $sesionId)->value('id') ?? 0);
         abort_unless($cuentaId > 0, 404, 'Cuenta de sesión no encontrada.');
 
-        $saldo = $pagos->saldoExigible($cuentaId);
         $medioRaw = strtolower(trim((string) $request->input('method', 'efectivo')));
         $medio = match ($medioRaw) {
-            'yape' => MedioPago::Yape,
+            'yape', 'yape/plin' => MedioPago::Yape,
             'plin' => MedioPago::Plin,
-            'pos', 'pos_fisico', 'card' => MedioPago::Pos,
+            'pos', 'pos_fisico', 'card', 'tarjeta' => MedioPago::Pos,
+            'transferencia' => MedioPago::Transferencia,
             default => MedioPago::Efectivo,
         };
 
-        if ((float) $saldo > 0.009) {
-            $monto = $request->filled('amount') ? (string) $request->input('amount') : $saldo;
-            $pagos->registrarCobroPresencial($cuentaId, $medio, $monto, (string) Str::uuid(), $actor);
-        }
+        $cerrarSesion = $request->boolean('close_session', true);
 
-        if ((float) $pagos->saldoExigible($cuentaId) <= 0.009 && $request->boolean('close_session', true)) {
-            $this->salon->cerrarSesion($sesionId, $actor);
-        }
+        return DB::transaction(function () use ($request, $sesionId, $cuentaId, $pagos, $actor, $medio, $cerrarSesion): array {
+            $saldo = $pagos->saldoExigible($cuentaId);
+            if ((float) $saldo > 0.009) {
+                $monto = $request->filled('amount') ? (string) $request->input('amount') : $saldo;
+                $pagos->registrarCobroPresencial($cuentaId, $medio, $monto, (string) Str::uuid(), $actor);
+            }
 
-        return ['ok' => true, 'saldo_restante' => $pagos->saldoExigible($cuentaId)];
+            if ((float) $pagos->saldoExigible($cuentaId) <= 0.009 && $cerrarSesion && $actor->puede(Permiso::MesaAtender)) {
+                $hayPendientesCocina = DB::table('preparaciones as pr')
+                    ->join('detalles_pedido as dp', 'dp.id', '=', 'pr.detalle_id')
+                    ->join('pedidos as p', 'p.id', '=', 'dp.pedido_id')
+                    ->where('p.cuenta_id', $cuentaId)
+                    ->whereNotIn('pr.estado', [EstadoPreparacion::Servida->value, EstadoPreparacion::Cancelada->value])
+                    ->exists();
+                if (! $hayPendientesCocina) {
+                    $this->salon->cerrarSesion($sesionId, $actor);
+                }
+            }
+
+            return ['ok' => true, 'saldo_restante' => $pagos->saldoExigible($cuentaId)];
+        });
     }
 
     /**
@@ -369,6 +399,7 @@ class DiningController extends Controller
                 'total' => (float) $ped['total'],
                 'created_at' => $ped['creado_en'],
                 'mine' => (bool) ($ped['es_mio'] ?? false),
+                'is_mine' => (bool) ($ped['es_mio'] ?? false),
                 'items' => array_map(static fn (array $d): array => [
                     'id' => (int) $d['id'],
                     'quantity' => (int) $d['cantidad'],
@@ -376,6 +407,7 @@ class DiningController extends Controller
                     'notes' => $d['observacion'],
                     'price' => (float) $d['precio_unitario'],
                     'subtotal' => (float) $d['subtotal'],
+                    'line_total' => (float) $d['subtotal'],
                 ], $ped['detalles'] ?? []),
             ];
         }, $estado['pedidos'] ?? []);
@@ -397,7 +429,13 @@ class DiningController extends Controller
         ], $estado['participantes'] ?? []);
 
         $totales = $estado['totales'] ?? ['total' => '0.00', 'pagado' => '0.00', 'saldo_exigible' => '0.00'];
-        $estadoVisita = ($estado['sesion']['estado'] ?? 'abierta') === EstadoSesionConsumo::CuentaSolicitada->value ? 'checkout' : 'open';
+        $estadoSesionRaw = (string) ($estado['sesion']['estado'] ?? 'abierta');
+        $estadoVisita = match ($estadoSesionRaw) {
+            EstadoSesionConsumo::CuentaSolicitada->value => 'checkout',
+            EstadoSesionConsumo::Pagada->value => 'paid',
+            EstadoSesionConsumo::Cerrada->value => 'closed',
+            default => 'open',
+        };
 
         return [
             'table' => $estado['mesa'] !== null ? [
@@ -419,6 +457,7 @@ class DiningController extends Controller
             'paid' => (float) ($totales['pagado'] ?? 0),
             'balance' => (float) ($totales['saldo_exigible'] ?? 0),
             'my_total' => (float) ($estado['mi_consumo'] ?? 0),
+            'my_balance' => (float) ($estado['mi_consumo'] ?? 0),
             'niubiz_available' => (bool) ($estado['pasarela_disponible'] ?? false),
         ];
     }

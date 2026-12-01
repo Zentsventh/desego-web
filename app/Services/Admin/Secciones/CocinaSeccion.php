@@ -59,13 +59,19 @@ class CocinaSeccion implements SeccionAdmin
             $siguienteEstado = collect(EstadoPreparacion::from($item['estado'])->siguientesPermitidos())
                 ->first(static fn (EstadoPreparacion $estado): bool => $estado !== EstadoPreparacion::Cancelada);
 
+            $resumenPlato = ($item['cantidad'] ?? 1).'x '.($item['descripcion_snapshot'] ?? '');
+            $origen = $item['origen_etiqueta'] ?? ($item['mesa_etiqueta'] ?? ucfirst((string) ($item['pedido_modalidad'] ?? $item['modalidad'] ?? '')));
+
             return [
                 'id' => (int) $item['id'],
                 'preparacion_id' => (int) $item['id'],
                 'order_number' => $item['pedido_codigo'] ?? ('PED-'.str_pad((string) ($item['pedido_id'] ?? 0), 6, '0', STR_PAD_LEFT)),
-                'product_name' => ($item['cantidad'] ?? 1).'x '.($item['descripcion_snapshot'] ?? ''),
+                'customer_name' => $origen !== '' ? $origen : 'Salón',
+                'order_type' => ucfirst((string) ($item['pedido_modalidad'] ?? 'salon')),
+                'item_summary' => $resumenPlato,
+                'product_name' => $resumenPlato,
                 'category' => $item['estacion_nombre'] ?? '',
-                'table_label' => $item['origen_etiqueta'] ?? ($item['mesa_etiqueta'] ?? ucfirst((string) ($item['modalidad'] ?? ''))),
+                'table_label' => $origen,
                 'status' => $estadoUi,
                 'estado' => (string) $item['estado'],
                 'next_status' => $siguienteEstado === null ? null : [

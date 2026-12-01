@@ -405,7 +405,11 @@ export default function AdminRecordTable({
 
     const pageSize = 10;
     const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-    const current = filtered.slice((page - 1) * pageSize, page * pageSize);
+    const safePage = Math.min(page, totalPages);
+    const current = filtered.slice(
+        (safePage - 1) * pageSize,
+        safePage * pageSize,
+    );
     const isOrderTable = ["pedidos", "cocina", "delivery"].includes(section);
 
     return (

@@ -586,18 +586,17 @@ export function Checkout({
     const [quote, setQuote] = useState<CheckoutQuote | null>(null);
 
     const effectiveDeliveryZones = useMemo<DeliveryZone[]>(() => {
-        const hasOfficialInProps =
-            Array.isArray(deliveryZones) &&
-            deliveryZones.some(
-                (z) => z.color || (z.name && z.name.startsWith("Zone")),
-            );
-        const baseList: DeliveryZone[] = hasOfficialInProps
+        const hasBackendZones =
+            Array.isArray(deliveryZones) && deliveryZones.length > 0;
+        const baseList: DeliveryZone[] = hasBackendZones
             ? deliveryZones
             : (officialDeliveryZones as DeliveryZone[]);
 
         return baseList.map((z) => {
             const official = officialDeliveryZones.find(
-                (oz) => oz.id === z.id || oz.name === z.name,
+                (oz) =>
+                    oz.id === z.id ||
+                    oz.name?.toLowerCase() === z.name?.toLowerCase(),
             );
             return {
                 ...z,
@@ -625,8 +624,15 @@ export function Checkout({
     }, [deliveryZones]);
 
     const [selectedZoneId, setSelectedZoneId] = useState(
-        String(effectiveDeliveryZones[0]?.id || "1238219"),
+        String(effectiveDeliveryZones[0]?.id ?? ""),
     );
+    const [lastOrderSnapshot, setLastOrderSnapshot] = useState<{
+        items: typeof cart.items;
+        subtotal: number;
+        total: number;
+        discount: number;
+        delivery: number;
+    } | null>(null);
     const selectedZone =
         effectiveDeliveryZones.find(
             (z) => Number(z.id) === Number(selectedZoneId),
@@ -828,6 +834,15 @@ export function Checkout({
 
     useEffect(() => {
         if (flash?.result?.type === "order") {
+            if (cart.items.length > 0) {
+                setLastOrderSnapshot({
+                    items: [...cart.items],
+                    subtotal: cart.subtotal,
+                    total,
+                    discount: quote?.discount ?? 0,
+                    delivery,
+                });
+            }
             setStage("success");
             cart.clear();
             form.setData("checkout_key", crypto.randomUUID());
@@ -866,6 +881,22 @@ export function Checkout({
         const waNumber =
             (social?.whatsapp_phone || "+51988262351").replace(/\D+/g, "") ||
             "51988262351";
+        const snapshotItems =
+            cart.items.length > 0
+                ? cart.items
+                : (lastOrderSnapshot?.items ?? []);
+        const snapshotSubtotal =
+            cart.items.length > 0
+                ? cart.subtotal
+                : (lastOrderSnapshot?.subtotal ?? 0);
+        const snapshotDiscount =
+            cart.items.length > 0
+                ? (quote?.discount ?? 0)
+                : (lastOrderSnapshot?.discount ?? 0);
+        const snapshotTotal =
+            cart.items.length > 0
+                ? total
+                : (lastOrderSnapshot?.total ?? total);
         const msgParts = [
             "🌊 *NUEVO PEDIDO - DESEGO CEVICHERÍA*",
             "━━━━━━━━━━━━━━━━━━━━",
@@ -898,7 +929,7 @@ export function Checkout({
             orderCode ? `🔖 *Código de orden:* ${orderCode}` : null,
             "",
             "🛒 *Platos seleccionados:*",
-            ...cart.items.map((item) => {
+            ...snapshotItems.map((item) => {
                 const opts = item.selected_options?.length
                     ? ` [${item.selected_options.map((o) => o.name).join(", ")}]`
                     : "";
@@ -907,12 +938,12 @@ export function Checkout({
             }),
             "",
             "━━━━━━━━━━━━━━━━━━━━",
-            `💵 *Subtotal:* ${money(cart.subtotal)}`,
+            `💵 *Subtotal:* ${money(snapshotSubtotal)}`,
             mode === "Delivery" ? `🛵 *Envío:* ${deliveryDisplay()}` : null,
-            (quote?.discount ?? 0) > 0
-                ? `🎟️ *Descuento:* -${money(quote?.discount ?? 0)}`
+            snapshotDiscount > 0
+                ? `🎟️ *Descuento:* -${money(snapshotDiscount)}`
                 : null,
-            `💰 *TOTAL GENERAL:* ${money(total)}`,
+            `💰 *TOTAL GENERAL:* ${money(snapshotTotal)}`,
             form.data.notes ? `📝 *Indicaciones:* ${form.data.notes}` : null,
             "",
             `_DeSego Cevichería · ${social?.address || "UCV 19, Lote 13, Zona A, Huaycán, Ate"}_`,
@@ -1272,30 +1303,6 @@ export function Checkout({
                                                     <span className="dg-mode-text">
                                                         <strong>Recoger</strong>
                                                         <small>En local</small>
-                                                    </span>
-                                                </button>
-                                            )}
-                                            {services.dine_in_enabled !==
-                                                false && (
-                                                <button
-                                                    type="button"
-                                                    className={`dg-mode-btn ${mode === "Consumo en local" ? "is-active" : ""}`}
-                                                    onClick={() =>
-                                                        setMode(
-                                                            "Consumo en local",
-                                                        )
-                                                    }
-                                                >
-                                                    <span className="dg-mode-icon-wrap">
-                                                        <UtensilsCrossed
-                                                            size={15}
-                                                        />
-                                                    </span>
-                                                    <span className="dg-mode-text">
-                                                        <strong>
-                                                            En salón
-                                                        </strong>
-                                                        <small>Para mesa</small>
                                                     </span>
                                                 </button>
                                             )}

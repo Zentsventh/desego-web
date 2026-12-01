@@ -32,20 +32,28 @@ class PagosAtencionApiController extends Controller
         abort_unless($actor !== null, 401, 'Debes iniciar sesión para iniciar un cobro.');
 
         $clave = trim((string) $request->header('Idempotency-Key', ''));
-        if ($clave === '') {
-            throw ValidationException::withMessages(['Idempotency-Key' => 'Envía una clave de idempotencia.']);
+        if ($clave === '' || mb_strlen($clave) > 130) {
+            throw ValidationException::withMessages(['Idempotency-Key' => 'Envía una clave de idempotencia válida (1 a 130 caracteres).']);
         }
 
         $detalle = $pedidos->obtenerDetalleAutorizado((int) $id, $actor, $request->header('X-Dining-Token'));
         $medio = MedioPago::tryFrom((string) $request->input('medio', MedioPago::TarjetaNiubiz->value)) ?? MedioPago::TarjetaNiubiz;
+        $esCajero = $actor->esPersonal() && $actor->puede(Permiso::CajaCobrar);
+        if (! $esCajero && $medio !== MedioPago::TarjetaNiubiz) {
+            abort(403, 'Solo el personal de caja puede registrar medios de pago presenciales.');
+        }
+        if ($medio === MedioPago::TarjetaNiubiz && ! $pagos->disponiblePasarela()) {
+            abort(503, 'La pasarela Niubiz no está disponible en este momento.');
+        }
 
+        $montoSolicitado = ($esCajero && $request->filled('monto')) ? (string) $request->input('monto') : null;
         $pago = $pagos->iniciarPagoCuenta(
             (int) $detalle['cuenta_id'],
             $medio,
             $clave,
             (int) $id,
             $actor,
-            $request->filled('monto') ? (string) $request->input('monto') : null,
+            $montoSolicitado,
         );
 
         return ApiRespuesta::ok([
@@ -83,11 +91,19 @@ class PagosAtencionApiController extends Controller
         }
 
         $clave = trim((string) $request->header('Idempotency-Key', ''));
-        if ($clave === '') {
-            throw ValidationException::withMessages(['Idempotency-Key' => 'Envía una clave de idempotencia.']);
+        if ($clave === '' || mb_strlen($clave) > 130) {
+            throw ValidationException::withMessages(['Idempotency-Key' => 'Envía una clave de idempotencia válida (1 a 130 caracteres).']);
         }
 
         $medio = MedioPago::tryFrom((string) $request->input('medio', MedioPago::TarjetaNiubiz->value)) ?? MedioPago::TarjetaNiubiz;
+        $esCajero = $actor !== null && $actor->esPersonal() && $actor->puede(Permiso::CajaCobrar);
+        if (! $esCajero && $medio !== MedioPago::TarjetaNiubiz) {
+            abort(403, 'Solo el personal de caja puede registrar medios de pago presenciales.');
+        }
+        if ($medio === MedioPago::TarjetaNiubiz && ! $pagos->disponiblePasarela()) {
+            abort(503, 'La pasarela Niubiz no está disponible en este momento.');
+        }
+
         $pago = $pagos->iniciarPagoCuenta(
             (int) $id,
             $medio,

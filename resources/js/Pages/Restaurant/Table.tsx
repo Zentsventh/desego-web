@@ -1853,16 +1853,22 @@ export default function Table({
                                                         </p>
                                                     </div>
                                                 </div>
-                                                <a
-                                                    href={`/mesa-pago#${token}`}
-                                                    className="dining-btn-niubiz"
-                                                >
-                                                    Pagar con Niubiz{" "}
-                                                    {state.niubiz_sandbox
-                                                        ? "(Demo)"
-                                                        : ""}
-                                                    <ArrowUpRight size={17} />
-                                                </a>
+                                                {state.niubiz_available ? (
+                                                    <a
+                                                        href={`/mesa-pago#${token}`}
+                                                        className="dining-btn-niubiz"
+                                                    >
+                                                        Pagar con Niubiz{" "}
+                                                        {state.niubiz_sandbox
+                                                            ? "(Demo)"
+                                                            : ""}
+                                                        <ArrowUpRight size={17} />
+                                                    </a>
+                                                ) : (
+                                                    <span className="dining-niubiz-unavailable">
+                                                        Pago en línea no disponible en este momento. Solicita la cuenta al mozo.
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
                                     )}

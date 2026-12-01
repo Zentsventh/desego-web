@@ -288,6 +288,17 @@ class UsuariosAdminService
             ]);
         }
 
+        $codigosActualesObjetivo = DB::table('usuarios_roles')
+            ->join('roles', 'roles.id', '=', 'usuarios_roles.rol_id')
+            ->where('usuarios_roles.usuario_id', $usuarioId)
+            ->pluck('roles.codigo')
+            ->map(static fn (mixed $c): string => (string) $c)
+            ->all();
+
+        if (in_array(Rol::Administrador->value, $codigosActualesObjetivo, true) && ! $actor->esAdministrador()) {
+            abort(403, 'Solo un administrador puede modificar una cuenta de administrador.');
+        }
+
         $codigosRoles = $rolesFilas->pluck('codigo')->map(static fn (mixed $c): string => (string) $c)->values()->all();
         if (in_array(Rol::Administrador->value, $codigosRoles, true) && ! $actor->esAdministrador()) {
             abort(403, 'Solo un administrador puede asignar el rol de administrador.');
@@ -330,6 +341,9 @@ class UsuariosAdminService
 
             $soloCliente = $codigosRoles === [Rol::Cliente->value];
             if ($soloCliente) {
+                DB::table('empleados')->where('usuario_id', $usuarioId)->update([
+                    'estado' => EstadoUsuario::Inactivo->value,
+                ]);
                 $fichaCliente = DB::table('clientes')->where('usuario_id', $usuarioId)->first(['id']);
                 if ($fichaCliente !== null) {
                     DB::table('clientes')->where('id', $fichaCliente->id)->update([
@@ -403,6 +417,10 @@ class UsuariosAdminService
             ->pluck('roles.codigo')
             ->map(static fn (mixed $c): string => (string) $c)
             ->all();
+
+        if (in_array(Rol::Administrador->value, $codigosActuales, true) && ! $actor->esAdministrador()) {
+            abort(403, 'Solo un administrador puede cambiar el estado de otro administrador.');
+        }
 
         $this->protegerUltimoAdministrador($usuarioId, $estado, $codigosActuales);
 
@@ -574,6 +592,13 @@ class UsuariosAdminService
             ]);
         }
 
+        if (! $actor->esAdministrador()) {
+            $noAutorizados = array_diff($validados['permisos'], $actor->permisos);
+            if ($noAutorizados !== []) {
+                abort(403, 'No puedes asignar permisos que no posees.');
+            }
+        }
+
         return DB::transaction(function () use ($actor, $validados, $mapaPermisos): int {
             $rolId = (int) DB::table('roles')->insertGetId([
                 'codigo' => $validados['codigo'],
@@ -643,6 +668,13 @@ class UsuariosAdminService
             throw ValidationException::withMessages([
                 'permissions' => 'Uno o más permisos seleccionados no existen en la matriz oficial.',
             ]);
+        }
+
+        if (! $actor->esAdministrador()) {
+            $noAutorizados = array_diff($validados['permisos'], $actor->permisos);
+            if ($noAutorizados !== []) {
+                abort(403, 'No puedes asignar permisos que no posees.');
+            }
         }
 
         DB::transaction(function () use ($actor, $rolId, $rol, $validados, $mapaPermisos): void {

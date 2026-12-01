@@ -235,6 +235,24 @@ class DespachoService
             $detallesPorPedido[(int) $det->pedido_id][] = $det;
         }
 
+        $detalleIds = $detRows->pluck('id')->map(static fn (mixed $v): int => (int) $v)->all();
+        $extrasPorDetalle = [];
+        if ($detalleIds !== []) {
+            $extrasRows = DB::table('opciones_detalle_pedido')
+                ->whereIn('detalle_id', $detalleIds)
+                ->groupBy('detalle_id')
+                ->selectRaw('detalle_id, COALESCE(SUM(cantidad * precio_unitario), 0) as extra')
+                ->pluck('extra', 'detalle_id');
+            foreach ($extrasRows as $did => $extraVal) {
+                $extrasPorDetalle[(int) $did] = (float) $extraVal;
+            }
+        }
+
+        $cuentaIds = $filas->pluck('cuenta_id')->map(static fn (mixed $v): int => (int) $v)->unique()->all();
+        $cuentasPagadas = $cuentaIds !== []
+            ? DB::table('cuentas')->whereIn('id', $cuentaIds)->where('estado', 'pagada')->pluck('id')->flip()->all()
+            : [];
+
         $resultado = [];
         foreach ($filas as $fila) {
             $despachoId = (int) $fila->id;
@@ -244,7 +262,8 @@ class DespachoService
 
             foreach ($detallesPorPedido[$pedidoId] ?? [] as $det) {
                 $resumenItems[] = sprintf('%d × %s', (int) $det->cantidad, (string) $det->descripcion_snapshot);
-                $subtotalItems += max(0.0, (float) $det->precio_unitario - (float) $det->descuento_unitario) * (int) $det->cantidad;
+                $extraUnit = $extrasPorDetalle[(int) $det->id] ?? 0.0;
+                $subtotalItems += max(0.0, (float) $det->precio_unitario - (float) $det->descuento_unitario + $extraUnit) * (int) $det->cantidad;
             }
 
             $totalConEnvio = round($subtotalItems + (float) $fila->tarifa_aplicada, 2);
@@ -254,6 +273,7 @@ class DespachoService
                 'pedido_id' => $pedidoId,
                 'pedido_codigo' => 'D-'.str_pad((string) $pedidoId, 6, '0', STR_PAD_LEFT),
                 'pedido_estado' => (string) $fila->pedido_estado,
+                'estado_pago' => isset($cuentasPagadas[(int) $fila->cuenta_id]) ? 'Pagado' : 'Pendiente',
                 'cuenta_id' => (int) $fila->cuenta_id,
                 'zona_id' => (int) $fila->zona_id,
                 'zona_nombre' => (string) $fila->zona_nombre,
@@ -551,6 +571,13 @@ class DespachoService
                 DB::table('pedidos')->where('id', $pedido->id)->update([
                     'estado' => EstadoPedido::Entregado->value,
                 ]);
+                $detIds = DB::table('detalles_pedido')->where('pedido_id', $pedido->id)->pluck('id');
+                if ($detIds->isNotEmpty()) {
+                    DB::table('preparaciones')
+                        ->whereIn('detalle_id', $detIds)
+                        ->where('estado', 'lista')
+                        ->update(['estado' => 'servida']);
+                }
                 DB::table('eventos_pedido')->insert([
                     'pedido_id' => (int) $pedido->id,
                     'usuario_id' => $actor->usuarioId,
@@ -623,7 +650,7 @@ class DespachoService
             ]);
 
             $nuevoEstado = (string) $despacho->estado;
-            if ($marcarFallido && $nuevoEstado !== EstadoDespacho::Entregado->value) {
+            if ($marcarFallido && in_array($nuevoEstado, [EstadoDespacho::Empaquetado->value, EstadoDespacho::EnRuta->value], true)) {
                 $nuevoEstado = EstadoDespacho::Fallido->value;
                 DB::table('despachos')->where('id', $despachoId)->update([
                     'estado' => $nuevoEstado,
@@ -734,20 +761,24 @@ class DespachoService
 
             $pagoId = $pagoExistente !== null ? (int) $pagoExistente->id : null;
 
-            if ($pagoId === null && $montoEfectivo !== null && (float) $montoEfectivo > 0) {
-                if (! app()->bound(PagosContrato::class)) {
-                    abort(409, 'El servicio de pagos no está disponible para registrar el cobro en efectivo.');
+            if ($pagoId === null) {
+                if ($montoEfectivo !== null && (float) $montoEfectivo > 0) {
+                    if (! app()->bound(PagosContrato::class)) {
+                        abort(409, 'El servicio de pagos no está disponible para registrar el cobro en efectivo.');
+                    }
+                    $cobro = app(PagosContrato::class)->registrarCobroPresencial(
+                        cuentaId: (int) $pedido->cuenta_id,
+                        medio: MedioPago::Efectivo,
+                        monto: ApiRespuesta::monto($montoEfectivo),
+                        claveIdempotencia: $claveIdempotencia ?? ('liquidacion-despacho-'.$despachoId),
+                        actor: $actor,
+                        despachoId: $despachoId,
+                        recaudadoPorEmpleadoId: $despacho->repartidor_id !== null ? (int) $despacho->repartidor_id : null,
+                    );
+                    $pagoId = (int) $cobro['pago_id'];
+                } elseif (app()->bound(PagosContrato::class) && (float) app(PagosContrato::class)->saldoExigible((int) $pedido->cuenta_id) > 0.009) {
+                    abort(422, 'Debes indicar el monto en efectivo recaudado para liquidar una cuenta con saldo pendiente.');
                 }
-                $cobro = app(PagosContrato::class)->registrarCobroPresencial(
-                    cuentaId: (int) $pedido->cuenta_id,
-                    medio: MedioPago::Efectivo,
-                    monto: ApiRespuesta::monto($montoEfectivo),
-                    claveIdempotencia: $claveIdempotencia ?? ('liquidacion-despacho-'.$despachoId),
-                    actor: $actor,
-                    despachoId: $despachoId,
-                    recaudadoPorEmpleadoId: $despacho->repartidor_id !== null ? (int) $despacho->repartidor_id : null,
-                );
-                $pagoId = (int) $cobro['pago_id'];
             }
 
             $ahora = CarbonImmutable::now('UTC');

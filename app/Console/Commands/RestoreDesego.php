@@ -53,7 +53,10 @@ class RestoreDesego extends Command
                 throw new RuntimeException('Autenticación GCM fallida o clave de respaldo incorrecta.');
             }
 
-            $this->call('desego:backup');
+            $backupCodigo = $this->call('desego:backup');
+            if ($backupCodigo !== self::SUCCESS) {
+                throw new RuntimeException('No se pudo crear el respaldo preventivo antes de restaurar.');
+            }
 
             $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
             $ejecutadas = 0;

@@ -680,7 +680,7 @@ export default function Account({ account }: AccountPageProps) {
                         <button
                             type="button"
                             className="dg-account-club-preview"
-                            onClick={() => selectSection("loyalty")}
+                            onClick={() => selectSection("orders")}
                         >
                             <span className="dg-account-club-icon">
                                 <Award size={18} />
@@ -759,7 +759,7 @@ export default function Account({ account }: AccountPageProps) {
                                                 type="button"
                                                 className="dg-account-hero-points-badge"
                                                 onClick={() =>
-                                                    selectSection("loyalty")
+                                                    selectSection("orders")
                                                 }
                                                 title="Ver Club DeSego y Puntos"
                                             >
@@ -866,7 +866,7 @@ export default function Account({ account }: AccountPageProps) {
                                 <button
                                     type="button"
                                     className="dg-stat-card"
-                                    onClick={() => selectSection("loyalty")}
+                                    onClick={() => selectSection("orders")}
                                 >
                                     <div className="dg-stat-icon-wrap dg-stat-icon-gold">
                                         <Award size={20} />
@@ -1206,10 +1206,14 @@ export default function Account({ account }: AccountPageProps) {
                                                         </div>
                                                         <div className="dg-order-date">
                                                             {new Date(
-                                                                order.created_at.replace(
-                                                                    " ",
-                                                                    "T",
-                                                                ) + "Z",
+                                                                /(?:Z|[+-]\d{2}:?\d{2})$/i.test(
+                                                                    order.created_at,
+                                                                )
+                                                                    ? order.created_at
+                                                                    : order.created_at.replace(
+                                                                          " ",
+                                                                          "T",
+                                                                      ) + "Z",
                                                             ).toLocaleString(
                                                                 "es-PE",
                                                                 {

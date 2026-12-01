@@ -635,9 +635,12 @@ export default function AdminEditor({
                                     </label>
                                 </div>
                                 {!editing &&
-                                    auth?.user?.permissions?.includes(
-                                        "inventory.manage",
-                                    ) && (
+                                    (auth?.user?.permissions?.includes(
+                                        "catalogo.administrar",
+                                    ) ||
+                                        auth?.user?.permissions?.includes(
+                                            "inventory.manage",
+                                        )) && (
                                         <label className="glass-field">
                                             Stock inicial
                                             <input
@@ -2877,9 +2880,12 @@ export default function AdminEditor({
                                 }
                             />
                         </label>
-                        {auth?.user?.permissions?.includes(
-                            "delivery.manage",
-                        ) && (
+                        {(auth?.user?.permissions?.includes(
+                            "despacho.actualizar",
+                        ) ||
+                            auth?.user?.permissions?.includes(
+                                "delivery.manage",
+                            )) && (
                             <>
                                 <label className="glass-field">
                                     Repartidor asignado
@@ -4112,8 +4118,11 @@ export default function AdminEditor({
                                 {data.roles
                                     ?.filter(
                                         (r: any) =>
-                                            r.code !== "admin" ||
-                                            auth?.user?.role_code === "admin",
+                                            r.code !== "admin" &&
+                                            r.code !== "administrador" ||
+                                            auth?.user?.role_code === "admin" ||
+                                            auth?.user?.role_code ===
+                                                "administrador",
                                     )
                                     .map((r: any) => (
                                         <option key={r.id} value={r.id}>
@@ -4124,9 +4133,12 @@ export default function AdminEditor({
                         </label>
                         {editing &&
                             !editing.is_self &&
-                            auth?.user?.permissions?.includes(
-                                "users.deactivate",
-                            ) && (
+                            (auth?.user?.permissions?.includes(
+                                "roles.administrar",
+                            ) ||
+                                auth?.user?.permissions?.includes(
+                                    "users.deactivate",
+                                )) && (
                                 <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
                                     <button
                                         type="button"

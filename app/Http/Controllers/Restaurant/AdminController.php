@@ -99,7 +99,8 @@ class AdminController extends Controller
         $actor = $identidad->actor($request);
         abort_unless($actor !== null && $actor->esPersonal() && $actor->puede(Permiso::ReporteVer), 403);
 
-        $tipo = (string) $request->query('tipo', 'diario');
+        $tipoEntrada = strtolower(trim((string) $request->query('tipo', 'diario')));
+        $tipo = preg_replace('/[^a-z0-9_-]/', '', $tipoEntrada) ?: 'diario';
         $csv = $informes->exportarCsv($actor, $request->query(), $tipo);
         $nombre = 'desego-reporte-'.$tipo.'-'.now('America/Lima')->format('Ymd-His').'.csv';
 
@@ -113,7 +114,7 @@ class AdminController extends Controller
     {
         $actor = $identidad->actor($request);
         abort_unless(
-            $actor !== null && (
+            $actor !== null && $actor->esPersonal() && (
                 $actor->esAdministrador()
                 || $actor->puede(Permiso::CatalogoAdministrar)
                 || $actor->puede(Permiso::ConfiguracionAdministrar)

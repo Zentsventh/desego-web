@@ -81,7 +81,7 @@ class SqlDump
                     throw new InvalidArgumentException('INSERT sin tabla declarada: '.$matches[1]);
                 }
                 $data[] = $statement;
-            } elseif (! preg_match('/^(SET\s|START TRANSACTION$|COMMIT$)/i', $statement)) {
+            } elseif (! preg_match('/^(DROP TABLE IF EXISTS `[a-zA-Z0-9_]+`|SET\s|START TRANSACTION$|COMMIT$)/i', $statement)) {
                 throw new InvalidArgumentException('Sentencia SQL no admitida en el respaldo.');
             }
         }

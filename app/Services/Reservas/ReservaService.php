@@ -524,6 +524,11 @@ class ReservaService
                 'Solo se pueden reprogramar reservas retenidas o confirmadas.',
             );
 
+            if ($estadoActual === EstadoReserva::Retenida && $reserva->retencion_expira_en !== null) {
+                $expiraUtc = CarbonImmutable::parse((string) $reserva->retencion_expira_en, 'UTC');
+                abort_if(CarbonImmutable::now('UTC')->greaterThanOrEqualTo($expiraUtc), 409, 'La retención de la reserva ya expiró.');
+            }
+
             $personas = isset($datos['personas']) || isset($datos['people']) || isset($datos['guest_count'])
                 ? max(1, min(40, (int) ($datos['personas'] ?? $datos['people'] ?? $datos['guest_count'])))
                 : (int) $reserva->personas;
@@ -535,7 +540,10 @@ class ReservaService
                 ? max(30, min(360, (int) $datos['duration_minutes']))
                 : $this->disponibilidad->duracionConsumo($personas);
 
-            if (! $nuevoInicioUtc->equalTo(CarbonImmutable::parse((string) $reserva->inicio_en, 'UTC'))) {
+            $cambioHorarioOPersonas = ! $nuevoInicioUtc->equalTo(CarbonImmutable::parse((string) $reserva->inicio_en, 'UTC'))
+                || $personas !== (int) $reserva->personas
+                || isset($datos['duration_minutes']);
+            if ($cambioHorarioOPersonas) {
                 $this->disponibilidad->validarVentanaReserva($nuevoInicioUtc, $personas, $duracionConsumo);
             }
 
@@ -965,24 +973,48 @@ class ReservaService
             ->map(static fn (mixed $id): int => (int) $id)
             ->all();
 
-        if ($vencidasIds === []) {
-            return 0;
+        if ($vencidasIds !== []) {
+            DB::table('reservas')
+                ->whereIn('id', $vencidasIds)
+                ->update(['estado' => EstadoReserva::Expirada->value]);
+
+            DB::table('bloqueos_mesa')
+                ->whereIn('reserva_id', $vencidasIds)
+                ->where('estado', EstadoBloqueoMesa::Retenido->value)
+                ->update(['estado' => EstadoBloqueoMesa::Expirado->value]);
+
+            foreach ($vencidasIds as $id) {
+                $this->auditoria->registrar(null, 'reserva.expirada', 'reservas', $id, ['motivo' => 'retencion_vencida']);
+            }
         }
 
-        DB::table('reservas')
-            ->whereIn('id', $vencidasIds)
-            ->update(['estado' => EstadoReserva::Expirada->value]);
+        $toleranciaMinutos = max(0, (int) ($this->parametros->reservas()['tolerancia_minutos'] ?? 15));
+        $corteNoShowUtc = $ahoraUtc->subMinutes($toleranciaMinutos);
+        $noShowIds = DB::table('reservas')
+            ->where('estado', EstadoReserva::Confirmada->value)
+            ->where('inicio_en', '<=', $corteNoShowUtc)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
 
-        DB::table('bloqueos_mesa')
-            ->whereIn('reserva_id', $vencidasIds)
-            ->where('estado', EstadoBloqueoMesa::Retenido->value)
-            ->update(['estado' => EstadoBloqueoMesa::Expirado->value]);
+        if ($noShowIds !== []) {
+            DB::table('reservas')
+                ->whereIn('id', $noShowIds)
+                ->update(['estado' => EstadoReserva::Expirada->value]);
 
-        foreach ($vencidasIds as $id) {
-            $this->auditoria->registrar(null, 'reserva.expirada', 'reservas', $id, []);
+            DB::table('bloqueos_mesa')
+                ->whereIn('reserva_id', $noShowIds)
+                ->whereIn('estado', [EstadoBloqueoMesa::Confirmado->value, EstadoBloqueoMesa::Retenido->value])
+                ->update(['estado' => EstadoBloqueoMesa::Expirado->value]);
+
+            foreach ($noShowIds as $id) {
+                $this->auditoria->registrar(null, 'reserva.expirada', 'reservas', $id, ['motivo' => 'no_show']);
+            }
         }
 
-        return count($vencidasIds);
+        return count($vencidasIds) + count($noShowIds);
     }
 
     /**
@@ -1235,7 +1267,8 @@ class ReservaService
         $anticipoPorMesa = round((float) ($configuracion['anticipo_monto'] ?? 10.0), 2);
         $toleranciaMinutos = max(0, (int) ($configuracion['tolerancia_minutos'] ?? 15));
 
-        $bloqueosPorReserva = [];
+        $bloqueosActivosPorReserva = [];
+        $bloqueosHistoricosPorReserva = [];
         $bloqueosFilas = DB::table('bloqueos_mesa as b')
             ->join('mesas as m', 'm.id', '=', 'b.mesa_id')
             ->whereIn('b.reserva_id', $reservaIds)
@@ -1246,7 +1279,7 @@ class ReservaService
             $rid = (int) $b->reserva_id;
             $mid = (int) $b->mesa_id;
             $numero = (int) (preg_replace('/\D+/', '', (string) $b->codigo) ?: $mid);
-            $bloqueosPorReserva[$rid][$mid] = [
+            $itemMesa = [
                 'id' => $mid,
                 'codigo' => (string) $b->codigo,
                 'table_number' => $numero,
@@ -1255,6 +1288,10 @@ class ReservaService
                 'capacity' => (int) $b->capacidad,
                 'bloqueo_estado' => (string) $b->bloqueo_estado,
             ];
+            $bloqueosHistoricosPorReserva[$rid][$mid] = $itemMesa;
+            if (in_array((string) $b->bloqueo_estado, [EstadoBloqueoMesa::Retenido->value, EstadoBloqueoMesa::Confirmado->value], true)) {
+                $bloqueosActivosPorReserva[$rid][$mid] = $itemMesa;
+            }
         }
 
         $pagosPorReserva = [];
@@ -1290,7 +1327,7 @@ class ReservaService
             $duracionMinutos = max(1, (int) $inicioUtc->diffInMinutes($finUtc));
             $limiteLlegadaUtc = $inicioUtc->addMinutes($toleranciaMinutos);
 
-            $mesas = array_values($bloqueosPorReserva[$id] ?? []);
+            $mesas = array_values($bloqueosActivosPorReserva[$id] ?? $bloqueosHistoricosPorReserva[$id] ?? []);
             $primeraMesaId = $mesas[0]['id'] ?? null;
             $etiquetasMesas = array_map(static fn (array $m): string => $m['label'], $mesas);
             $etiquetaResumen = $etiquetasMesas !== [] ? implode(' + ', $etiquetasMesas) : null;

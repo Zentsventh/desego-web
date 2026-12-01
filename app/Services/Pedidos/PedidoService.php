@@ -265,17 +265,43 @@ class PedidoService implements ComandasContrato
                 $cuentaId = null;
 
                 if ($modalidad === ModalidadPedido::Salon->value) {
-                    if (! empty($entrada['sesion_id'])) {
+                    $sesionId = ! empty($entrada['sesion_id']) ? (int) $entrada['sesion_id'] : 0;
+                    $esPersonalSalon = $actor !== null
+                        && $actor->esPersonal()
+                        && ($actor->puede(Permiso::ComandaCrear) || $actor->puede(Permiso::MesaAtender));
+
+                    if (! $esPersonalSalon) {
+                        $tokenMesa = trim((string) ($entrada['_token_mesa'] ?? ''));
+                        abort_unless($tokenMesa !== '' && $sesionId > 0, 403, 'Se requiere autorización de salón o token de mesa válido.');
+                        $participante = DB::table('participantes_sesion')
+                            ->where('sesion_id', $sesionId)
+                            ->where('token_hash', hash('sha256', $tokenMesa))
+                            ->where('estado', 'activo')
+                            ->first(['id', 'cliente_id']);
+                        abort_unless($participante !== null, 403, 'No tienes autorización para registrar pedidos en esta sesión.');
+                        $participanteId = (int) $participante->id;
+                        if ($clienteId === null && $participante->cliente_id !== null) {
+                            $clienteId = (int) $participante->cliente_id;
+                        }
+                    }
+
+                    if ($sesionId > 0) {
                         $cuentaId = (int) DB::table('cuentas')
-                            ->where('sesion_id', (int) $entrada['sesion_id'])
+                            ->where('sesion_id', $sesionId)
                             ->where('estado', EstadoCuenta::Abierta->value)
                             ->lockForUpdate()
                             ->value('id');
                     }
                     abort_unless($cuentaId !== null && $cuentaId > 0, 409, 'La mesa debe contar con una sesión y cuenta abiertas.');
                 } else {
-                    if ($clienteId === null && ! empty($entrada['cliente_id'])) {
-                        $clienteId = (int) $entrada['cliente_id'];
+                    if ($clienteId === null && ! empty($entrada['cliente_id']) && $actor !== null && $actor->esPersonal()) {
+                        $clienteCandidato = (int) $entrada['cliente_id'];
+                        $existeCliente = DB::table('clientes')
+                            ->where('id', $clienteCandidato)
+                            ->where('estado', 'activo')
+                            ->exists();
+                        abort_unless($existeCliente, 422, 'El cliente indicado no existe o no está activo.');
+                        $clienteId = $clienteCandidato;
                     }
                     if ($clienteId === null) {
                         $contacto = Validator::make($entrada, [
@@ -327,10 +353,26 @@ class PedidoService implements ComandasContrato
                         'direccion' => ['required', 'string', 'min:4', 'max:250'],
                     ])->validate();
 
+                    $direccionClienteId = null;
+                    if (! empty($entrada['direccion_cliente_id'])) {
+                        $candidataDirId = (int) $entrada['direccion_cliente_id'];
+                        $pertenece = DB::table('direcciones_cliente')
+                            ->where('id', $candidataDirId)
+                            ->where('cliente_id', $clienteId)
+                            ->where('activa', 1)
+                            ->exists();
+                        if (! $pertenece) {
+                            throw ValidationException::withMessages([
+                                'direccion_cliente_id' => 'La dirección seleccionada no pertenece al cliente o está inactiva.',
+                            ]);
+                        }
+                        $direccionClienteId = $candidataDirId;
+                    }
+
                     DB::table('despachos')->insert([
                         'pedido_id' => $pedidoId,
                         'zona_id' => (int) $entrada['zona_id'],
-                        'direccion_cliente_id' => isset($entrada['direccion_cliente_id']) ? (int) $entrada['direccion_cliente_id'] : null,
+                        'direccion_cliente_id' => $direccionClienteId,
                         'direccion_snapshot' => trim((string) $validadoDir['direccion']),
                         'estado' => EstadoDespacho::Pendiente->value,
                         'tarifa_aplicada' => $cotizacion['delivery_fee'],
@@ -745,12 +787,19 @@ class PedidoService implements ComandasContrato
                 abort_unless($despachoEntregado, 409, 'Los pedidos delivery deben confirmarse desde el módulo de Despacho.');
             }
 
+            if ($estadoDestino === EstadoPedido::Entregado) {
+                $detalleIds = DB::table('detalles_pedido')->where('pedido_id', $pedidoId)->pluck('id');
+                if ($detalleIds->isNotEmpty()) {
+                    DB::table('preparaciones')
+                        ->whereIn('detalle_id', $detalleIds)
+                        ->where('estado', EstadoPreparacion::Lista->value)
+                        ->update(['estado' => EstadoPreparacion::Servida->value]);
+                }
+            }
+
             if (in_array($estadoDestino, [EstadoPedido::Cancelado, EstadoPedido::Rechazado], true)) {
                 $motivoLimpio = trim((string) ($motivo ?? 'Cancelación administrativa'));
-                DB::table('preparaciones')
-                    ->whereIn('detalle_id', DB::table('detalles_pedido')->where('pedido_id', $pedidoId)->pluck('id'))
-                    ->whereNotIn('estado', [EstadoPreparacion::Servida->value, EstadoPreparacion::Cancelada->value])
-                    ->update(['estado' => EstadoPreparacion::Cancelada->value]);
+                $this->limpiarRecursosPedidoCancelado($pedidoId, (int) $pedido->cuenta_id);
             } else {
                 $motivoLimpio = $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null;
             }
@@ -803,6 +852,7 @@ class PedidoService implements ComandasContrato
             );
 
             DB::table('pedidos')->where('id', $pedidoId)->update(['estado' => EstadoPedido::Cancelado->value]);
+            $this->limpiarRecursosPedidoCancelado($pedidoId, (int) $pedido->cuenta_id);
             DB::table('eventos_pedido')->insert([
                 'pedido_id' => $pedidoId,
                 'usuario_id' => $actor->usuarioId,
@@ -815,6 +865,47 @@ class PedidoService implements ComandasContrato
 
             return ['id' => $pedidoId, 'estado' => EstadoPedido::Cancelado->value, 'message' => 'Pedido cancelado correctamente.'];
         });
+    }
+
+    private function limpiarRecursosPedidoCancelado(int $pedidoId, int $cuentaId): void
+    {
+        $detalleIds = DB::table('detalles_pedido')->where('pedido_id', $pedidoId)->pluck('id');
+        if ($detalleIds->isNotEmpty()) {
+            DB::table('preparaciones')
+                ->whereIn('detalle_id', $detalleIds)
+                ->whereNotIn('estado', [EstadoPreparacion::Servida->value, EstadoPreparacion::Cancelada->value])
+                ->update(['estado' => EstadoPreparacion::Cancelada->value]);
+        }
+
+        DB::table('despachos')
+            ->where('pedido_id', $pedidoId)
+            ->whereNotIn('estado', [EstadoDespacho::Entregado->value, EstadoDespacho::Cancelado->value])
+            ->update(['estado' => EstadoDespacho::Cancelado->value]);
+
+        $otrosActivos = DB::table('pedidos')
+            ->where('cuenta_id', $cuentaId)
+            ->where('id', '<>', $pedidoId)
+            ->whereNotIn('estado', [EstadoPedido::Cancelado->value, EstadoPedido::Rechazado->value])
+            ->exists();
+
+        if (! $otrosActivos) {
+            $pagosPendientesIds = DB::table('pagos')
+                ->where('cuenta_id', $cuentaId)
+                ->whereIn('estado', ['creado', 'pendiente'])
+                ->pluck('id')
+                ->all();
+
+            if ($pagosPendientesIds !== []) {
+                DB::table('pagos')
+                    ->whereIn('id', $pagosPendientesIds)
+                    ->update(['estado' => 'anulado']);
+
+                DB::table('intentos_pasarela')
+                    ->whereIn('pago_id', $pagosPendientesIds)
+                    ->whereIn('estado', ['iniciado', 'pendiente'])
+                    ->update(['estado' => 'cancelado']);
+            }
+        }
     }
 
     public static function formatearNumero(int $pedidoId): string

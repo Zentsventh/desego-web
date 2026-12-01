@@ -41,16 +41,17 @@ export function AdminRecordDetailModal({
         return null;
     }
 
-    const canManageCustomers =
+    const isAdmin =
         auth?.user?.role_code === "admin" ||
+        auth?.user?.role_code === "administrador";
+    const canManageCustomers =
+        isAdmin ||
+        auth?.user?.permissions?.includes("configuracion.administrar") ||
+        auth?.user?.permissions?.includes("roles.administrar") ||
         auth?.user?.permissions?.includes("customers.manage") ||
         auth?.user?.permissions?.includes("customer_addresses.manage");
-    const canManageLoyalty =
-        auth?.user?.role_code === "admin" ||
-        auth?.user?.permissions?.includes("loyalty.manage");
-    const canManagePurchases =
-        auth?.user?.role_code === "admin" ||
-        auth?.user?.permissions?.includes("purchases.manage");
+    const canManageLoyalty = false;
+    const canManagePurchases = false;
 
     const recordTitle =
         row.full_name ||

@@ -117,22 +117,61 @@ class CuentaClienteService
         $niubizDisponible = app(PagoService::class)->disponiblePasarela();
         $plazoHoras = max(0, (int) app(ParametrosNegocio::class)->reservas()['plazo_cancelacion_horas']);
         $ahoraUtc = CarbonImmutable::now('UTC');
+        $reservaIdsCliente = DB::table('reservas')
+            ->where('cliente_id', $cliente->id)
+            ->orderByDesc('id')
+            ->pluck('id')
+            ->map(static fn (mixed $v): int => (int) $v)
+            ->all();
+
+        $mesasPorReserva = [];
+        if ($reservaIdsCliente !== []) {
+            $bloqueosCli = DB::table('bloqueos_mesa as b')
+                ->join('mesas as m', 'm.id', '=', 'b.mesa_id')
+                ->whereIn('b.reserva_id', $reservaIdsCliente)
+                ->whereIn('b.estado', ['retenido', 'confirmado'])
+                ->orderBy('b.id')
+                ->get(['b.reserva_id', 'm.codigo']);
+            foreach ($bloqueosCli as $b) {
+                $mesasPorReserva[(int) $b->reserva_id][] = 'Mesa '.str_pad((string) $b->codigo, 2, '0', STR_PAD_LEFT);
+            }
+        }
+
+        $pagosPorReservaCli = [];
+        if ($reservaIdsCliente !== []) {
+            $pagosCli = DB::table('pagos')
+                ->whereIn('reserva_id', $reservaIdsCliente)
+                ->where('estado', EstadoPago::Aprobado->value)
+                ->get(['reserva_id', 'monto']);
+            foreach ($pagosCli as $p) {
+                $rid = (int) $p->reserva_id;
+                $pagosPorReservaCli[$rid] = round(($pagosPorReservaCli[$rid] ?? 0.0) + (float) $p->monto, 2);
+            }
+        }
+
         $reservas = DB::table('reservas')
             ->where('cliente_id', $cliente->id)
             ->orderByDesc('id')
-            ->get(['id', 'personas', 'inicio_en', 'estado'])
-            ->map(static function (object $reserva) use ($ahoraUtc, $plazoHoras): array {
+            ->get(['id', 'personas', 'inicio_en', 'estado', 'anticipo_requerido'])
+            ->map(static function (object $reserva) use ($ahoraUtc, $plazoHoras, $mesasPorReserva, $pagosPorReservaCli): array {
+                $rid = (int) $reserva->id;
                 $estado = EstadoReserva::from((string) $reserva->estado);
                 $dentroDelPlazo = $plazoHoras === 0 || $ahoraUtc->lessThanOrEqualTo(
                     CarbonImmutable::parse((string) $reserva->inicio_en, 'UTC')->subHours($plazoHoras),
                 );
                 $puedeGestionar = $estado->puedePasarA(EstadoReserva::Cancelada);
+                $anticipoPagado = $pagosPorReservaCli[$rid] ?? 0.0;
 
                 return [
-                    'id' => (int) $reserva->id,
-                    'reservation_code' => ReservaService::formatearCodigo((int) $reserva->id),
+                    'id' => $rid,
+                    'reservation_code' => ReservaService::formatearCodigo($rid),
                     'guest_count' => (int) $reserva->personas,
                     'reservation_at' => (string) $reserva->inicio_en,
+                    'tables' => array_values(array_unique($mesasPorReserva[$rid] ?? [])),
+                    'advance_amount' => $anticipoPagado,
+                    'payment_status' => $anticipoPagado > 0
+                        ? 'Pagado'
+                        : ((int) $reserva->anticipo_requerido === 1 ? 'Pendiente' : 'Sin anticipo'),
                     'status' => match ($estado) {
                         EstadoReserva::Retenida => 'Pendiente',
                         EstadoReserva::Confirmada => 'Confirmada',
@@ -506,6 +545,7 @@ class CuentaClienteService
         $detalles = DB::table('detalles_pedido')->where('pedido_id', $pedidoId)->orderBy('id')->get();
         $items = [];
         $subtotal = 0.0;
+        $descuentoTotal = 0.0;
 
         foreach ($detalles as $det) {
             $opciones = DB::table('opciones_detalle_pedido as od')
@@ -514,7 +554,7 @@ class CuentaClienteService
                 ->get(['o.nombre as name', 'od.precio_unitario as price_delta', 'od.cantidad'])
                 ->map(static fn (object $o): array => [
                     'name' => (string) $o->name,
-                    'price_delta' => (float) $o->price_delta,
+                    'price_delta' => round((float) $o->price_delta * (int) $o->cantidad, 2),
                 ])
                 ->all();
 
@@ -522,6 +562,7 @@ class CuentaClienteService
             $unit = max(0.0, (float) $det->precio_unitario - (float) $det->descuento_unitario + $extra);
             $lineTotal = round($unit * (int) $det->cantidad, 2);
             $subtotal += $lineTotal;
+            $descuentoTotal += round((float) $det->descuento_unitario * (int) $det->cantidad, 2);
 
             $items[] = (object) [
                 'quantity' => (int) $det->cantidad,
@@ -550,6 +591,7 @@ class CuentaClienteService
 
         $comprobante = DB::table('comprobantes')
             ->where('cuenta_id', $pedido->cuenta_id)
+            ->where('estado', 'emitido')
             ->orderByDesc('id')
             ->first();
 
@@ -574,8 +616,8 @@ class CuentaClienteService
                 'payment_status' => $pagoAprobado !== null ? 'Pagado' : 'Pendiente',
                 'payment_method' => $pagoAprobado !== null ? strtoupper((string) $pagoAprobado->medio) : 'Por confirmar',
                 'payment_preference' => null,
-                'subtotal' => $subtotal,
-                'discount' => 0.0,
+                'subtotal' => round($subtotal + $descuentoTotal, 2),
+                'discount' => round($descuentoTotal, 2),
                 'delivery_fee' => $envio,
                 'total' => $total,
             ],
@@ -586,6 +628,7 @@ class CuentaClienteService
                 'address_line' => (string) $despacho->direccion_snapshot,
                 'zone' => $despacho->zona_nombre,
                 'recipient_phone' => (string) ($cliente->telefono ?? ''),
+                'delivery_fee' => $envio,
             ] : null,
             'items' => $items,
         ];
@@ -599,7 +642,7 @@ class CuentaClienteService
     {
         $datos = Validator::make($input, [
             'id' => ['nullable', 'uuid'],
-            'type' => ['required', 'in:cash,card_pickup,card_delivery,cash_change,niubiz'],
+            'type' => ['required', 'in:cash,card_pickup,card_delivery,cash_change,niubiz,yape'],
             'label' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:160'],
             'change_amount' => ['nullable', 'numeric', 'min:0', 'max:500'],
@@ -626,6 +669,7 @@ class CuentaClienteService
             'card_delivery' => 'Tarjeta al repartidor',
             'cash_change' => 'Efectivo con vuelto',
             'niubiz' => 'Niubiz',
+            'yape' => 'Yape / Plin',
         ];
         $metodos[$id] = [...$datos, 'id' => $id, 'code' => $codigos[$datos['type']], 'is_default' => $predeterminado];
         $preferencias['payment_methods'] = $metodos;
@@ -729,6 +773,30 @@ class CuentaClienteService
     }
 
     /**
+     * Valida la contraseña actual (y palabra de confirmación ELIMINAR al eliminar cuenta) antes de baja/desactivación.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public function verificarConfirmacionBaja(array $input, bool $requierePalabraEliminar): void
+    {
+        $cliente = $this->cliente();
+        $reglas = [
+            'password' => ['required', 'string'],
+        ];
+        if ($requierePalabraEliminar) {
+            $reglas['confirmation'] = ['required', 'string', 'in:ELIMINAR'];
+        }
+        $datos = Validator::make($input, $reglas, [
+            'confirmation.in' => 'Debes escribir ELIMINAR en mayúsculas para confirmar.',
+        ])->validate();
+
+        $hash = DB::table('usuarios')->where('id', $cliente->usuario_id)->value('clave_hash');
+        if (! is_string($hash) || ! Hash::check((string) $datos['password'], $hash)) {
+            throw ValidationException::withMessages(['password' => 'La contraseña actual no es correcta.']);
+        }
+    }
+
+    /**
      * Crea o actualiza un expediente de cliente desde el panel CRM.
      *
      * @param  array<string, mixed>  $datos
@@ -736,7 +804,13 @@ class CuentaClienteService
      */
     public function guardarClienteAdmin(array $datos, Actor $actor): array
     {
-        abort_unless($actor->puede(Permiso::ClienteVer), 403);
+        abort_unless(
+            $actor->esAdministrador()
+            || $actor->puede(Permiso::ConfiguracionAdministrar)
+            || $actor->puede(Permiso::RolesAdministrar),
+            403,
+            'No tienes permiso para modificar expedientes de clientes.',
+        );
 
         $id = isset($datos['id']) && (int) $datos['id'] > 0 ? (int) $datos['id'] : null;
         $nombre = trim((string) ($datos['nombre'] ?? $datos['full_name'] ?? ''));
@@ -746,7 +820,8 @@ class CuentaClienteService
         $correo = isset($datos['correo']) || isset($datos['email'])
             ? mb_strtolower(trim((string) ($datos['correo'] ?? $datos['email'] ?? '')))
             : null;
-        $estado = ($datos['status'] ?? $datos['estado'] ?? 'active') === 'inactive' ? 'inactivo' : 'activo';
+        $estadoRaw = strtolower(trim((string) ($datos['status'] ?? $datos['estado'] ?? 'active')));
+        $estado = in_array($estadoRaw, ['inactive', 'inactivo', 'blocked', 'bloqueado'], true) ? 'inactivo' : 'activo';
 
         Validator::make(
             ['nombre' => $nombre, 'correo' => $correo !== '' ? $correo : null],
@@ -794,13 +869,115 @@ class CuentaClienteService
     }
 
     /**
+     * Archiva/desactiva un expediente de cliente sin sobrescribir sus metadatos.
+     *
+     * @return array{id: int, message: string}
+     */
+    public function desactivarClienteAdmin(int $clienteId, Actor $actor): array
+    {
+        abort_unless(
+            $actor->esAdministrador()
+            || $actor->puede(Permiso::ConfiguracionAdministrar)
+            || $actor->puede(Permiso::RolesAdministrar),
+            403,
+            'No tienes permiso para desactivar clientes.',
+        );
+
+        $cliente = DB::table('clientes')->where('id', $clienteId)->first(['id', 'usuario_id']);
+        abort_unless($cliente !== null, 404, 'Cliente no encontrado.');
+
+        DB::transaction(function () use ($cliente, $clienteId, $actor): void {
+            DB::table('clientes')->where('id', $clienteId)->update(['estado' => 'inactivo']);
+            if ($cliente->usuario_id !== null) {
+                $esEmpleado = DB::table('empleados')->where('usuario_id', $cliente->usuario_id)->where('estado', 'activo')->exists();
+                if (! $esEmpleado) {
+                    DB::table('usuarios')->where('id', $cliente->usuario_id)->update(['estado' => EstadoUsuario::Inactivo->value]);
+                    $this->identidad->revocarSesionesUsuario((int) $cliente->usuario_id);
+                }
+            }
+            $this->auditoria->registrar($actor->usuarioId, 'crm.cliente_desactivado', 'clientes', $clienteId);
+        });
+
+        return ['id' => $clienteId, 'message' => 'Expediente del cliente archivado correctamente.'];
+    }
+
+    /**
+     * Registra una dirección para un cliente desde el panel CRM.
+     *
+     * @param  array<string, mixed>  $datos
+     * @return array{id: int, message: string}
+     */
+    public function guardarDireccionAdmin(array $datos, Actor $actor): array
+    {
+        abort_unless(
+            $actor->esAdministrador()
+            || $actor->puede(Permiso::ConfiguracionAdministrar)
+            || $actor->puede(Permiso::RolesAdministrar),
+            403,
+            'No tienes permiso para gestionar direcciones de clientes.',
+        );
+
+        $clienteId = (int) ($datos['customer_id'] ?? $datos['cliente_id'] ?? 0);
+        abort_unless(DB::table('clientes')->where('id', $clienteId)->exists(), 404, 'Cliente no encontrado.');
+
+        $validado = Validator::make($datos, [
+            'label' => ['nullable', 'string', 'max:50'],
+            'district' => ['required', 'string', 'max:90'],
+            'address_line' => ['required', 'string', 'min:5', 'max:240'],
+            'reference' => ['nullable', 'string', 'max:240'],
+        ])->validate();
+
+        $direccionId = (int) DB::table('direcciones_cliente')->insertGetId([
+            'cliente_id' => $clienteId,
+            'etiqueta' => $validado['label'] ?? null,
+            'distrito' => $validado['district'],
+            'direccion' => $validado['address_line'],
+            'referencia' => $validado['reference'] ?? null,
+            'activa' => 1,
+        ]);
+
+        $this->auditoria->registrar($actor->usuarioId, 'crm.direccion_creada', 'direcciones_cliente', $direccionId, ['cliente_id' => $clienteId]);
+
+        return ['id' => $direccionId, 'message' => 'Dirección registrada para el cliente.'];
+    }
+
+    /**
+     * Desactiva una dirección de cliente desde el panel CRM.
+     *
+     * @return array{id: int, message: string}
+     */
+    public function eliminarDireccionAdmin(int $direccionId, Actor $actor): array
+    {
+        abort_unless(
+            $actor->esAdministrador()
+            || $actor->puede(Permiso::ConfiguracionAdministrar)
+            || $actor->puede(Permiso::RolesAdministrar),
+            403,
+            'No tienes permiso para eliminar direcciones de clientes.',
+        );
+
+        $afectadas = DB::table('direcciones_cliente')->where('id', $direccionId)->update(['activa' => 0]);
+        abort_unless($afectadas > 0, 404, 'Dirección no encontrada.');
+
+        $this->auditoria->registrar($actor->usuarioId, 'crm.direccion_eliminada', 'direcciones_cliente', $direccionId);
+
+        return ['id' => $direccionId, 'message' => 'Dirección eliminada correctamente.'];
+    }
+
+    /**
      * Atiende o rechaza una solicitud de privacidad y anonimiza datos personales si corresponde a cancelación/supresión.
      *
      * @return array{id: int, message: string}
      */
     public function atenderSolicitudPrivacidad(int $solicitudId, string $estadoDestino, Actor $actor): array
     {
-        abort_unless($actor->puede(Permiso::ConfiguracionAdministrar) || $actor->puede(Permiso::ClienteVer), 403);
+        abort_unless(
+            $actor->esAdministrador()
+            || $actor->puede(Permiso::ConfiguracionAdministrar)
+            || $actor->puede(Permiso::RolesAdministrar),
+            403,
+            'No tienes permiso para resolver solicitudes de privacidad.',
+        );
 
         $estado = Validator::make(
             ['estado' => $estadoDestino],
@@ -819,6 +996,7 @@ class CuentaClienteService
             ]);
 
             if ($estado === EstadoSolicitudPrivacidad::Atendida->value && $sol->tipo === TipoSolicitudPrivacidad::Cancelacion->value) {
+                $cliente = DB::table('clientes')->where('id', $sol->cliente_id)->first(['id', 'usuario_id']);
                 DB::table('clientes')->where('id', $sol->cliente_id)->update([
                     'nombre' => 'Titular anonimizado #'.$sol->cliente_id,
                     'telefono' => null,
@@ -831,6 +1009,14 @@ class CuentaClienteService
                     'referencia' => null,
                     'activa' => 0,
                 ]);
+                if ($cliente !== null && $cliente->usuario_id !== null) {
+                    $uid = (int) $cliente->usuario_id;
+                    DB::table('usuarios')->where('id', $uid)->update([
+                        'correo' => 'anonimizado-'.$sol->cliente_id.'-'.Str::lower(Str::random(6)).'@invalid.local',
+                        'estado' => EstadoUsuario::Inactivo->value,
+                    ]);
+                    $this->identidad->revocarSesionesUsuario($uid);
+                }
             }
 
             $this->auditoria->registrar($actor->usuarioId, 'privacidad.solicitud_atendida', 'solicitudes_privacidad', $solicitudId, [
@@ -853,13 +1039,23 @@ class CuentaClienteService
 
     private function importePagado(int $clienteId): float
     {
-        $total = 0.0;
-        foreach (DB::table('cuentas')->where('cliente_id', $clienteId)->pluck('id') as $id) {
-            $totales = app(PagoService::class)->totalesCuenta((int) $id);
-            $total += (float) $totales['pagado'] - (float) $totales['reembolsado'];
+        $cuentasIds = DB::table('cuentas')->where('cliente_id', $clienteId)->pluck('id')->all();
+        if ($cuentasIds === []) {
+            return 0.0;
         }
 
-        return round($total, 2);
+        $cobradoBruto = (float) DB::table('pagos')
+            ->whereIn('cuenta_id', $cuentasIds)
+            ->whereIn('estado', [EstadoPago::Aprobado->value, EstadoPago::Reembolsado->value])
+            ->sum('monto');
+
+        $reembolsado = (float) DB::table('reembolsos as r')
+            ->join('pagos as p', 'p.id', '=', 'r.pago_id')
+            ->whereIn('p.cuenta_id', $cuentasIds)
+            ->where('r.estado', 'confirmado')
+            ->sum('r.monto');
+
+        return round(max(0.0, $cobradoBruto - $reembolsado), 2);
     }
 
     /**

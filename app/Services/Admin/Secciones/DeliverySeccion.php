@@ -7,6 +7,7 @@ use App\Services\Despacho\DespachoService;
 use App\Support\Desego\Actor;
 use App\Support\Desego\Domain\Permiso;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Sección operativa `delivery` (M08): empaque, asignación de repartidor, entrega, incidencias y zonas de reparto.
@@ -61,11 +62,14 @@ class DeliverySeccion implements SeccionAdmin
                 'en_ruta' => 'En reparto',
                 'entregado' => 'Entregado',
                 'empaquetado' => 'Empaquetado',
-                'incidencia' => 'Incidencia',
+                'fallido', 'incidencia' => 'Incidencia',
+                'cancelado' => 'Cancelado',
                 default => 'Pendiente',
             },
             'status' => (string) $d['estado'],
-            'created_at' => $d['pedido_creado_en'] ?? ($d['salida_en'] ?? ''),
+            'total' => (float) ($d['total_estimado'] ?? 0),
+            'payment_status' => (string) ($d['estado_pago'] ?? 'Pendiente'),
+            'created_at' => $d['creado_en'] ?? ($d['pedido_creado_en'] ?? ($d['salida_en'] ?? '')),
         ], $despachos);
 
         $zonasUi = array_map(static fn (array $z): array => [
@@ -83,7 +87,10 @@ class DeliverySeccion implements SeccionAdmin
             'delivery_zones' => $zonasUi,
             'couriers' => $repartidores,
             'summary' => [
-                'pending_deliveries' => count(array_filter($despachos, static fn (array $d): bool => $d['estado'] !== 'entregado')),
+                'pending_deliveries' => count(array_filter(
+                    $despachos,
+                    static fn (array $d): bool => ! in_array($d['estado'], ['entregado', 'cancelado'], true),
+                )),
                 'active_zones' => count(array_filter($zonas, static fn (array $z): bool => (bool) $z['activa'])),
             ],
         ];
@@ -127,9 +134,9 @@ class DeliverySeccion implements SeccionAdmin
             'liquidar' => [
                 ...$this->despacho->liquidarCobroEfectivo(
                     $id,
-                    (string) ($datos['monto'] ?? '0'),
                     $actor,
-                    isset($datos['recaudado_por']) ? (int) $datos['recaudado_por'] : null,
+                    isset($datos['monto']) && trim((string) $datos['monto']) !== '' ? (string) $datos['monto'] : null,
+                    isset($datos['clave_idempotencia']) && trim((string) $datos['clave_idempotencia']) !== '' ? (string) $datos['clave_idempotencia'] : null,
                 ),
                 'message' => 'Recaudo de reparto liquidado.',
             ],
@@ -183,9 +190,12 @@ class DeliverySeccion implements SeccionAdmin
         if (in_array($estado, ['En reparto', 'en_ruta'], true)) {
             try {
                 $this->despacho->empaquetar($despachoId, $actor);
-            } catch (\Throwable) {
+            } catch (HttpExceptionInterface $e) {
+                if ($e->getStatusCode() !== 409) {
+                    throw $e;
+                }
             }
-            $repartidorId = (int) ($datos['courier_user_id'] ?? $datos['repartidor_id'] ?? ($this->despacho->listarRepartidores()[0]['id'] ?? 0));
+            $repartidorId = (int) ($datos['courier_user_id'] ?? $datos['repartidor_id'] ?? ($this->despacho->listarRepartidores()[0]['empleado_id'] ?? 0));
             abort_unless($repartidorId > 0, 422, 'Selecciona un repartidor activo para salir a ruta.');
 
             return [...$this->despacho->salirARuta($despachoId, $repartidorId, $actor), 'message' => 'Despacho enviado a ruta.'];

@@ -51,10 +51,15 @@ class ClientesSeccion implements SeccionAdmin
     {
         return match ($accion) {
             'customer.create', 'customer.update', 'guardar' => $this->clientes->guardarClienteAdmin($datos, $actor),
-            'customer.delete', 'desactivar' => $this->clientes->guardarClienteAdmin([
-                ...$datos,
-                'status' => 'inactive',
-            ], $actor),
+            'customer.delete', 'desactivar' => $this->clientes->desactivarClienteAdmin(
+                (int) ($datos['id'] ?? 0),
+                $actor,
+            ),
+            'address.create' => $this->clientes->guardarDireccionAdmin($datos, $actor),
+            'address.delete' => $this->clientes->eliminarDireccionAdmin(
+                (int) ($datos['address_id'] ?? $datos['id'] ?? 0),
+                $actor,
+            ),
             'privacidad.atender', 'resolve_privacy' => $this->clientes->atenderSolicitudPrivacidad(
                 (int) ($datos['solicitud_id'] ?? $datos['id'] ?? 0),
                 (string) ($datos['estado'] ?? $datos['status'] ?? 'atendida'),

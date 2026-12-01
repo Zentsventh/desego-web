@@ -60,6 +60,11 @@ class CocinaService
             $estadosVisibles[] = EstadoPreparacion::Servida->value;
         }
 
+        $estadosPedidoExcluidos = [EstadoPedido::Cancelado->value, EstadoPedido::Rechazado->value];
+        if (! $incluirServidas) {
+            $estadosPedidoExcluidos[] = EstadoPedido::Entregado->value;
+        }
+
         $prepQuery = DB::table('preparaciones')
             ->join('estaciones_preparacion', 'estaciones_preparacion.id', '=', 'preparaciones.estacion_id')
             ->join('detalles_pedido', 'detalles_pedido.id', '=', 'preparaciones.detalle_id')
@@ -70,7 +75,7 @@ class CocinaService
                     ->whereNull('ocupaciones_mesa.fin_en');
             })
             ->leftJoin('mesas', 'mesas.id', '=', 'ocupaciones_mesa.mesa_id')
-            ->whereNotIn('pedidos.estado', [EstadoPedido::Cancelado->value, EstadoPedido::Rechazado->value])
+            ->whereNotIn('pedidos.estado', $estadosPedidoExcluidos)
             ->whereIn('preparaciones.estado', $estadosVisibles)
             ->orderBy('pedidos.creado_en')
             ->orderBy('preparaciones.id')
@@ -111,7 +116,17 @@ class CocinaService
         $porEstacion = [];
         $preparacionesPlanas = [];
 
+        $ahoraTs = CarbonImmutable::now('UTC')->getTimestamp();
         foreach ($filas as $fila) {
+            $mesaCodigo = $fila->mesa_codigo !== null ? trim((string) $fila->mesa_codigo) : null;
+            $mesaEtiqueta = null;
+            if ($mesaCodigo !== null && $mesaCodigo !== '') {
+                $mesaEtiqueta = str_starts_with(mb_strtolower($mesaCodigo), 'mesa')
+                    ? $mesaCodigo
+                    : 'Mesa '.str_pad($mesaCodigo, 2, '0', STR_PAD_LEFT);
+            }
+            $creadoTs = CarbonImmutable::parse((string) $fila->pedido_creado_en, 'UTC')->getTimestamp();
+
             $item = [
                 'id' => (int) $fila->id,
                 'detalle_id' => (int) $fila->detalle_id,
@@ -121,6 +136,7 @@ class CocinaService
                 'pedido_modalidad' => (string) $fila->pedido_modalidad,
                 'pedido_canal' => (string) $fila->pedido_canal,
                 'pedido_creado_en' => ApiRespuesta::fechaIso((string) $fila->pedido_creado_en),
+                'segundos_en_cola' => max(0, $ahoraTs - $creadoTs),
                 'estacion_id' => (int) $fila->estacion_id,
                 'estacion_nombre' => (string) $fila->estacion_nombre,
                 'descripcion_snapshot' => (string) $fila->descripcion_snapshot,
@@ -130,8 +146,8 @@ class CocinaService
                 'inicio_en' => ApiRespuesta::fechaIso($fila->inicio_en),
                 'fin_en' => ApiRespuesta::fechaIso($fila->fin_en),
                 'mesa_id' => $fila->mesa_id !== null ? (int) $fila->mesa_id : null,
-                'mesa_codigo' => $fila->mesa_codigo !== null ? (string) $fila->mesa_codigo : null,
-                'mesa_etiqueta' => $fila->mesa_codigo !== null ? 'Mesa '.str_pad((string) $fila->mesa_codigo, 2, '0', STR_PAD_LEFT) : null,
+                'mesa_codigo' => $mesaCodigo,
+                'mesa_etiqueta' => $mesaEtiqueta,
             ];
 
             match ($fila->estado) {

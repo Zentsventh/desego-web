@@ -59,7 +59,11 @@ class Idempotencia
      */
     private function resultadoExistente(string $operacion, string $clave, string $huella): array
     {
-        $existente = DB::table('solicitudes_idempotentes')->where('operacion', $operacion)->where('clave', $clave)->first();
+        $existente = DB::table('solicitudes_idempotentes')
+            ->where('operacion', $operacion)
+            ->where('clave', $clave)
+            ->lockForUpdate()
+            ->first();
         if ($existente === null || ! hash_equals((string) $existente->hash_solicitud, $huella)) {
             throw new HttpResponseException(ApiRespuesta::error(
                 409,

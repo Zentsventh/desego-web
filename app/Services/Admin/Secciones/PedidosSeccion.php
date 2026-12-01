@@ -85,9 +85,11 @@ class PedidosSeccion implements SeccionAdmin
             'variante_id' => (int) ($item['variante_id'] ?? $item['product_id'] ?? 0),
             'cantidad' => max(1, (int) ($item['cantidad'] ?? $item['quantity'] ?? 1)),
             'observacion' => $item['observacion'] ?? $item['notes'] ?? null,
+            'opciones' => $item['opciones'] ?? $item['selected_options'] ?? [],
         ], is_array($datos['items'] ?? null) ? $datos['items'] : []);
 
-        $clave = trim((string) ($datos['clave_idempotencia'] ?? Str::uuid()));
+        $claveEntrada = trim((string) ($datos['clave_idempotencia'] ?? ''));
+        $clave = $claveEntrada !== '' ? $claveEntrada : (string) Str::uuid();
 
         if ($esMesa) {
             $mesaId = $this->resolverMesaId($datos);
@@ -102,6 +104,8 @@ class PedidosSeccion implements SeccionAdmin
 
             return [...$comanda, 'message' => 'Comanda presencial enviada a cocina.'];
         }
+
+        abort_unless($actor->puede(Permiso::PedidoCrear), 403, 'No tienes permiso para registrar y confirmar pedidos de recojo o delivery.');
 
         $zonaId = isset($datos['zona_id']) && (int) $datos['zona_id'] > 0
             ? (int) $datos['zona_id']
@@ -143,6 +147,6 @@ class PedidosSeccion implements SeccionAdmin
             }
         }
 
-        return (int) (DB::table('mesas')->where('estado', '<>', 'inactiva')->orderBy('id')->value('id') ?? 1);
+        abort(422, 'Debes seleccionar una mesa activa válida.');
     }
 }

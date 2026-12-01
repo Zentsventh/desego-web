@@ -214,7 +214,7 @@ class ConfiguracionSeccion implements SeccionAdmin
                     $mapaEntrada[$diaClave] = [
                         'abre' => substr((string) ($fila['open_time'] ?? '09:00'), 0, 5),
                         'cierra' => substr((string) ($fila['close_time'] ?? '17:00'), 0, 5),
-                        'cerrado' => (bool) ($fila['is_closed'] ?? false),
+                        'cerrado' => filter_var($fila['is_closed'] ?? false, FILTER_VALIDATE_BOOLEAN),
                     ];
                 }
             }
@@ -274,8 +274,8 @@ class ConfiguracionSeccion implements SeccionAdmin
 
         $carga = [
             'habilitadas' => array_key_exists('habilitadas', $entrada)
-                ? (bool) $entrada['habilitadas']
-                : (array_key_exists('reservations_enabled', $entrada) ? (bool) $entrada['reservations_enabled'] : $actual['habilitadas']),
+                ? filter_var($entrada['habilitadas'], FILTER_VALIDATE_BOOLEAN)
+                : (array_key_exists('reservations_enabled', $entrada) ? filter_var($entrada['reservations_enabled'], FILTER_VALIDATE_BOOLEAN) : $actual['habilitadas']),
             'anticipo_monto' => $entrada['anticipo_monto'] ?? $entrada['advance_amount'] ?? $actual['anticipo_monto'],
             'tolerancia_minutos' => $entrada['tolerancia_minutos'] ?? $entrada['tolerance_minutes'] ?? $actual['tolerancia_minutos'],
             'retencion_minutos' => $entrada['retencion_minutos'] ?? $entrada['retention_minutes'] ?? $actual['retencion_minutos'],

@@ -719,15 +719,27 @@ export default function AdminReportsDashboard({
                             <TrendingUp size={20} strokeWidth={1.7} />
                         </span>
                         <span className="glass-metric-detail">
-                            {marginPct}% margen
+                            {summary.estimated_margin != null
+                                ? `${marginPct}% margen`
+                                : `${summary.refunds_count ?? 0} devoluciones`}
                         </span>
                     </div>
-                    <h2>Utilidad bruta estimada</h2>
+                    <h2>
+                        {summary.estimated_margin != null
+                            ? "Utilidad bruta estimada"
+                            : "Reembolsos del periodo"}
+                    </h2>
                     <strong className="glass-metric-value">
-                        {money(summary.estimated_margin || 0)}
+                        {money(
+                            summary.estimated_margin != null
+                                ? summary.estimated_margin
+                                : summary.refunds_total || 0,
+                        )}
                     </strong>
                     <small className="reports-metric-sub">
-                        Costo receta: {money(summary.estimated_cost || 0)}
+                        {summary.estimated_margin != null
+                            ? `Costo receta: ${money(summary.estimated_cost || 0)}`
+                            : `Cobrado bruto: ${money(summary.gross_total || summary.net_total || 0)}`}
                     </small>
                 </article>
 

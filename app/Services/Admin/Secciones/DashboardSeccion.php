@@ -4,6 +4,7 @@ namespace App\Services\Admin\Secciones;
 
 use App\Services\Admin\SeccionAdmin;
 use App\Support\Desego\Actor;
+use App\Support\Desego\Domain\EstadoCuenta;
 use App\Support\Desego\Domain\EstadoDespacho;
 use App\Support\Desego\Domain\EstadoMesa;
 use App\Support\Desego\Domain\EstadoPago;
@@ -258,15 +259,15 @@ class DashboardSeccion implements SeccionAdmin
             ->join('detalles_pedido as dp', 'dp.id', '=', 'odp.detalle_id')
             ->whereIn('dp.pedido_id', $pedidoIds)
             ->groupBy('dp.pedido_id')
-            ->selectRaw('dp.pedido_id, SUM(odp.cantidad * odp.precio_unitario) AS extra')
+            ->selectRaw('dp.pedido_id, SUM(odp.cantidad * odp.precio_unitario * dp.cantidad) AS extra')
             ->pluck('extra', 'pedido_id');
 
-        $pagosAprobadosPorCuenta = DB::table('pagos')
-            ->whereIn('cuenta_id', $cuentaIds)
-            ->where('estado', EstadoPago::Aprobado->value)
-            ->groupBy('cuenta_id')
-            ->selectRaw('cuenta_id, SUM(monto) AS cobrado')
-            ->pluck('cobrado', 'cuenta_id');
+        $cuentasPagadas = DB::table('cuentas')
+            ->whereIn('id', $cuentaIds)
+            ->where('estado', EstadoCuenta::Pagada->value)
+            ->pluck('id')
+            ->flip()
+            ->all();
 
         $resultado = [];
         foreach ($pedidos as $pedido) {
@@ -278,8 +279,7 @@ class DashboardSeccion implements SeccionAdmin
                 + (float) ($pedido->tarifa_aplicada ?? 0),
                 2,
             );
-            $cobradoCuenta = round((float) ($pagosAprobadosPorCuenta[$cid] ?? 0), 2);
-            $estadoPago = $cobradoCuenta >= $totalPedido && $totalPedido > 0
+            $estadoPago = isset($cuentasPagadas[$cid])
                 ? EstadoPago::Aprobado->value
                 : EstadoPago::Pendiente->value;
 
@@ -318,7 +318,7 @@ class DashboardSeccion implements SeccionAdmin
             ->where('p.creado_en', '>=', $desdeUtc)
             ->where('p.creado_en', '<', $finExclusivoUtc)
             ->whereIn('p.estado', $estadosVenta)
-            ->selectRaw('COALESCE(SUM(odp.cantidad * odp.precio_unitario), 0) AS total')
+            ->selectRaw('COALESCE(SUM(odp.cantidad * odp.precio_unitario * dp.cantidad), 0) AS total')
             ->value('total');
 
         $despacho = (float) DB::table('despachos as d')
@@ -352,7 +352,7 @@ class DashboardSeccion implements SeccionAdmin
             ->where('p_f2.creado_en', '>=', $desdeUtc)
             ->where('p_f2.creado_en', '<', $finExclusivoUtc)
             ->groupBy('dp2.pedido_id')
-            ->selectRaw('dp2.pedido_id, SUM(odp.cantidad * odp.precio_unitario) AS neto_opciones');
+            ->selectRaw('dp2.pedido_id, SUM(odp.cantidad * odp.precio_unitario * dp2.cantidad) AS neto_opciones');
 
         $agrupados = DB::table('pedidos as p')
             ->leftJoinSub($lineasSub, 'lp', 'lp.pedido_id', '=', 'p.id')
@@ -439,8 +439,17 @@ class DashboardSeccion implements SeccionAdmin
             ->groupBy('dp.pedido_id')
             ->selectRaw('dp.pedido_id, SUM(dp.cantidad * (dp.precio_unitario - dp.descuento_unitario)) AS neto_lineas');
 
+        $opcionesSub = DB::table('opciones_detalle_pedido as odp')
+            ->join('detalles_pedido as dp2', 'dp2.id', '=', 'odp.detalle_id')
+            ->join('pedidos as p_f2', 'p_f2.id', '=', 'dp2.pedido_id')
+            ->where('p_f2.creado_en', '>=', $desdeUtc)
+            ->where('p_f2.creado_en', '<', $finExclusivoUtc)
+            ->groupBy('dp2.pedido_id')
+            ->selectRaw('dp2.pedido_id, SUM(odp.cantidad * odp.precio_unitario * dp2.cantidad) AS neto_opciones');
+
         return DB::table('pedidos as p')
             ->leftJoinSub($lineasSub, 'lp', 'lp.pedido_id', '=', 'p.id')
+            ->leftJoinSub($opcionesSub, 'op', 'op.pedido_id', '=', 'p.id')
             ->leftJoin('despachos as d', function ($join): void {
                 $join->on('d.pedido_id', '=', 'p.id')
                     ->where('d.estado', '<>', EstadoDespacho::Cancelado->value);
@@ -452,7 +461,7 @@ class DashboardSeccion implements SeccionAdmin
             ->selectRaw(
                 'p.modalidad,
                  COUNT(p.id) AS total_orders,
-                 COALESCE(SUM(COALESCE(lp.neto_lineas, 0) + COALESCE(d.tarifa_aplicada, 0)), 0) AS revenue',
+                 COALESCE(SUM(COALESCE(lp.neto_lineas, 0) + COALESCE(op.neto_opciones, 0) + COALESCE(d.tarifa_aplicada, 0)), 0) AS revenue',
             )
             ->orderByDesc('total_orders')
             ->get()

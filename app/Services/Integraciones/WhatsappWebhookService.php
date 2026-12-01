@@ -181,23 +181,24 @@ class WhatsappWebhookService
 
         if ($evento->servicio !== self::SERVICIO) {
             DB::table('eventos_integracion')->where('id', $eventoId)->update([
-                'estado' => EstadoIntegracion::Procesado->value,
+                'estado' => EstadoIntegracion::Fallido->value,
             ]);
-
-            return [
-                'evento_id' => $eventoId,
-                'estado' => EstadoIntegracion::Procesado->value,
-                'duplicado' => false,
-            ];
+            abort(422, "El reintento automático de eventos del servicio '{$evento->servicio}' debe gestionarse desde conciliación.");
         }
 
         $mensajeGuardado = Cache::get($this->claveCacheCargaEvento($eventoId));
+        if (! is_array($mensajeGuardado)) {
+            DB::table('eventos_integracion')->where('id', $eventoId)->update([
+                'estado' => EstadoIntegracion::Fallido->value,
+            ]);
+            abort(409, 'La carga original del evento de WhatsApp ya expiró en caché y no puede reprocesarse automáticamente.');
+        }
 
         return $this->ejecutarProcesamiento(
             $eventoId,
             (string) ($evento->evento_externo ?? ''),
             $intentos,
-            is_array($mensajeGuardado) ? $mensajeGuardado : null,
+            $mensajeGuardado,
         );
     }
 
@@ -364,18 +365,20 @@ class WhatsappWebhookService
     private function buscarClientePorTelefono(string $telefono): ?int
     {
         $soloDigitos = preg_replace('/\D+/', '', $telefono) ?? '';
-        if ($soloDigitos === '') {
+        if (strlen($soloDigitos) < 7) {
             return null;
         }
 
-        $ultimosNueve = strlen($soloDigitos) >= 9 ? substr($soloDigitos, -9) : $soloDigitos;
+        $ultimosNueve = strlen($soloDigitos) >= 9 ? substr($soloDigitos, -9) : null;
         $clienteId = DB::table('clientes')
             ->where('estado', EstadoUsuario::Activo->value)
             ->where(function ($q) use ($telefono, $soloDigitos, $ultimosNueve): void {
                 $q->where('telefono', $telefono)
                     ->orWhere('telefono', '+'.$soloDigitos)
-                    ->orWhere('telefono', $soloDigitos)
-                    ->orWhere('telefono', 'like', '%'.$ultimosNueve);
+                    ->orWhere('telefono', $soloDigitos);
+                if ($ultimosNueve !== null) {
+                    $q->orWhere('telefono', 'like', '%'.$ultimosNueve);
+                }
             })
             ->orderBy('id')
             ->value('id');

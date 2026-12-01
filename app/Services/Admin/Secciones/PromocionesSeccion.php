@@ -48,6 +48,16 @@ class PromocionesSeccion implements SeccionAdmin
     {
         return match ($accion) {
             'create', 'update', 'guardar', 'save' => $this->catalogo->guardarPromocion($datos, $actor),
+            'toggle' => $this->catalogo->cambiarEstadoPromocion(
+                (int) ($datos['id'] ?? 0),
+                isset($datos['activa']) ? (bool) $datos['activa'] : (isset($datos['status']) ? $datos['status'] !== 'inactive' : null),
+                $actor,
+            ),
+            'delete', 'desactivar' => $this->catalogo->cambiarEstadoPromocion(
+                (int) ($datos['id'] ?? 0),
+                false,
+                $actor,
+            ),
             default => abort(422, "Acción de promociones no soportada: {$accion}."),
         };
     }

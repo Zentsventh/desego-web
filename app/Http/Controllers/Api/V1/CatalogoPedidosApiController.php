@@ -108,8 +108,8 @@ class CatalogoPedidosApiController extends Controller
         IdentidadService $identidad,
     ): JsonResponse {
         $clave = trim((string) $request->header('Idempotency-Key', ''));
-        if ($clave === '') {
-            throw ValidationException::withMessages(['Idempotency-Key' => 'Envía una clave de idempotencia en el encabezado Idempotency-Key.']);
+        if ($clave === '' || mb_strlen($clave) > 130) {
+            throw ValidationException::withMessages(['Idempotency-Key' => 'Envía una clave de idempotencia válida (1 a 130 caracteres) en el encabezado Idempotency-Key.']);
         }
 
         $actor = $identidad->actor($request);
@@ -121,7 +121,13 @@ class CatalogoPedidosApiController extends Controller
             );
         }
 
-        $pedido = $pedidos->crearPedidoMulticanal($request->all(), $clave, $actor);
+        $entrada = $request->all();
+        $tokenMesa = trim((string) $request->header('X-Dining-Token', ''));
+        if ($tokenMesa !== '') {
+            $entrada['_token_mesa'] = $tokenMesa;
+        }
+
+        $pedido = $pedidos->crearPedidoMulticanal($entrada, $clave, $actor);
 
         return ApiRespuesta::ok([
             'id' => (string) $pedido['id'],

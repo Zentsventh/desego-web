@@ -108,6 +108,9 @@ export default function ReservationForm() {
         useState<ConfirmedReservation | null>(null);
     const [acceptedTerms, setAcceptedTerms] = useState(false);
     useEffect(() => {
+        if (step !== "select") {
+            return undefined;
+        }
         const timer = setInterval(() => {
             setToday(peruDate());
             setLoading(true);
@@ -115,7 +118,7 @@ export default function ReservationForm() {
             setRevision((v) => v + 1);
         }, 30000);
         return () => clearInterval(timer);
-    }, []);
+    }, [step]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -347,7 +350,10 @@ export default function ReservationForm() {
                 return;
             }
 
-            setConfirmedReservation(body);
+            setConfirmedReservation(
+                (body as ConfirmedReservation & { reservation?: ConfirmedReservation })
+                    .reservation ?? body,
+            );
             setStep("confirmed");
         } catch (err: unknown) {
             setError(
@@ -678,7 +684,7 @@ export default function ReservationForm() {
                             </strong>
                             <p>
                                 {requiresAdvance
-                                    ? `S/ 10.00 por cada mesa asignada (${estimatedTableCount} ${estimatedTableCount === 1 ? "mesa" : "mesas"}). Descontable al 100% de tu consumo final en el local.`
+                                    ? `${money(configuredAdvance)} por cada mesa asignada (${estimatedTableCount} ${estimatedTableCount === 1 ? "mesa" : "mesas"}). Descontable al 100% de tu consumo final en el local.`
                                     : "Sujeta a confirmación y puntualidad en recepción."}
                             </p>
                         </div>

@@ -34,9 +34,14 @@ class AdminReservationController extends Controller
     {
         $this->autorizar([Permiso::ReservaVer]);
 
-        $desde = $request->query('from') ? CarbonImmutable::parse((string) $request->query('from'), 'America/Lima')->startOfDay()->utc() : null;
-        $hasta = $request->query('to') ? CarbonImmutable::parse((string) $request->query('to'), 'America/Lima')->endOfDay()->utc() : null;
-        $lista = $this->reservas->listarParaAdmin($request->all());
+        try {
+            $desde = $request->query('from') ? CarbonImmutable::parse((string) $request->query('from'), 'America/Lima')->startOfDay()->utc() : null;
+            $hasta = $request->query('to') ? CarbonImmutable::parse((string) $request->query('to'), 'America/Lima')->endOfDay()->utc() : null;
+        } catch (\Throwable) {
+            abort(422, 'El rango de fechas del calendario no es válido.');
+        }
+
+        $lista = $this->reservas->calendarioParaAdmin($request->all());
 
         $eventos = array_values(array_filter($lista, static function (array $r) use ($desde, $hasta): bool {
             if (empty($r['reservation_at'])) {
@@ -61,14 +66,14 @@ class AdminReservationController extends Controller
 
     public function checkIn(int $id): JsonResponse
     {
-        $actor = $this->autorizar([Permiso::MesaAtender, Permiso::ReservaCrear]);
+        $actor = $this->autorizar([Permiso::MesaAtender]);
 
         return response()->json(['ok' => true, ...$this->reservas->sentarReserva($id, null, $actor)]);
     }
 
     public function asignarMesa(Request $request, int $id): JsonResponse
     {
-        $actor = $this->autorizar([Permiso::ReservaCrear, Permiso::ReservaCancelar]);
+        $actor = $this->autorizar([Permiso::ReservaCancelar]);
         $data = $request->validate([
             'table_ids' => ['required', 'array', 'min:1'],
             'table_ids.*' => ['integer', 'min:1'],
@@ -79,7 +84,7 @@ class AdminReservationController extends Controller
 
     public function sentar(Request $request, int $id): JsonResponse
     {
-        $actor = $this->autorizar([Permiso::MesaAtender, Permiso::ReservaCrear]);
+        $actor = $this->autorizar([Permiso::MesaAtender]);
         $mesaId = $request->filled('table_id') ? (int) $request->input('table_id') : null;
 
         return response()->json(['ok' => true, ...$this->reservas->sentarReserva($id, $mesaId, $actor)]);

@@ -1366,19 +1366,6 @@ export default function Store({
                                         Para recoger
                                     </button>
                                 )}
-                                {services.dine_in_enabled !== false && (
-                                    <button
-                                        type="button"
-                                        aria-pressed={
-                                            mode === "Consumo en local"
-                                        }
-                                        onClick={() =>
-                                            setMode("Consumo en local")
-                                        }
-                                    >
-                                        En el local
-                                    </button>
-                                )}
                             </div>
                         </div>
                     </div>

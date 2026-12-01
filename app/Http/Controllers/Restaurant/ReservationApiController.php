@@ -229,7 +229,10 @@ class ReservationApiController extends Controller
             ], 409);
         }
 
-        $mesasBloqueadas = max(1, DB::table('bloqueos_mesa')->where('reserva_id', (int) $reservaId)->count());
+        $mesasBloqueadas = max(1, DB::table('bloqueos_mesa')
+            ->where('reserva_id', (int) $reservaId)
+            ->whereIn('estado', ['retenido', 'confirmado'])
+            ->count());
         $montoAnticipo = round($mesasBloqueadas * (float) $parametros->reservas()['anticipo_monto'], 2);
 
         return response()->json([

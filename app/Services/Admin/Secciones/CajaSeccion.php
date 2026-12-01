@@ -100,7 +100,7 @@ class CajaSeccion implements SeccionAdmin
             ->all();
 
         $cobrosHoy = (float) DB::table('pagos')
-            ->where('estado', EstadoPago::Aprobado->value)
+            ->whereIn('estado', [EstadoPago::Aprobado->value, EstadoPago::Reembolsado->value])
             ->where('creado_en', '>=', $hoyInicioUtc)
             ->sum('monto');
 
@@ -172,9 +172,10 @@ class CajaSeccion implements SeccionAdmin
 
         $medioRaw = strtolower(trim((string) ($datos['medio'] ?? $datos['method'] ?? 'efectivo')));
         $medio = match ($medioRaw) {
-            'yape' => MedioPago::Yape,
+            'yape', 'yape/plin' => MedioPago::Yape,
             'plin' => MedioPago::Plin,
-            'pos', 'pos_fisico', 'card' => MedioPago::Pos,
+            'pos', 'pos_fisico', 'card', 'tarjeta' => MedioPago::Pos,
+            'transferencia' => MedioPago::Transferencia,
             default => MedioPago::Efectivo,
         };
 
@@ -182,7 +183,8 @@ class CajaSeccion implements SeccionAdmin
             ? (string) ($datos['monto'] ?? $datos['amount'])
             : $this->pagos->saldoExigible($cuentaId);
 
-        $clave = trim((string) ($datos['clave_idempotencia'] ?? Str::uuid()));
+        $claveEntrada = trim((string) ($datos['clave_idempotencia'] ?? ''));
+        $clave = $claveEntrada !== '' ? $claveEntrada : (string) Str::uuid();
         $resultado = $this->pagos->registrarCobroPresencial($cuentaId, $medio, $monto, $clave, $actor);
 
         return [...$resultado, 'message' => 'Cobro registrado exitosamente en caja.'];

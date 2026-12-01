@@ -929,6 +929,18 @@ class SalonService implements SalonContrato
                 'estado' => EstadoMesa::PorLimpiar->value,
             ]);
 
+            if ($sesion->reserva_id !== null) {
+                DB::table('reservas')
+                    ->where('id', $sesion->reserva_id)
+                    ->where('estado', 'atendida')
+                    ->update(['estado' => 'finalizada']);
+
+                DB::table('bloqueos_mesa')
+                    ->where('reserva_id', $sesion->reserva_id)
+                    ->whereIn('estado', ['confirmado', 'retenido'])
+                    ->update(['estado' => 'liberado']);
+            }
+
             $this->auditoria->registrar(
                 $actor->usuarioId,
                 'salon.sesion_cerrada',

@@ -35,6 +35,16 @@ class OrderPaymentController extends Controller
         abort_unless($pagos->disponiblePasarela(), 503, 'El pago en línea no está disponible.');
 
         $clave = $request->session()->get('pagos_pedido.'.$id);
+        if (is_string($clave) && $clave !== '') {
+            $intentoRechazado = DB::table('pagos as p')
+                ->join('intentos_pasarela as ip', 'ip.pago_id', '=', 'p.id')
+                ->where('p.clave_idempotencia', $clave)
+                ->where('ip.estado', 'rechazado')
+                ->exists();
+            if ($intentoRechazado) {
+                $clave = '';
+            }
+        }
         if (! is_string($clave) || $clave === '') {
             $clave = (string) Str::uuid();
             $request->session()->put('pagos_pedido.'.$id, $clave);
@@ -72,11 +82,18 @@ class OrderPaymentController extends Controller
         return $this->renderResultado($attempt, $resultado);
     }
 
-    public function status(string $attempt, PagoService $pagos): View
+    public function status(Request $request, string $attempt, PagoService $pagos): View
     {
         abort_unless(ctype_digit($attempt), 404);
+        $resultado = $pagos->consultarEstadoIntento((int) $attempt);
+        if (($resultado['estado'] ?? '') === 'rechazado') {
+            $pedidoId = DB::table('pagos')->where('id', $resultado['pago_id'] ?? 0)->value('pedido_id');
+            if ($pedidoId !== null) {
+                $request->session()->forget('pagos_pedido.'.$pedidoId);
+            }
+        }
 
-        return $this->renderResultado($attempt, $pagos->consultarEstadoIntento((int) $attempt));
+        return $this->renderResultado($attempt, $resultado);
     }
 
     /**

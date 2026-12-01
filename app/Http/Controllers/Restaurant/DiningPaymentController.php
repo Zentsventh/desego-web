@@ -32,9 +32,12 @@ class DiningPaymentController extends Controller
         $saldoCuenta = (float) ($estado['totales']['saldo_exigible'] ?? 0);
         $miConsumo = (float) ($estado['mi_consumo'] ?? 0);
 
-        $montoSolicitado = $alcance === 'mine' && $miConsumo > 0 && $miConsumo <= $saldoCuenta
-            ? number_format($miConsumo, 2, '.', '')
-            : null;
+        if ($alcance === 'mine') {
+            abort_if($miConsumo <= 0.009, 422, 'No tienes consumos propios pendientes de pago en esta mesa.');
+            $montoSolicitado = number_format(min($miConsumo, $saldoCuenta), 2, '.', '');
+        } else {
+            $montoSolicitado = null;
+        }
 
         $clave = (string) ($request->header('Idempotency-Key') ?: Str::uuid());
         $pago = $pagos->iniciarPagoCuenta(

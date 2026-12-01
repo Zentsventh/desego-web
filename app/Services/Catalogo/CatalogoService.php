@@ -823,12 +823,18 @@ class CatalogoService
             ? (bool) $datos['activa']
             : (($datos['status'] ?? 'active') !== 'inactive');
 
-        $desde = ! empty($datos['desde']) || ! empty($datos['starts_at'])
-            ? CarbonImmutable::parse((string) ($datos['desde'] ?? $datos['starts_at']), 'America/Lima')->utc()
-            : CarbonImmutable::now('UTC');
-        $hasta = ! empty($datos['hasta']) || ! empty($datos['ends_at'])
-            ? CarbonImmutable::parse((string) ($datos['hasta'] ?? $datos['ends_at']), 'America/Lima')->utc()
-            : $desde->addDays(30);
+        try {
+            $desde = ! empty($datos['desde']) || ! empty($datos['starts_at'])
+                ? CarbonImmutable::parse((string) ($datos['desde'] ?? $datos['starts_at']), 'America/Lima')->utc()
+                : CarbonImmutable::now('UTC');
+            $hasta = ! empty($datos['hasta']) || ! empty($datos['ends_at'])
+                ? CarbonImmutable::parse((string) ($datos['hasta'] ?? $datos['ends_at']), 'America/Lima')->utc()
+                : $desde->addDays(30);
+        } catch (\Throwable) {
+            throw ValidationException::withMessages([
+                'starts_at' => 'Formato de fecha de vigencia no válido.',
+            ]);
+        }
 
         if ($hasta->lessThanOrEqualTo($desde)) {
             throw ValidationException::withMessages([
@@ -867,16 +873,23 @@ class CatalogoService
                 $promoId = (int) DB::table('promociones')->insertGetId($valores);
             }
 
-            $varianteIds = isset($datos['variante_ids']) && is_array($datos['variante_ids']) && $datos['variante_ids'] !== []
-                ? DB::table('variantes_producto')->whereIn('id', array_map('intval', $datos['variante_ids']))->pluck('id')->all()
-                : DB::table('variantes_producto')->where('activa', 1)->pluck('id')->all();
-
-            DB::table('promociones_variantes')->where('promocion_id', $promoId)->delete();
-            foreach ($varianteIds as $vid) {
-                DB::table('promociones_variantes')->insert([
-                    'promocion_id' => $promoId,
-                    'variante_id' => (int) $vid,
-                ]);
+            if (array_key_exists('variante_ids', $datos) && is_array($datos['variante_ids']) && $datos['variante_ids'] !== []) {
+                $varianteIds = DB::table('variantes_producto')->whereIn('id', array_map('intval', $datos['variante_ids']))->pluck('id')->all();
+                DB::table('promociones_variantes')->where('promocion_id', $promoId)->delete();
+                foreach ($varianteIds as $vid) {
+                    DB::table('promociones_variantes')->insert([
+                        'promocion_id' => $promoId,
+                        'variante_id' => (int) $vid,
+                    ]);
+                }
+            } elseif ($id === null) {
+                $varianteIds = DB::table('variantes_producto')->where('activa', 1)->pluck('id')->all();
+                foreach ($varianteIds as $vid) {
+                    DB::table('promociones_variantes')->insert([
+                        'promocion_id' => $promoId,
+                        'variante_id' => (int) $vid,
+                    ]);
+                }
             }
 
             $this->auditoria->registrar(
@@ -892,6 +905,33 @@ class CatalogoService
                 'message' => $id !== null ? 'Promocion actualizada correctamente.' : 'Promoción creada correctamente.',
             ];
         });
+    }
+
+    /**
+     * Activa, desactiva o archiva una promoción existente sin sobrescribir sus variantes.
+     *
+     * @return array{id: int, activa: bool, message: string}
+     */
+    public function cambiarEstadoPromocion(int $promocionId, ?bool $activa, Actor $actor): array
+    {
+        abort_unless($actor->puede(Permiso::CatalogoAdministrar), 403);
+
+        $promo = DB::table('promociones')->where('id', $promocionId)->first(['id', 'codigo', 'activa']);
+        abort_unless($promo !== null, 404, 'Promoción no encontrada.');
+
+        $nuevoEstado = $activa ?? ! (bool) $promo->activa;
+        DB::table('promociones')->where('id', $promocionId)->update(['activa' => $nuevoEstado ? 1 : 0]);
+
+        $this->auditoria->registrar($actor->usuarioId, 'catalogo.promocion_estado', 'promociones', $promocionId, [
+            'codigo' => (string) $promo->codigo,
+            'activa' => $nuevoEstado,
+        ]);
+
+        return [
+            'id' => $promocionId,
+            'activa' => $nuevoEstado,
+            'message' => $nuevoEstado ? 'Promoción activada correctamente.' : 'Promoción desactivada correctamente.',
+        ];
     }
 
     /**

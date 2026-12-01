@@ -59,7 +59,7 @@ status_temp=""
 replace_file() {
     local source="$1" target="$2"
     public_temp="$(mktemp "${target%/*}/.desego-XXXXXXXX")"
-    cp -aT "$source" "$public_temp" && mv -fT "$public_temp" "$target" || return 1
+    cp -aT --remove-destination "$source" "$public_temp" && mv -fT "$public_temp" "$target" || return 1
     public_temp=""
 }
 
@@ -68,7 +68,7 @@ publish_file() {
     mkdir -p "${target%/*}"
     if [[ -e "$target" || -L "$target" ]]; then
         mkdir -p "$backup/$(dirname "$path")"
-        cp -aT "$target" "$backup/$path"
+        cp -aT --remove-destination "$target" "$backup/$path"
     fi
     published_paths+=("$path")
     replace_file "$source" "$target"
@@ -208,7 +208,7 @@ if [[ -f vendor/autoload.php && -f vendor/composer/installed.json ]] && "$PHP_BI
     cp -a vendor "$release/vendor"
 else
     composer_bin=""
-    for candidate in /home/zentdev/ferreteria-kimora-app/composer.phar "$HOME/composer.phar" /usr/local/bin/composer /opt/cpanel/composer/bin/composer "$(command -v composer || true)"; do
+    for candidate in "$HOME/composer.phar" /usr/local/bin/composer /opt/cpanel/composer/bin/composer "$(command -v composer || true)"; do
         if [[ -n "$candidate" && -f "$candidate" ]] && "$PHP_BIN" "$candidate" --version --no-ansi 2>/dev/null | grep -q '^Composer version '; then
             composer_bin="$candidate"
             break
@@ -221,6 +221,7 @@ else
     fi
 
     "$PHP_BIN" "$composer_bin" --working-dir="$release" install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
+    rm -rf -- "$REPOSITORY_PATH/vendor" && cp -a "$release/vendor" "$REPOSITORY_PATH/vendor"
 fi
 
 cd "$release"
@@ -261,14 +262,8 @@ pending="$("$PHP_BIN" -r '
     echo implode("\n", $pending);
 ')"
 if [[ -n "$pending" ]]; then
-    qr_migration="2026_11_30_170924_allow_self_service_table_check_in"
-    if [[ "$pending" != "$qr_migration" ]]; then
-        printf 'Pending migrations that require deployment review:\n%s\n' "$pending"
-        exit 1
-    fi
-
     "$PHP_BIN" artisan desego:backup --no-interaction
-    "$PHP_BIN" artisan migrate --path="database/migrations/$qr_migration.php" --force --no-interaction
+    "$PHP_BIN" artisan migrate --force --no-interaction
 fi
 
 while IFS= read -r asset; do

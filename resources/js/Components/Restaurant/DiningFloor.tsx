@@ -274,10 +274,34 @@ export default function DiningFloor() {
 
     const table = data?.tables.find((item) => item.id === selected);
     const visit = table?.visit;
+    const PERMISSION_ALIASES: Record<string, string[]> = {
+        "tables.manage": ["mesa.atender", "mesa.limpiar"],
+        "orders.update": [
+            "pedido.crear",
+            "comanda.crear",
+            "mesa.atender",
+            "preparacion.actualizar",
+        ],
+        "kitchen.manage": ["preparacion.actualizar"],
+        "orders.pay": ["caja.cobrar"],
+        "cash.manage": ["caja.cobrar", "caja.conciliar"],
+        "reservations.manage": [
+            "reserva.ver",
+            "reserva.crear",
+            "reserva.cancelar",
+            "mesa.atender",
+        ],
+    };
+
     const can = (permissions: string[]) =>
-        permissions.some((permission) =>
-            data?.permissions.includes(permission),
-        );
+        permissions.some((permission) => {
+            const granted = data?.permissions ?? [];
+            if (granted.includes(permission)) {
+                return true;
+            }
+            const aliases = PERMISSION_ALIASES[permission] ?? [];
+            return aliases.some((alias) => granted.includes(alias));
+        });
 
     useEffect(() => {
         if (!visit?.requests) return;

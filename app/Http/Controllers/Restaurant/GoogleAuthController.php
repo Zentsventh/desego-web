@@ -161,7 +161,10 @@ class GoogleAuthController extends Controller
             } else {
                 $guest = DB::table('clientes')->whereNull('usuario_id')->where('correo', $email)->first(['id']);
                 if ($guest !== null) {
-                    DB::table('clientes')->where('id', $guest->id)->update(['usuario_id' => $userId]);
+                    DB::table('clientes')->where('id', $guest->id)->update([
+                        'usuario_id' => $userId,
+                        'estado' => EstadoUsuario::Activo->value,
+                    ]);
                 } else {
                     DB::table('clientes')->insert([
                         'usuario_id' => $userId,

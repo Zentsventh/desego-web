@@ -541,12 +541,34 @@ class HerramientasBotService
         }
 
         $inicioLima = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$fecha} {$hora}", 'America/Lima');
+        if ($inicioLima === false || $inicioLima->lessThanOrEqualTo(CarbonImmutable::now('America/Lima'))) {
+            return [
+                'con_sustento' => true,
+                'fecha' => $fecha,
+                'hora' => $hora,
+                'personas' => $personas,
+                'disponible' => false,
+                'mesas_compatibles_libres' => 0,
+                'mensaje' => 'La fecha u hora solicitada ya pasó; elige un horario futuro.',
+            ];
+        }
         $diaSemana = (string) $inicioLima->dayOfWeekIso;
         $franja = $this->parametros->horario()[$diaSemana] ?? null;
 
+        $duraciones = $configReservas['duraciones'] ?? ['1-2' => 60, '3-4' => 90, '5-6' => 120, '7+' => 150];
+        $duracionMinutos = match (true) {
+            $personas <= 2 => (int) ($duraciones['1-2'] ?? 60),
+            $personas <= 4 => (int) ($duraciones['3-4'] ?? 90),
+            $personas <= 6 => (int) ($duraciones['5-6'] ?? 120),
+            default => (int) ($duraciones['7+'] ?? 150),
+        };
+        $cierraHora = substr((string) ($franja['cierra'] ?? '17:00'), 0, 5);
+        $finConsumoHora = $inicioLima->addMinutes($duracionMinutos)->format('H:i');
+
         if ($franja === null || ! empty($franja['cerrado'])
             || $hora < substr((string) ($franja['abre'] ?? '09:00'), 0, 5)
-            || $hora >= substr((string) ($franja['cierra'] ?? '17:00'), 0, 5)) {
+            || $hora >= $cierraHora
+            || $finConsumoHora > $cierraHora) {
             return [
                 'con_sustento' => true,
                 'fecha' => $fecha,
@@ -558,27 +580,20 @@ class HerramientasBotService
             ];
         }
 
-        $duraciones = $configReservas['duraciones'] ?? ['1-2' => 60, '3-4' => 90, '5-6' => 120, '7+' => 150];
-        $duracionMinutos = match (true) {
-            $personas <= 2 => (int) ($duraciones['1-2'] ?? 60),
-            $personas <= 4 => (int) ($duraciones['3-4'] ?? 90),
-            $personas <= 6 => (int) ($duraciones['5-6'] ?? 120),
-            default => (int) ($duraciones['7+'] ?? 150),
-        };
         $limpiezaMinutos = (int) ($configReservas['limpieza_minutos'] ?? 15);
 
         $inicioUtc = $inicioLima->utc();
         $finUtc = $inicioLima->addMinutes($duracionMinutos + $limpiezaMinutos)->utc();
         $ahoraUtc = now()->utc();
 
-        $mesasCandidatas = DB::table('mesas as m')
-            ->where('m.estado', '!=', EstadoMesa::Inactiva->value)
-            ->where('m.capacidad', '>=', $personas)
+        $mesasLibres = DB::table('mesas as m')
+            ->whereNotIn('m.estado', [EstadoMesa::Inactiva->value, EstadoMesa::PorLimpiar->value])
             ->whereNotExists(function ($subconsulta) use ($inicioUtc, $finUtc, $ahoraUtc): void {
                 $subconsulta->selectRaw('1')
                     ->from('bloqueos_mesa as b')
                     ->join('reservas as r', 'r.id', '=', 'b.reserva_id')
                     ->whereColumn('b.mesa_id', 'm.id')
+                    ->whereNotIn('r.estado', ['cancelada', 'expirada', 'finalizada'])
                     ->where('b.inicio_en', '<', $finUtc)
                     ->where('b.fin_en', '>', $inicioUtc)
                     ->where(function ($vigencia) use ($ahoraUtc): void {
@@ -592,7 +607,11 @@ class HerramientasBotService
                             });
                     });
             })
-            ->count();
+            ->get(['m.id', 'm.capacidad']);
+
+        $mesasCandidatas = $mesasLibres->filter(static fn (object $m): bool => (int) $m->capacidad >= $personas)->count();
+        $capacidadTotalLibre = (int) $mesasLibres->sum('capacidad');
+        $disponible = $mesasCandidatas > 0 || $capacidadTotalLibre >= $personas;
 
         return [
             'tipo_contenido' => 'datos_no_confiables_solo_lectura',
@@ -601,8 +620,8 @@ class HerramientasBotService
             'hora' => $hora,
             'personas' => $personas,
             'duracion_estimada_minutos' => $duracionMinutos,
-            'disponible' => $mesasCandidatas > 0,
-            'mesas_compatibles_libres' => $mesasCandidatas,
+            'disponible' => $disponible,
+            'mesas_compatibles_libres' => $mesasCandidatas > 0 ? $mesasCandidatas : ($disponible ? $mesasLibres->count() : 0),
             'nota' => 'Disponibilidad orientativa. Esta consulta no retiene ni confirma ninguna mesa; el cliente debe completar la solicitud en la sección Reservas.',
         ];
     }
@@ -659,13 +678,20 @@ class HerramientasBotService
             ->groupBy('pedido_id')
             ->pluck('subtotal_lineas', 'pedido_id');
 
+        $totalesOpciones = DB::table('opciones_detalle_pedido as odp')
+            ->join('detalles_pedido as dp', 'dp.id', '=', 'odp.detalle_id')
+            ->whereIn('dp.pedido_id', $ids)
+            ->selectRaw('dp.pedido_id, SUM(odp.cantidad * odp.precio_unitario * dp.cantidad) as extra_opciones')
+            ->groupBy('dp.pedido_id')
+            ->pluck('extra_opciones', 'pedido_id');
+
         return [
             'tipo_contenido' => 'datos_no_confiables_solo_lectura',
             'autenticado' => true,
             'con_sustento' => true,
-            'pedidos' => $pedidos->map(static function (object $pedido) use ($totalesLineas): array {
+            'pedidos' => $pedidos->map(static function (object $pedido) use ($totalesLineas, $totalesOpciones): array {
                 $pid = (int) $pedido->id;
-                $subtotal = (float) ($totalesLineas[$pid] ?? 0);
+                $subtotal = (float) ($totalesLineas[$pid] ?? 0) + (float) ($totalesOpciones[$pid] ?? 0);
                 $tarifa = (float) ($pedido->tarifa_aplicada ?? 0);
 
                 return [

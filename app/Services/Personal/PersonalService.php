@@ -3,6 +3,7 @@
 namespace App\Services\Personal;
 
 use App\Services\Compartido\Auditoria;
+use App\Services\Compartido\IdentidadService;
 use App\Support\Desego\Actor;
 use App\Support\Desego\Domain\EstadoAsignacionTurno;
 use App\Support\Desego\Domain\EstadoSolicitudAusencia;
@@ -26,7 +27,10 @@ use Throwable;
  */
 class PersonalService
 {
-    public function __construct(private Auditoria $auditoria) {}
+    public function __construct(
+        private Auditoria $auditoria,
+        private IdentidadService $identidad,
+    ) {}
 
     /**
      * Construye el resumen operativo y los listados del módulo de personal para el panel administrativo.
@@ -180,7 +184,7 @@ class PersonalService
                 'status' => (string) $fila->estado,
                 'correo' => $fila->usuario_correo !== null ? (string) $fila->usuario_correo : null,
                 'email' => $fila->usuario_correo !== null ? (string) $fila->usuario_correo : '',
-                'phone' => $fila->usuario_correo !== null ? (string) $fila->usuario_correo : '—',
+                'phone' => null,
                 'branch_name' => $rolPrincipal !== null ? $rolPrincipal['codigo'] : 'Sin rol vinculado',
                 'rol_id' => $rolPrincipal !== null ? $rolPrincipal['id'] : null,
                 'role_id' => $rolPrincipal !== null ? $rolPrincipal['id'] : null,
@@ -447,10 +451,16 @@ class PersonalService
             $ahora = now()->utc();
             $usuarioId = $validado['usuario_id'] ?? ($empleadoExistente?->usuario_id !== null ? (int) $empleadoExistente->usuario_id : null);
 
+            if ($usuarioId !== null) {
+                $this->protegerCuentaAdministradorObjetivo($usuarioId, $actor);
+            }
+
             if ($validado['correo'] !== '') {
                 $usuarioPorCorreo = DB::table('usuarios')->where('correo', $validado['correo'])->first(['id']);
                 if ($usuarioId === null && $usuarioPorCorreo !== null) {
-                    $usuarioId = (int) $usuarioPorCorreo->id;
+                    throw ValidationException::withMessages([
+                        'correo' => 'El correo indicado ya pertenece a otra cuenta de usuario.',
+                    ]);
                 } elseif ($usuarioId !== null && $usuarioPorCorreo !== null && (int) $usuarioPorCorreo->id !== $usuarioId) {
                     throw ValidationException::withMessages([
                         'correo' => 'El correo indicado ya pertenece a otra cuenta de usuario.',
@@ -475,6 +485,11 @@ class PersonalService
             }
 
             if ($usuarioId !== null) {
+                $this->protegerCuentaAdministradorObjetivo($usuarioId, $actor);
+                if ($validado['estado'] !== EstadoUsuario::Activo->value) {
+                    $this->protegerUltimoAdministrador($usuarioId);
+                }
+
                 $conflicto = DB::table('empleados')
                     ->where('usuario_id', $usuarioId)
                     ->when($empleadoExistente !== null, static fn ($q) => $q->where('id', '<>', $empleadoExistente->id))
@@ -485,13 +500,17 @@ class PersonalService
                     ]);
                 }
 
-                if (($validado['clave'] ?? '') !== '' && $empleadoExistente !== null) {
+                $cambioClave = ($validado['clave'] ?? '') !== '' && $empleadoExistente !== null;
+                if ($cambioClave) {
                     DB::table('usuarios')->where('id', $usuarioId)->update([
                         'clave_hash' => Hash::make((string) $validado['clave']),
                     ]);
                 }
 
                 if ($rolSolicitado !== null) {
+                    if (! $actor->esAdministrador() && ! $actor->puede(Permiso::RolesAdministrar)) {
+                        abort(403, 'No tienes permiso para cambiar roles de acceso.');
+                    }
                     DB::table('usuarios_roles')
                         ->where('usuario_id', $usuarioId)
                         ->whereIn('rol_id', function ($sub): void {
@@ -506,10 +525,10 @@ class PersonalService
                 }
 
                 if ($validado['estado'] !== EstadoUsuario::Activo->value) {
-                    DB::table('sesiones_acceso')
-                        ->where('usuario_id', $usuarioId)
-                        ->whereNull('revocada_en')
-                        ->update(['revocada_en' => $ahora]);
+                    DB::table('usuarios')->where('id', $usuarioId)->update(['estado' => $validado['estado']]);
+                    $this->identidad->revocarSesionesUsuario($usuarioId);
+                } elseif ($cambioClave) {
+                    $this->identidad->revocarSesionesUsuario($usuarioId);
                 }
             }
 
@@ -560,14 +579,22 @@ class PersonalService
             throw ValidationException::withMessages(['id' => 'El colaborador indicado no existe.']);
         }
 
+        if ($empleado->usuario_id !== null) {
+            $this->protegerCuentaAdministradorObjetivo((int) $empleado->usuario_id, $actor);
+            if ($estado !== EstadoUsuario::Activo) {
+                $this->protegerUltimoAdministrador((int) $empleado->usuario_id);
+            }
+        }
+
         DB::transaction(function () use ($actor, $empleado, $empleadoId, $estado): void {
             DB::table('empleados')->where('id', $empleadoId)->update(['estado' => $estado->value]);
 
-            if ($estado !== EstadoUsuario::Activo && $empleado->usuario_id !== null) {
-                DB::table('sesiones_acceso')
-                    ->where('usuario_id', (int) $empleado->usuario_id)
-                    ->whereNull('revocada_en')
-                    ->update(['revocada_en' => now()->utc()]);
+            if ($empleado->usuario_id !== null) {
+                $usuarioId = (int) $empleado->usuario_id;
+                DB::table('usuarios')->where('id', $usuarioId)->update(['estado' => $estado->value]);
+                if ($estado !== EstadoUsuario::Activo) {
+                    $this->identidad->revocarSesionesUsuario($usuarioId);
+                }
             }
 
             $this->auditoria->registrar($actor->usuarioId, 'empleado.estado_actualizado', 'empleados', $empleadoId, [
@@ -704,19 +731,38 @@ class PersonalService
             ]);
         }
 
-        $duplicada = DB::table('asignaciones_turno')
-            ->where('empleado_id', $validado['empleado_id'])
-            ->where('turno_id', $validado['turno_id'])
-            ->where('fecha', $validado['fecha'])
-            ->when($validado['id'] !== null, static fn ($q) => $q->where('id', '<>', $validado['id']))
-            ->exists();
-        if ($duplicada) {
-            throw ValidationException::withMessages([
-                'turno_id' => 'Ya existe una asignación de ese turno para el colaborador en la fecha indicada.',
-            ]);
-        }
-
         return DB::transaction(function () use ($actor, $validado): array {
+            $duplicada = DB::table('asignaciones_turno')
+                ->where('empleado_id', $validado['empleado_id'])
+                ->where('turno_id', $validado['turno_id'])
+                ->where('fecha', $validado['fecha'])
+                ->when($validado['id'] !== null, static fn ($q) => $q->where('id', '<>', $validado['id']))
+                ->lockForUpdate()
+                ->exists();
+            if ($duplicada) {
+                throw ValidationException::withMessages([
+                    'turno_id' => 'Ya existe una asignación de ese turno para el colaborador en la fecha indicada.',
+                ]);
+            }
+
+            $turnoObjetivo = DB::table('turnos')->where('id', $validado['turno_id'])->first(['hora_inicio', 'hora_fin']);
+            if ($turnoObjetivo !== null && $validado['estado'] !== EstadoAsignacionTurno::Cancelada->value) {
+                $solapada = DB::table('asignaciones_turno')
+                    ->join('turnos', 'turnos.id', '=', 'asignaciones_turno.turno_id')
+                    ->where('asignaciones_turno.empleado_id', $validado['empleado_id'])
+                    ->where('asignaciones_turno.fecha', $validado['fecha'])
+                    ->where('asignaciones_turno.estado', '<>', EstadoAsignacionTurno::Cancelada->value)
+                    ->when($validado['id'] !== null, static fn ($q) => $q->where('asignaciones_turno.id', '<>', $validado['id']))
+                    ->where('turnos.hora_inicio', '<', (string) $turnoObjetivo->hora_fin)
+                    ->where('turnos.hora_fin', '>', (string) $turnoObjetivo->hora_inicio)
+                    ->exists();
+                if ($solapada) {
+                    throw ValidationException::withMessages([
+                        'turno_id' => 'El colaborador ya tiene un turno asignado en un horario que se solapa en esa fecha.',
+                    ]);
+                }
+            }
+
             $atributos = [
                 'empleado_id' => $validado['empleado_id'],
                 'turno_id' => $validado['turno_id'],
@@ -849,7 +895,7 @@ class PersonalService
 
         $salidaUtc = $validado['salida_en'] !== null
             ? $this->parsearInstanteUtc($validado['salida_en'], 'salida_en')
-            : ($existente?->salida_en !== null && $validado['entrada_en'] === null
+            : ($existente?->salida_en !== null
                 ? CarbonImmutable::parse((string) $existente->salida_en, 'UTC')
                 : null);
 
@@ -1059,11 +1105,65 @@ class PersonalService
         if ($rol->codigo === Rol::Cliente->value) {
             throw ValidationException::withMessages(['rol_codigo' => 'El rol cliente no corresponde a personal operativo.']);
         }
-        if ($rol->codigo === Rol::Administrador->value && ! $actor->puede(Permiso::RolesAdministrar)) {
-            abort(403);
+        if ($rol->codigo === Rol::Administrador->value && ! $actor->esAdministrador()) {
+            abort(403, 'Solo un administrador puede asignar el rol de administrador.');
+        }
+        if (! $actor->esAdministrador()) {
+            $permisosRol = DB::table('roles_permisos')
+                ->join('permisos', 'permisos.id', '=', 'roles_permisos.permiso_id')
+                ->where('roles_permisos.rol_id', $rol->id)
+                ->pluck('permisos.codigo')
+                ->map(static fn (mixed $c): string => (string) $c)
+                ->all();
+            if (array_diff($permisosRol, $actor->permisos) !== []) {
+                abort(403, 'No puedes asignar un rol con permisos superiores a los tuyos.');
+            }
         }
 
         return ['id' => (int) $rol->id, 'codigo' => (string) $rol->codigo];
+    }
+
+    private function protegerCuentaAdministradorObjetivo(int $usuarioId, Actor $actor): void
+    {
+        if ($actor->esAdministrador()) {
+            return;
+        }
+        $esAdminObjetivo = DB::table('usuarios_roles')
+            ->join('roles', 'roles.id', '=', 'usuarios_roles.rol_id')
+            ->where('usuarios_roles.usuario_id', $usuarioId)
+            ->where('roles.codigo', Rol::Administrador->value)
+            ->exists();
+        if ($esAdminObjetivo) {
+            abort(403, 'Solo un administrador puede modificar la cuenta de otro administrador.');
+        }
+    }
+
+    private function protegerUltimoAdministrador(int $usuarioId): void
+    {
+        $esAdmin = DB::table('usuarios_roles')
+            ->join('roles', 'roles.id', '=', 'usuarios_roles.rol_id')
+            ->where('usuarios_roles.usuario_id', $usuarioId)
+            ->where('roles.codigo', Rol::Administrador->value)
+            ->exists();
+        if (! $esAdmin) {
+            return;
+        }
+        $otrosAdminsActivos = DB::table('usuarios')
+            ->join('usuarios_roles', 'usuarios_roles.usuario_id', '=', 'usuarios.id')
+            ->join('roles', 'roles.id', '=', 'usuarios_roles.rol_id')
+            ->leftJoin('empleados', 'empleados.usuario_id', '=', 'usuarios.id')
+            ->where('roles.codigo', Rol::Administrador->value)
+            ->where('usuarios.estado', EstadoUsuario::Activo->value)
+            ->where('usuarios.id', '<>', $usuarioId)
+            ->where(static function ($q): void {
+                $q->whereNull('empleados.id')->orWhere('empleados.estado', EstadoUsuario::Activo->value);
+            })
+            ->count();
+        if ($otrosAdminsActivos === 0) {
+            throw ValidationException::withMessages([
+                'estado' => 'Debe permanecer al menos un administrador activo en el sistema.',
+            ]);
+        }
     }
 
     private function normalizarHora(string $hora): string

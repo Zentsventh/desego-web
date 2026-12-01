@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Restaurant;
 use App\Http\Controllers\Controller;
 use App\Services\Pagos\PagoService;
 use App\Services\Reservas\ReservaService;
+use App\Support\Desego\Domain\EstadoIntentoPasarela;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class ReservationPaymentController extends Controller
 {
@@ -19,7 +21,24 @@ class ReservationPaymentController extends Controller
         abort_unless(is_numeric($reservaId), 404, 'Retención no encontrada.');
         abort_unless($pagos->disponiblePasarela(), 503, 'El pago en línea no está disponible en este momento.');
 
-        $pago = $pagos->iniciarPagoReserva((int) $reservaId, 'reserva:'.$data['hold_token']);
+        $claveSesion = $request->session()->get('reservas_pagos.'.$data['hold_token']);
+        if (! is_string($claveSesion) || $claveSesion === '') {
+            $claveSesion = 'reserva:'.$data['hold_token'];
+        }
+
+        $ultimoIntentoRechazado = DB::table('pagos as p')
+            ->join('intentos_pasarela as ip', 'ip.pago_id', '=', 'p.id')
+            ->where('p.reserva_id', (int) $reservaId)
+            ->where('p.clave_idempotencia', $claveSesion)
+            ->where('ip.estado', EstadoIntentoPasarela::Rechazado->value)
+            ->exists();
+
+        if ($ultimoIntentoRechazado) {
+            $claveSesion = 'reserva:'.$data['hold_token'].':'.Str::random(10);
+        }
+
+        $request->session()->put('reservas_pagos.'.$data['hold_token'], $claveSesion);
+        $pago = $pagos->iniciarPagoReserva((int) $reservaId, $claveSesion);
 
         return response()->json(['ok' => true, ...$pago]);
     }

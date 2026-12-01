@@ -84,7 +84,7 @@ jobs:
 
       - name: Remove old compiled assets
         if: steps.freshness.outputs.current == 'true'
-        run: git rm -r -f public/build
+        run: git rm -r -f --ignore-unmatch public/build
 
       - name: Download production assets
         if: steps.freshness.outputs.current == 'true'
