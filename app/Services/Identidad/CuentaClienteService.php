@@ -921,6 +921,7 @@ class CuentaClienteService
         return [
             'ok' => true,
             'code' => $codigo,
+            'redemption_code' => $codigo,
             'points_balance' => (int) $fidelizacion['points_balance'] - $costo,
             'message' => '¡Recompensa canjeada! Tu código es '.$codigo.'.',
         ];

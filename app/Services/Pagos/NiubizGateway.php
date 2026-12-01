@@ -130,16 +130,33 @@ class NiubizGateway
 
         $respuesta = Http::connectTimeout($this->connectTimeout())
             ->timeout($this->readTimeout())
-            ->withHeaders(['Authorization' => $tokenSeguridad])
+            ->withHeaders([
+                'Accept' => 'application/json',
+                'Authorization' => $tokenSeguridad,
+                'Content-Type' => 'application/json',
+            ])
+            ->withoutRedirecting()
             ->post($this->baseUrl().'/api.ecommerce/v2/ecommerce/token/session/'.$this->merchantId(), $cuerpo);
 
         $sessionKey = $respuesta->json('sessionKey');
         if (! $respuesta->successful() || ! is_string($sessionKey) || trim($sessionKey) === '') {
             $codigoError = $respuesta->json('errorCode') ?? $respuesta->json('code');
+            $mensajeError = $respuesta->json('errorMessage') ?? $respuesta->json('message');
+            if (! is_string($mensajeError) || trim($mensajeError) === '') {
+                $mensajeError = trim(strip_tags($respuesta->body()));
+            }
+            if (is_string($mensajeError)) {
+                $mensajeError = preg_replace('/\b\d{13,19}\b/', '[REDACTED]', $mensajeError) ?? '';
+                $mensajeError = preg_replace('/\b[A-Za-z0-9._-]{32,}\b/', '[REDACTED]', $mensajeError) ?? '';
+            }
             Log::warning('Niubiz no pudo crear la sesión de checkout.', [
                 'entorno' => $this->entorno(),
                 'http_status' => $respuesta->status(),
                 'codigo_error' => is_scalar($codigoError) ? mb_substr((string) $codigoError, 0, 80) : null,
+                'mensaje_error' => is_string($mensajeError) ? mb_substr($mensajeError, 0, 160) : null,
+                'redirect_location' => $respuesta->status() >= 300 && $respuesta->status() < 400
+                    ? $respuesta->header('Location')
+                    : null,
             ]);
             throw new RuntimeException('Niubiz no pudo crear la sesión de checkout.');
         }
