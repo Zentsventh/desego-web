@@ -742,12 +742,20 @@ export default function ChatBot() {
                                 />
                                 <p
                                     className="dgbot-typing"
-                                    aria-label={slowReply ? "Un momento, por favor. Estoy revisando la información." : "Escribiendo"}
+                                    aria-label={
+                                        slowReply
+                                            ? "Un momento, por favor. Estoy revisando la información."
+                                            : "Escribiendo"
+                                    }
                                 >
                                     {slowReply ? (
                                         "Un momento, por favor. Estoy revisando la información."
                                     ) : (
-                                        <><span /><span /><span /></>
+                                        <>
+                                            <span />
+                                            <span />
+                                            <span />
+                                        </>
                                     )}
                                 </p>
                             </div>

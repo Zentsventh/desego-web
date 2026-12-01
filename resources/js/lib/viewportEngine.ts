@@ -93,10 +93,7 @@ function applyRootMetrics(snap: ViewportSnapshot): void {
         return;
     }
     const root = document.documentElement;
-    const scrollbarWidth = Math.max(
-        0,
-        window.innerWidth - root.clientWidth,
-    );
+    const scrollbarWidth = Math.max(0, window.innerWidth - root.clientWidth);
 
     root.style.setProperty("--vw-px", `${snap.width}px`);
     root.style.setProperty("--vh-px", `${snap.height}px`);

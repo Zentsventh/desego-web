@@ -606,9 +606,7 @@ export default function Store({
         );
         if (hasRequiredOptions && opts.length === 0) {
             setSelectedProduct(product);
-            showToast(
-                `Elige las opciones obligatorias para ${product.name}.`,
-            );
+            showToast(`Elige las opciones obligatorias para ${product.name}.`);
             return;
         }
         cart.add(product.id, qty, opts, notes);
@@ -1520,11 +1518,16 @@ export default function Store({
                                                 loading="lazy"
                                                 onError={(e) => {
                                                     const img = e.currentTarget;
-                                                    if (img.dataset.fallbackApplied) {
+                                                    if (
+                                                        img.dataset
+                                                            .fallbackApplied
+                                                    ) {
                                                         return;
                                                     }
-                                                    img.dataset.fallbackApplied = "1";
-                                                    img.src = "/images/menu/food_ceviche.jpg";
+                                                    img.dataset.fallbackApplied =
+                                                        "1";
+                                                    img.src =
+                                                        "/images/menu/food_ceviche.jpg";
                                                 }}
                                             />
                                             <span

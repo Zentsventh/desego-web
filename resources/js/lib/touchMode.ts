@@ -1,10 +1,5 @@
 export type TouchStation =
-    | "mozo"
-    | "cocina"
-    | "limpieza"
-    | "caja"
-    | "delivery"
-    | "recepcion";
+    "mozo" | "cocina" | "limpieza" | "caja" | "delivery" | "recepcion";
 
 export interface TouchStationMeta {
     station: TouchStation;

@@ -690,7 +690,9 @@ export default function AdminChatHistory({
                         </button>
                         <button
                             type="button"
-                            className={canal === "web" ? "is-active is-web" : ""}
+                            className={
+                                canal === "web" ? "is-active is-web" : ""
+                            }
                             aria-pressed={canal === "web"}
                             onClick={() => updateList(status, query, "web")}
                         >
@@ -968,43 +970,229 @@ export default function AdminChatHistory({
                                                 </p>
                                             )}
                                         </div>
-                                <div className="chat-history-head-actions">
-                                    {!thread.conversation.archived_at &&
-                                        thread.conversation.support_status ===
-                                            "ai" && (
-                                            <button
-                                                type="button"
-                                                className="glass-btn"
-                                                disabled={acting}
-                                                onClick={() =>
-                                                    supportAction("derivar")
-                                                }
-                                            >
-                                                Derivar a asesor
-                                            </button>
-                                        )}
-                                    {!thread.conversation.archived_at &&
-                                        (thread.conversation.support_status ===
-                                            "requested" ||
-                                            (thread.conversation
-                                                .support_status === "human" &&
+                                        <div className="chat-history-head-actions">
+                                            {!thread.conversation.archived_at &&
                                                 thread.conversation
-                                                    .assigned_staff_id !==
+                                                    .support_status ===
+                                                    "ai" && (
+                                                    <button
+                                                        type="button"
+                                                        className="glass-btn"
+                                                        disabled={acting}
+                                                        onClick={() =>
+                                                            supportAction(
+                                                                "derivar",
+                                                            )
+                                                        }
+                                                    >
+                                                        Derivar a asesor
+                                                    </button>
+                                                )}
+                                            {!thread.conversation.archived_at &&
+                                                (thread.conversation
+                                                    .support_status ===
+                                                    "requested" ||
+                                                    (thread.conversation
+                                                        .support_status ===
+                                                        "human" &&
+                                                        thread.conversation
+                                                            .assigned_staff_id !==
+                                                            thread.conversation
+                                                                .current_staff_id)) && (
+                                                    <button
+                                                        type="button"
+                                                        className="glass-btn chat-support-takeover"
+                                                        disabled={acting}
+                                                        onClick={() =>
+                                                            supportAction(
+                                                                "tomar-control",
+                                                            )
+                                                        }
+                                                    >
+                                                        Tomar el control
+                                                    </button>
+                                                )}
+                                            {!thread.conversation.archived_at &&
+                                                thread.conversation
+                                                    .support_status ===
+                                                    "human" &&
+                                                thread.conversation
+                                                    .assigned_staff_id ===
                                                     thread.conversation
-                                                        .current_staff_id)) && (
+                                                        .current_staff_id && (
+                                                    <button
+                                                        type="button"
+                                                        className="glass-btn"
+                                                        disabled={acting}
+                                                        onClick={() =>
+                                                            supportAction(
+                                                                "devolver-ia",
+                                                            )
+                                                        }
+                                                    >
+                                                        Devolver a la IA
+                                                    </button>
+                                                )}
                                             <button
                                                 type="button"
-                                                className="glass-btn chat-support-takeover"
+                                                className="glass-btn chat-history-close"
                                                 disabled={acting}
                                                 onClick={() =>
-                                                    supportAction(
-                                                        "tomar-control",
+                                                    changeArchiveState(
+                                                        thread.conversation,
+                                                        !thread.conversation
+                                                            .archived_at,
                                                     )
                                                 }
                                             >
-                                                Tomar el control
+                                                <Archive size={15} />{" "}
+                                                {thread.conversation.archived_at
+                                                    ? "Reabrir chat"
+                                                    : "Cerrar chat"}
+                                            </button>
+                                        </div>
+                                    </header>
+                                    <div
+                                        className="chat-history-messages"
+                                        ref={messagesRef}
+                                        onScroll={(event) => {
+                                            const container =
+                                                event.currentTarget;
+                                            const isAtBottom =
+                                                container.scrollHeight -
+                                                    container.scrollTop -
+                                                    container.clientHeight <
+                                                48;
+                                            pinnedToBottomRef.current =
+                                                isAtBottom;
+                                            if (isAtBottom) {
+                                                setNewMessagesCount(0);
+                                                markConversationRead(
+                                                    Number(
+                                                        thread.messages.at(-1)
+                                                            ?.id,
+                                                    ) ||
+                                                        lastMessageIdRef.current,
+                                                );
+                                            }
+                                        }}
+                                    >
+                                        {thread.has_more && (
+                                            <button
+                                                className="glass-btn chat-history-older"
+                                                disabled={loading}
+                                                onClick={() =>
+                                                    load(
+                                                        {
+                                                            id: thread
+                                                                .conversation
+                                                                .id,
+                                                        },
+                                                        true,
+                                                    )
+                                                }
+                                            >
+                                                Ver mensajes anteriores
                                             </button>
                                         )}
+                                        {newMessagesCount > 0 && (
+                                            <button
+                                                type="button"
+                                                className="chat-history-new-messages"
+                                                onClick={scrollToLatest}
+                                            >
+                                                {newMessagesCount}{" "}
+                                                {newMessagesCount === 1
+                                                    ? "mensaje nuevo"
+                                                    : "mensajes nuevos"}{" "}
+                                                · Ir al más reciente
+                                            </button>
+                                        )}
+                                        {thread.messages.map(
+                                            (message, index) => {
+                                                const day = localDay(
+                                                    message.created_at,
+                                                );
+                                                const previousDay =
+                                                    index > 0
+                                                        ? localDay(
+                                                              thread.messages[
+                                                                  index - 1
+                                                              ].created_at,
+                                                          ).key
+                                                        : null;
+
+                                                return (
+                                                    <Fragment key={message.id}>
+                                                        {day.key !==
+                                                            previousDay && (
+                                                            <div className="chat-history-day">
+                                                                <span>
+                                                                    {day.label}
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        <article
+                                                            key={message.id}
+                                                            className={`chat-history-message ${message.role}${message.is_error ? " is-error" : ""}${message.source === "staff" ? " is-staff" : ""}`}
+                                                        >
+                                                            <small>
+                                                                {message.role ===
+                                                                "user"
+                                                                    ? `Cliente · ${getChannelMeta(thread.conversation.canal).label}`
+                                                                    : message.source ===
+                                                                        "staff"
+                                                                      ? "Asesor"
+                                                                      : (message.source
+                                                                            ? sources[
+                                                                                  message
+                                                                                      .source
+                                                                              ]
+                                                                            : undefined) ||
+                                                                        "Asistente"}{" "}
+                                                                ·{" "}
+                                                                {adminDateTime(
+                                                                    message.created_at,
+                                                                )}
+                                                            </small>
+                                                            <p>
+                                                                {
+                                                                    message.content
+                                                                }
+                                                            </p>
+                                                            {message.model && (
+                                                                <span>
+                                                                    {
+                                                                        message.model
+                                                                    }
+                                                                </span>
+                                                            )}
+                                                            {message.source ===
+                                                                "staff" && (
+                                                                <span
+                                                                    className={`chat-message-receipt inline-flex items-center gap-1 ${message.read_at ? "is-read" : ""}`}
+                                                                >
+                                                                    <Check
+                                                                        size={
+                                                                            11
+                                                                        }
+                                                                        strokeWidth={
+                                                                            2
+                                                                        }
+                                                                    />
+                                                                    {message.read_at
+                                                                        ? "Leído"
+                                                                        : message.delivered_at
+                                                                          ? "Entregado"
+                                                                          : "Enviado"}
+                                                                </span>
+                                                            )}
+                                                        </article>
+                                                    </Fragment>
+                                                );
+                                            },
+                                        )}
+                                    </div>
                                     {!thread.conversation.archived_at &&
                                         thread.conversation.support_status ===
                                             "human" &&
@@ -1012,194 +1200,56 @@ export default function AdminChatHistory({
                                             .assigned_staff_id ===
                                             thread.conversation
                                                 .current_staff_id && (
-                                            <button
-                                                type="button"
-                                                className="glass-btn"
-                                                disabled={acting}
-                                                onClick={() =>
-                                                    supportAction("devolver-ia")
-                                                }
+                                            <form
+                                                className="chat-history-composer"
+                                                onSubmit={sendReply}
                                             >
-                                                Devolver a la IA
-                                            </button>
-                                        )}
-                                    <button
-                                        type="button"
-                                        className="glass-btn chat-history-close"
-                                        disabled={acting}
-                                        onClick={() =>
-                                            changeArchiveState(
-                                                thread.conversation,
-                                                !thread.conversation
-                                                    .archived_at,
-                                            )
-                                        }
-                                    >
-                                        <Archive size={15} />{" "}
-                                        {thread.conversation.archived_at
-                                            ? "Reabrir chat"
-                                            : "Cerrar chat"}
-                                    </button>
-                                </div>
-                            </header>
-                            <div
-                                className="chat-history-messages"
-                                ref={messagesRef}
-                                onScroll={(event) => {
-                                    const container = event.currentTarget;
-                                    const isAtBottom =
-                                        container.scrollHeight -
-                                            container.scrollTop -
-                                            container.clientHeight <
-                                        48;
-                                    pinnedToBottomRef.current = isAtBottom;
-                                    if (isAtBottom) {
-                                        setNewMessagesCount(0);
-                                        markConversationRead(
-                                            Number(
-                                                thread.messages.at(-1)?.id,
-                                            ) || lastMessageIdRef.current,
-                                        );
-                                    }
-                                }}
-                            >
-                                {thread.has_more && (
-                                    <button
-                                        className="glass-btn chat-history-older"
-                                        disabled={loading}
-                                        onClick={() =>
-                                            load(
-                                                { id: thread.conversation.id },
-                                                true,
-                                            )
-                                        }
-                                    >
-                                        Ver mensajes anteriores
-                                    </button>
-                                )}
-                                {newMessagesCount > 0 && (
-                                    <button
-                                        type="button"
-                                        className="chat-history-new-messages"
-                                        onClick={scrollToLatest}
-                                    >
-                                        {newMessagesCount}{" "}
-                                        {newMessagesCount === 1
-                                            ? "mensaje nuevo"
-                                            : "mensajes nuevos"}{" "}
-                                        · Ir al más reciente
-                                    </button>
-                                )}
-                                {thread.messages.map((message, index) => {
-                                    const day = localDay(message.created_at);
-                                    const previousDay =
-                                        index > 0
-                                            ? localDay(
-                                                  thread.messages[index - 1]
-                                                      .created_at,
-                                              ).key
-                                            : null;
-
-                                    return (
-                                        <Fragment key={message.id}>
-                                            {day.key !== previousDay && (
-                                                <div className="chat-history-day">
-                                                    <span>{day.label}</span>
-                                                </div>
-                                            )}
-                                            <article
-                                                key={message.id}
-                                                className={`chat-history-message ${message.role}${message.is_error ? " is-error" : ""}${message.source === "staff" ? " is-staff" : ""}`}
-                                            >
-                                                <small>
-                                                    {message.role === "user"
-                                                        ? `Cliente · ${getChannelMeta(thread.conversation.canal).label}`
-                                                        : message.source ===
-                                                            "staff"
-                                                          ? "Asesor"
-                                                          : (message.source
-                                                                ? sources[
-                                                                      message
-                                                                          .source
-                                                                  ]
-                                                                : undefined) ||
-                                                            "Asistente"}{" "}
-                                                    ·{" "}
-                                                    {adminDateTime(
-                                                        message.created_at,
-                                                    )}
-                                                </small>
-                                                <p>{message.content}</p>
-                                                {message.model && (
-                                                    <span>{message.model}</span>
-                                                )}
-                                                {message.source === "staff" && (
-                                                    <span
-                                                        className={`chat-message-receipt inline-flex items-center gap-1 ${message.read_at ? "is-read" : ""}`}
-                                                    >
-                                                        <Check
-                                                            size={11}
-                                                            strokeWidth={2}
-                                                        />
-                                                        {message.read_at
-                                                            ? "Leído"
-                                                            : message.delivered_at
-                                                              ? "Entregado"
-                                                              : "Enviado"}
+                                                <textarea
+                                                    className="glass-input"
+                                                    rows={2}
+                                                    maxLength={2000}
+                                                    value={reply}
+                                                    onChange={(event) =>
+                                                        setReply(
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    placeholder={
+                                                        threadChannel.key ===
+                                                        "whatsapp"
+                                                            ? "Escribe una respuesta para enviar por WhatsApp..."
+                                                            : "Escribe una respuesta para el chat web..."
+                                                    }
+                                                    aria-label="Respuesta del asesor"
+                                                />
+                                                <button
+                                                    type="submit"
+                                                    className={`glass-btn ${
+                                                        threadChannel.key ===
+                                                        "whatsapp"
+                                                            ? "chat-send-whatsapp"
+                                                            : "chat-support-takeover"
+                                                    } inline-flex items-center gap-1.5`}
+                                                    disabled={
+                                                        acting || !reply.trim()
+                                                    }
+                                                >
+                                                    <ThreadChannelIcon
+                                                        size={15}
+                                                    />
+                                                    <span>
+                                                        {threadChannel.key ===
+                                                        "whatsapp"
+                                                            ? "Enviar por WhatsApp"
+                                                            : threadChannel.key ===
+                                                                "app"
+                                                              ? "Enviar a la App"
+                                                              : "Enviar al chat web"}
                                                     </span>
-                                                )}
-                                            </article>
-                                        </Fragment>
-                                    );
-                                })}
-                            </div>
-                            {!thread.conversation.archived_at &&
-                                thread.conversation.support_status ===
-                                    "human" &&
-                                thread.conversation.assigned_staff_id ===
-                                    thread.conversation.current_staff_id && (
-                                    <form
-                                        className="chat-history-composer"
-                                        onSubmit={sendReply}
-                                    >
-                                        <textarea
-                                            className="glass-input"
-                                            rows={2}
-                                            maxLength={2000}
-                                            value={reply}
-                                            onChange={(event) =>
-                                                setReply(event.target.value)
-                                            }
-                                            placeholder={
-                                                threadChannel.key === "whatsapp"
-                                                    ? "Escribe una respuesta para enviar por WhatsApp..."
-                                                    : "Escribe una respuesta para el chat web..."
-                                            }
-                                            aria-label="Respuesta del asesor"
-                                        />
-                                        <button
-                                            type="submit"
-                                            className={`glass-btn ${
-                                                threadChannel.key === "whatsapp"
-                                                    ? "chat-send-whatsapp"
-                                                    : "chat-support-takeover"
-                                            } inline-flex items-center gap-1.5`}
-                                            disabled={acting || !reply.trim()}
-                                        >
-                                            <ThreadChannelIcon size={15} />
-                                            <span>
-                                                {threadChannel.key ===
-                                                "whatsapp"
-                                                    ? "Enviar por WhatsApp"
-                                                    : threadChannel.key ===
-                                                        "app"
-                                                      ? "Enviar a la App"
-                                                      : "Enviar al chat web"}
-                                            </span>
-                                        </button>
-                                    </form>
-                                )}
-                        </>
+                                                </button>
+                                            </form>
+                                        )}
+                                </>
                             );
                         })()}
                 </section>

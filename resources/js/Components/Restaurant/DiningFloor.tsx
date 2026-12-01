@@ -2705,9 +2705,7 @@ export default function DiningFloor() {
                                                         : ""
                                                 }`}
                                                 onClick={() =>
-                                                    setShowQrModal(
-                                                        !showQrModal,
-                                                    )
+                                                    setShowQrModal(!showQrModal)
                                                 }
                                             >
                                                 <QrCode size={14} />

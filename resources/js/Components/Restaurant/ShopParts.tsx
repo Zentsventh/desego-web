@@ -894,9 +894,7 @@ export function Checkout({
                 ? (quote?.discount ?? 0)
                 : (lastOrderSnapshot?.discount ?? 0);
         const snapshotTotal =
-            cart.items.length > 0
-                ? total
-                : (lastOrderSnapshot?.total ?? total);
+            cart.items.length > 0 ? total : (lastOrderSnapshot?.total ?? total);
         const msgParts = [
             "🌊 *NUEVO PEDIDO - DESEGO CEVICHERÍA*",
             "━━━━━━━━━━━━━━━━━━━━",

@@ -824,7 +824,10 @@ export default function Admin({
                             alt="DESEGO Cevichería"
                         />
                         <span className="dg-touch-role-badge">
-                            <span className="dg-touch-role-dot" aria-hidden="true" />
+                            <span
+                                className="dg-touch-role-dot"
+                                aria-hidden="true"
+                            />
                             <span>
                                 {activeMeta
                                     ? activeMeta.label
@@ -951,9 +954,9 @@ export default function Admin({
                                     auth?.user?.permissions?.includes(
                                         "comanda.crear",
                                     ) ||
-                                        auth?.user?.permissions?.includes(
-                                            "pedido.crear",
-                                        ),
+                                    auth?.user?.permissions?.includes(
+                                        "pedido.crear",
+                                    ),
                                 )}
                             />
                         ) : resolvedStation === "limpieza" ? (

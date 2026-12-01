@@ -81,8 +81,7 @@ export default function TouchKitchenBoard({
             }
             if (statusFilter === "pendientes") {
                 return (
-                    order.estado === "registrada" ||
-                    order.estado === "aceptada"
+                    order.estado === "registrada" || order.estado === "aceptada"
                 );
             }
             if (statusFilter === "preparando") {

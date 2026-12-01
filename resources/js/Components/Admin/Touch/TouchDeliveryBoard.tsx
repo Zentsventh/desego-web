@@ -1,6 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { router } from "@inertiajs/react";
-import { Check, CircleDollarSign, MapPin, Package, Phone, Truck } from "lucide-react";
+import {
+    Check,
+    CircleDollarSign,
+    MapPin,
+    Package,
+    Phone,
+    Truck,
+} from "lucide-react";
 import { money } from "../../Restaurant/ShopParts";
 
 interface DeliveryOrder {
@@ -247,7 +254,10 @@ export default function TouchDeliveryBoard({
                                                     c.empleado_id ?? c.id ?? 0,
                                                 );
                                                 return (
-                                                    <option key={cid} value={cid}>
+                                                    <option
+                                                        key={cid}
+                                                        value={cid}
+                                                    >
                                                         Repartidor:{" "}
                                                         {c.nombre ||
                                                             c.name ||
@@ -289,7 +299,8 @@ export default function TouchDeliveryBoard({
                                                 {
                                                     action: "salir_ruta",
                                                     id: ord.id,
-                                                    repartidor_id: chosenCourier,
+                                                    repartidor_id:
+                                                        chosenCourier,
                                                 },
                                                 `${ord.order_number} salió a ruta.`,
                                             )

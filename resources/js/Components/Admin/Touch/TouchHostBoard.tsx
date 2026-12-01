@@ -78,7 +78,9 @@ export default function TouchHostBoard({
 
     const formatDateTime = (raw?: string) => {
         if (!raw) return "Sin horario";
-        const d = new Date(raw.includes("T") ? raw : `${raw.replace(" ", "T")}Z`);
+        const d = new Date(
+            raw.includes("T") ? raw : `${raw.replace(" ", "T")}Z`,
+        );
         if (Number.isNaN(d.getTime())) return raw;
         return new Intl.DateTimeFormat("es-PE", {
             timeZone: "America/Lima",
@@ -214,8 +216,7 @@ export default function TouchHostBoard({
 
                                 <div className="grid gap-1 text-sm text-slate-700">
                                     <strong>
-                                        Mesa:{" "}
-                                        {res.table_label || "Por asignar"}
+                                        Mesa: {res.table_label || "Por asignar"}
                                     </strong>
                                     {res.customer_phone && (
                                         <a

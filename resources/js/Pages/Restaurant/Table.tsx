@@ -1044,7 +1044,8 @@ export default function Table({
                                                             {
                                                                 formatProductPresentation(
                                                                     product,
-                                                                ).cardDescription
+                                                                )
+                                                                    .cardDescription
                                                             }
                                                         </p>
 
@@ -1866,11 +1867,16 @@ export default function Table({
                                                         {state.niubiz_sandbox
                                                             ? "(Demo)"
                                                             : ""}
-                                                        <ArrowUpRight size={17} />
+                                                        <ArrowUpRight
+                                                            size={17}
+                                                        />
                                                     </a>
                                                 ) : (
                                                     <span className="dining-niubiz-unavailable">
-                                                        Pago en línea no disponible en este momento. Solicita la cuenta al mozo.
+                                                        Pago en línea no
+                                                        disponible en este
+                                                        momento. Solicita la
+                                                        cuenta al mozo.
                                                     </span>
                                                 )}
                                             </div>
@@ -2315,14 +2321,17 @@ export default function Table({
                         </span>
                         <h2>{detail.name}</h2>
                         {(() => {
-                            const detailPres = formatProductPresentation(detail);
+                            const detailPres =
+                                formatProductPresentation(detail);
                             return (
                                 <>
                                     <p>{detailPres.detailDescription}</p>
                                     {(detailPres.includedList.length > 0 ||
                                         detailPres.includedNote) && (
                                         <div className="dining-modal-combo-box">
-                                            <strong>Incluye en este plato</strong>
+                                            <strong>
+                                                Incluye en este plato
+                                            </strong>
                                             {detailPres.includedList.length >
                                             0 ? (
                                                 <ul className="dining-modal-combo-list">

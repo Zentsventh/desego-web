@@ -17,9 +17,9 @@ describe("viewportEngine responsive tiers", () => {
         initViewportEngine();
         expect(document.documentElement.dataset.bp).toBe("2xs");
         expect(document.documentElement.dataset.orientation).toBe("portrait");
-        expect(
-            document.documentElement.style.getPropertyValue("--vw-px"),
-        ).toBe("320px");
+        expect(document.documentElement.style.getPropertyValue("--vw-px")).toBe(
+            "320px",
+        );
 
         // Resize to 4K UHD (3840x2160)
         Object.defineProperty(window, "innerWidth", {

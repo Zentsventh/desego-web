@@ -279,7 +279,9 @@ export default function TouchWaiterBoard({
 
     const posItemsArray = useMemo(() => {
         return Object.entries(posCart).map(([id, quantity]) => {
-            const prod = catalogProducts.find((p) => Number(p.id) === Number(id));
+            const prod = catalogProducts.find(
+                (p) => Number(p.id) === Number(id),
+            );
             return {
                 id: Number(id),
                 name: prod?.name || `Plato #${id}`,
@@ -325,9 +327,7 @@ export default function TouchWaiterBoard({
             return <span className="dg-touch-badge is-amber">Por limpiar</span>;
         }
         if (table.operational_status === "checkout") {
-            return (
-                <span className="dg-touch-badge is-red">Pidió cuenta</span>
-            );
+            return <span className="dg-touch-badge is-red">Pidió cuenta</span>;
         }
         if (table.operational_status === "maintenance") {
             return <span className="dg-touch-badge is-slate">Inactiva</span>;
@@ -427,7 +427,9 @@ export default function TouchWaiterBoard({
                                         </div>
                                         <div className="dg-touch-card-sub">
                                             {visit.orders.length} pedido(s)
-                                            {alert ? " · ¡Requiere atención!" : ""}
+                                            {alert
+                                                ? " · ¡Requiere atención!"
+                                                : ""}
                                         </div>
                                     </div>
                                 ) : (
@@ -563,7 +565,10 @@ export default function TouchWaiterBoard({
                                                             }
                                                             aria-label={`Agregar ${prod.name}`}
                                                         >
-                                                            +{qty > 0 ? ` (${qty})` : ""}
+                                                            +
+                                                            {qty > 0
+                                                                ? ` (${qty})`
+                                                                : ""}
                                                         </button>
                                                     </div>
                                                 </div>
@@ -760,8 +765,8 @@ export default function TouchWaiterBoard({
 
                                                 {selectedTable.operational_status !==
                                                     "checkout" &&
-                                                    selectedTable.visit.balance >
-                                                        0 && (
+                                                    selectedTable.visit
+                                                        .balance > 0 && (
                                                         <button
                                                             type="button"
                                                             className="dg-touch-cta is-outline"

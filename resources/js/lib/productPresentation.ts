@@ -62,7 +62,10 @@ export function formatProductPresentation(
     );
 
     if (queIncluyeMatch) {
-        editorialPrefix = queIncluyeMatch[1].trim().replace(/[,:;-]+$/, "").trim();
+        editorialPrefix = queIncluyeMatch[1]
+            .trim()
+            .replace(/[,:;-]+$/, "")
+            .trim();
         const tail = queIncluyeMatch[2].trim();
         if (includedList.length === 0 && tail.includes("+")) {
             const tailParts = splitComboText(tail);

@@ -4118,8 +4118,8 @@ export default function AdminEditor({
                                 {data.roles
                                     ?.filter(
                                         (r: any) =>
-                                            r.code !== "admin" &&
-                                            r.code !== "administrador" ||
+                                            (r.code !== "admin" &&
+                                                r.code !== "administrador") ||
                                             auth?.user?.role_code === "admin" ||
                                             auth?.user?.role_code ===
                                                 "administrador",

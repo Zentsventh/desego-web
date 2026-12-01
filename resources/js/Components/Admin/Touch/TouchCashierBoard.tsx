@@ -272,10 +272,7 @@ export default function TouchCashierBoard({
                             )
                             .slice(0, 4)
                             .map((pay) => (
-                                <div
-                                    key={pay.id}
-                                    className="dg-touch-card"
-                                >
+                                <div key={pay.id} className="dg-touch-card">
                                     <div className="dg-touch-card-head">
                                         <strong>
                                             {pay.customer_name ||

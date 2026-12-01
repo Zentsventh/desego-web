@@ -351,8 +351,11 @@ export default function ReservationForm() {
             }
 
             setConfirmedReservation(
-                (body as ConfirmedReservation & { reservation?: ConfirmedReservation })
-                    .reservation ?? body,
+                (
+                    body as ConfirmedReservation & {
+                        reservation?: ConfirmedReservation;
+                    }
+                ).reservation ?? body,
             );
             setStep("confirmed");
         } catch (err: unknown) {
