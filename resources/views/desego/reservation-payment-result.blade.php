@@ -2,14 +2,14 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Resultado del pago · DESEGO</title>
     <style>
         * { box-sizing: border-box; }
         body {
             margin: 0;
-            min-height: 100vh;
-            padding: 28px 16px;
+            min-height: 100dvh;
+            padding: clamp(16px, 4vw, 28px) 14px;
             display: grid;
             place-items: center;
             background: #f4f7fb;
@@ -18,7 +18,7 @@
         }
         main {
             width: min(100%, 560px);
-            padding: 32px;
+            padding: clamp(20px, 5vw, 32px) clamp(16px, 5vw, 32px);
             border: 1px solid #e1e9f2;
             border-radius: 24px;
             background: #fff;

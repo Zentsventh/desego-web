@@ -261,6 +261,7 @@ export default function ChatBot() {
     const [messages, setMessages] = useState<ChatMessage[]>(storedMessages);
     const [input, setInput] = useState("");
     const [sending, setSending] = useState(false);
+    const [slowReply, setSlowReply] = useState(false);
     const [supportStatus, setSupportStatus] = useState<ChatSupportStatus>("ai");
     const [assignedStaffName, setAssignedStaffName] = useState<string | null>(
         null,
@@ -275,6 +276,15 @@ export default function ChatBot() {
     const lastMessageIdRef = useRef(0);
     const pollRef = useRef<AbortController | null>(null);
     const lastReadStaffMessageIdRef = useRef(0);
+
+    useEffect(() => {
+        if (!sending || supportStatus !== "ai") {
+            setSlowReply(false);
+            return;
+        }
+        const timer = window.setTimeout(() => setSlowReply(true), 2500);
+        return () => window.clearTimeout(timer);
+    }, [sending, supportStatus]);
 
     const newConversation = (): void => {
         if (supportStatus !== "ai") {
@@ -732,11 +742,13 @@ export default function ChatBot() {
                                 />
                                 <p
                                     className="dgbot-typing"
-                                    aria-label="Escribiendo"
+                                    aria-label={slowReply ? "Un momento, por favor. Estoy revisando la información." : "Escribiendo"}
                                 >
-                                    <span />
-                                    <span />
-                                    <span />
+                                    {slowReply ? (
+                                        "Un momento, por favor. Estoy revisando la información."
+                                    ) : (
+                                        <><span /><span /><span /></>
+                                    )}
                                 </p>
                             </div>
                         )}

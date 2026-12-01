@@ -1,0 +1,326 @@
+/* ==========================================================================
+   DESEGO · ADMIN SAAS UPGRADE (ESTILO STRIPE / VERCEL / LINEAR)
+   Color primario: #004797 · Lectura: #1E293B · Bordes sutiles: #E2E8F0
+   Radios modernos: 8px–12px · Sombras suaves · Micro-animaciones 0.2s ease
+   ========================================================================== */
+
+.dg-glass-admin,
+.dg-touch-shell {
+    --saas-brand: #004797;
+    --saas-brand-hover: #003878;
+    --saas-brand-soft: #eff6ff;
+    --saas-brand-ring: rgba(0, 71, 151, 0.14);
+    --saas-ink: #1e293b;
+    --saas-muted: #64748b;
+    --saas-border: #e2e8f0;
+    --saas-border-hover: #cbd5e1;
+    --saas-radius-sm: 8px;
+    --saas-radius-md: 10px;
+    --saas-radius-lg: 12px;
+    --saas-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --saas-shadow-card:
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 4px 14px -4px rgba(15, 23, 42, 0.05);
+    --saas-shadow-hover:
+        0 10px 26px -8px rgba(0, 71, 151, 0.14),
+        0 2px 6px rgba(15, 23, 42, 0.04);
+    --saas-ease: all 0.2s ease;
+}
+
+/* ---------- Lienzo y Tipografía Base ---------- */
+#app.app-shell.dg-glass-admin {
+    --g-text: #1e293b;
+    --g-brand: #004797;
+    --g-brand-hover: #003878;
+    --g-border: #e2e8f0;
+    --g-border-strong: #cbd5e1;
+    color: var(--saas-ink);
+    background: #f8fafc !important;
+    background-image: radial-gradient(
+        ellipse 80% 40% at 50% -10%,
+        rgba(0, 71, 151, 0.045),
+        transparent
+    ) !important;
+}
+
+.dg-glass-admin .enterprise-workspace {
+    background: transparent !important;
+}
+
+.dg-glass-admin .screen-content {
+    background: transparent !important;
+}
+
+/* ---------- Sidebar Minimalista ---------- */
+.dg-glass-admin .smart-capsule-sidebar {
+    background: #fcfdff !important;
+    border-right: 1px solid var(--saas-border) !important;
+}
+
+.dg-glass-admin .glass-module-link {
+    border-radius: var(--saas-radius-sm) !important;
+    color: #475569;
+    transition: var(--saas-ease) !important;
+}
+
+.dg-glass-admin .glass-module-link:hover {
+    background: #f1f5f9;
+    color: var(--saas-ink);
+    transform: translateX(2px);
+}
+
+.dg-glass-admin .glass-module-link.is-active {
+    background: var(--saas-brand-soft) !important;
+    color: var(--saas-brand) !important;
+    border-color: #dbeafe !important;
+    box-shadow: inset 3px 0 0 var(--saas-brand), var(--saas-shadow-sm) !important;
+    font-weight: 600;
+}
+
+.dg-glass-admin .glass-navigation-user {
+    border-radius: var(--saas-radius-md);
+    border-color: var(--saas-border);
+    background: #ffffff;
+    box-shadow: var(--saas-shadow-sm);
+    transition: var(--saas-ease);
+}
+
+.dg-glass-admin .glass-navigation-user:hover {
+    border-color: var(--saas-border-hover);
+    box-shadow: var(--saas-shadow-card);
+}
+
+/* ---------- Topbar Translúcida + Ctrl+K + Botón Táctil ---------- */
+.dg-glass-admin .smart-topbar {
+    background: rgba(255, 255, 255, 0.9) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid var(--saas-border) !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02) !important;
+}
+
+.dg-glass-admin .smart-greeting-title {
+    color: var(--saas-ink) !important;
+}
+
+.dg-glass-admin .smart-search-input {
+    border-radius: var(--saas-radius-sm) !important;
+    border: 1px solid var(--saas-border) !important;
+    padding-right: 68px !important;
+    transition: var(--saas-ease) !important;
+}
+
+.dg-glass-admin .smart-search-input:focus {
+    border-color: var(--saas-brand) !important;
+    box-shadow: 0 0 0 3px var(--saas-brand-ring) !important;
+}
+
+.dg-glass-admin .saas-kbd {
+    position: absolute;
+    right: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 6px;
+    border: 1px solid var(--saas-border);
+    border-radius: 6px;
+    background: #ffffff;
+    color: var(--saas-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    pointer-events: none;
+    box-shadow: 0 1px 1px rgba(15, 23, 42, 0.04);
+}
+
+.dg-glass-admin .smart-store-pill,
+.dg-glass-admin .smart-icon-btn,
+.dg-glass-admin .desktop-sidebar-toggle {
+    border-radius: var(--saas-radius-md) !important;
+    border: 1px solid var(--saas-border);
+    color: var(--saas-ink);
+    box-shadow: var(--saas-shadow-sm);
+    transition: var(--saas-ease) !important;
+}
+
+.dg-glass-admin .smart-store-pill:hover,
+.dg-glass-admin .smart-icon-btn:hover,
+.dg-glass-admin .desktop-sidebar-toggle:hover {
+    transform: translateY(-1px);
+    border-color: #bfdbfe;
+    background: var(--saas-brand-soft);
+    color: var(--saas-brand);
+    box-shadow: var(--saas-shadow-hover);
+}
+
+.dg-glass-admin .saas-touch-cta {
+    border-color: var(--saas-brand) !important;
+    background: var(--saas-brand) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(0, 71, 151, 0.22) !important;
+}
+
+.dg-glass-admin .saas-touch-cta:hover {
+    background: var(--saas-brand-hover) !important;
+    border-color: var(--saas-brand-hover) !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -4px rgba(0, 71, 151, 0.34) !important;
+}
+
+/* ---------- Tarjetas, Paneles y KPIs SaaS ---------- */
+.dg-glass-admin .glass-panel,
+.dg-glass-admin .glass-page-heading,
+.dg-glass-admin .glass-metric,
+.dg-glass-admin .glass-metric-featured {
+    border-radius: var(--saas-radius-lg) !important;
+    border: 1px solid var(--saas-border) !important;
+    box-shadow: var(--saas-shadow-card) !important;
+    transition: var(--saas-ease);
+}
+
+.dg-glass-admin .glass-metric-featured {
+    border-top: 2.5px solid var(--saas-brand) !important;
+}
+
+.dg-glass-admin .glass-metric:hover,
+.dg-glass-admin .glass-metric-featured:hover,
+.dg-glass-admin .glass-tool-card:hover,
+.dg-glass-admin .glass-quick-link:hover,
+.dg-glass-admin .admin-upcoming-card:hover {
+    transform: translateY(-2px);
+    border-color: #bfdbfe !important;
+    box-shadow: var(--saas-shadow-hover) !important;
+}
+
+.dg-glass-admin .glass-metric-icon {
+    border-radius: var(--saas-radius-md);
+    background: linear-gradient(135deg, #eff6ff 0%, #e0edff 100%);
+    border-color: #dbeafe;
+    color: var(--saas-brand);
+}
+
+.dg-glass-admin .glass-metric-value,
+.dg-glass-admin .glass-kpi-stat-value,
+.dg-glass-admin .glass-page-heading h2 {
+    color: var(--saas-ink);
+}
+
+.dg-glass-admin .glass-quick-link,
+.dg-glass-admin .admin-upcoming-card,
+.dg-glass-admin .glass-tool-card {
+    border-radius: var(--saas-radius-md);
+    border: 1px solid var(--saas-border);
+    box-shadow: var(--saas-shadow-sm);
+    transition: var(--saas-ease);
+}
+
+/* ---------- Botones, SubTabs Segmentados y Tablas ---------- */
+.dg-glass-admin .glass-btn,
+.dg-glass-admin .glass-refresh,
+.dg-glass-admin .glass-link,
+.dg-glass-admin .glass-icon-btn,
+.dg-glass-admin .glass-module-heading button {
+    border-radius: var(--saas-radius-sm) !important;
+    transition: var(--saas-ease) !important;
+}
+
+.dg-glass-admin .glass-btn:hover:not(:disabled),
+.dg-glass-admin .glass-refresh:hover:not(:disabled),
+.dg-glass-admin .glass-link:hover,
+.dg-glass-admin .glass-icon-btn:hover,
+.dg-glass-admin .glass-module-heading button:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--saas-shadow-card);
+}
+
+.dg-glass-admin .glass-btn-primary,
+.dg-glass-admin .glass-module-heading button:last-child:not(:first-child) {
+    background: var(--saas-brand) !important;
+    border-color: var(--saas-brand) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(0, 71, 151, 0.2) !important;
+}
+
+.dg-glass-admin .glass-btn-primary:hover:not(:disabled),
+.dg-glass-admin .glass-module-heading button:last-child:not(:first-child):hover {
+    background: var(--saas-brand-hover) !important;
+    border-color: var(--saas-brand-hover) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px -4px rgba(0, 71, 151, 0.32) !important;
+}
+
+.dg-glass-admin .admin-subtabs {
+    padding: 4px;
+    border-radius: var(--saas-radius-md);
+    background: #f1f5f9;
+    border: 1px solid var(--saas-border);
+}
+
+.dg-glass-admin .admin-subtab {
+    border-radius: var(--saas-radius-sm);
+    transition: var(--saas-ease);
+}
+
+.dg-glass-admin .admin-subtab.is-active {
+    background: #ffffff;
+    color: var(--saas-brand);
+    box-shadow: var(--saas-shadow-sm);
+}
+
+.dg-glass-admin .glass-table {
+    border-radius: var(--saas-radius-lg) !important;
+    border: 1px solid var(--saas-border) !important;
+    box-shadow: var(--saas-shadow-card) !important;
+    overflow: hidden;
+}
+
+.dg-glass-admin .glass-table thead th {
+    background: #f8fafc;
+    color: var(--saas-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--saas-border);
+}
+
+.dg-glass-admin .glass-table tbody tr {
+    transition: var(--saas-ease);
+}
+
+.dg-glass-admin .glass-table tbody tr:hover {
+    background: #f8fbff;
+}
+
+.dg-glass-admin .glass-input,
+.dg-glass-admin select,
+.dg-glass-admin textarea {
+    border-radius: var(--saas-radius-sm);
+    border-color: var(--saas-border);
+    color: var(--saas-ink);
+    transition: var(--saas-ease);
+}
+
+.dg-glass-admin .glass-input:focus,
+.dg-glass-admin select:focus,
+.dg-glass-admin textarea:focus {
+    border-color: var(--saas-brand) !important;
+    box-shadow: 0 0 0 3px var(--saas-brand-ring) !important;
+}
+
+@media (max-width: 767px) {
+    .dg-glass-admin .saas-kbd {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dg-glass-admin *,
+    .dg-glass-admin *::before,
+    .dg-glass-admin *::after {
+        transition: none !important;
+        transform: none !important;
+    }
+}

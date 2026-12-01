@@ -186,13 +186,41 @@
     body:has(.dg-mobile-cart) .dgbot { bottom: calc(82px + env(safe-area-inset-bottom)); }
     body:has(.dg-mobile-cart) .dgbot .dgbot-panel { bottom: calc(152px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 176px - env(safe-area-inset-bottom)); }
 }
+@media (max-width: 480px) {
+    .dgbot { right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); }
+    .dgbot .dgbot-panel {
+        inset: auto 0 0 0;
+        width: 100vw;
+        max-width: 100vw;
+        height: min(86dvh, 640px);
+        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px);
+        border-radius: 22px 22px 0 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body:has(.dg-mobile-cart) .dgbot .dgbot-panel,
+    body:has(.dg-account-bottom-nav) .dgbot .dgbot-panel {
+        inset: auto 0 0 0;
+        bottom: 0;
+        max-height: 90dvh;
+        z-index: 1200;
+    }
+    body:has(.dg-account-bottom-nav) .dgbot {
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    }
+}
 @media (max-width: 360px) {
     .dgbot .dgbot-header { padding-inline: 14px; gap: 7px; }
-    .dgbot .dgbot-messages { padding-inline: 16px; }
-    .dgbot .dgbot-intro h2 { font-size: 29px; }
-    .dgbot .dgbot-avatar { width: 38px; height: 38px; }
-    .dgbot .dgbot-header-copy strong { font-size: 16px; }
+    .dgbot .dgbot-messages { padding-inline: 14px; }
+    .dgbot .dgbot-intro h2 { font-size: 24px; }
+    .dgbot .dgbot-avatar { width: 36px; height: 36px; }
+    .dgbot .dgbot-header-copy strong { font-size: 15px; }
     .dgbot .dgbot-close, .dgbot .dgbot-reset { width: 32px; }
+    .dgbot .dgbot-actions { gap: 14px; flex-wrap: wrap; padding-inline: 12px; }
+}
+@media (min-width: 1920px) {
+    .dgbot { right: 32px; bottom: 32px; }
+    .dgbot .dgbot-launcher { width: 72px; height: 72px; }
+    .dgbot .dgbot-panel { width: 460px; height: min(720px, calc(100dvh - 140px)); inset: auto 0 92px auto; }
 }
 @media (prefers-reduced-motion: reduce) {
     .dgbot *, .dgbot *::before, .dgbot *::after { animation: none !important; transition: none !important; }

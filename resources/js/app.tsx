@@ -1,8 +1,12 @@
 import type React from "react";
 import "../css/app.css";
+import "../css/responsive-extreme.css";
 
 import { createInertiaApp } from "@inertiajs/react";
 import { createRoot } from "react-dom/client";
+import { initViewportEngine } from "./lib/viewportEngine";
+
+initViewportEngine();
 
 const pages = import.meta.glob<{ default: React.ComponentType }>(
     "./Pages/**/*.{jsx,tsx}",
@@ -24,6 +28,6 @@ createInertiaApp({
         createRoot(el).render(<App {...props} />);
     },
     progress: {
-        color: "#f2603f",
+        color: "#004797",
     },
 });

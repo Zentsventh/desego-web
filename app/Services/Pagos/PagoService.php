@@ -1251,6 +1251,51 @@ class PagoService implements PagosContrato
         }
 
         if ($estadoReserva === EstadoReserva::Retenida && $estadoReserva->puedePasarA(EstadoReserva::Confirmada)) {
+            $bloqueosReserva = DB::table('bloqueos_mesa')
+                ->where('reserva_id', $reservaId)
+                ->where('estado', EstadoBloqueoMesa::Retenido->value)
+                ->lockForUpdate()
+                ->get(['id', 'mesa_id', 'inicio_en', 'fin_en']);
+
+            $hayConflicto = false;
+            foreach ($bloqueosReserva as $bloqueo) {
+                $colision = DB::table('bloqueos_mesa')
+                    ->where('mesa_id', (int) $bloqueo->mesa_id)
+                    ->where('reserva_id', '!=', $reservaId)
+                    ->where('estado', EstadoBloqueoMesa::Confirmado->value)
+                    ->where('inicio_en', '<', $bloqueo->fin_en)
+                    ->where('fin_en', '>', $bloqueo->inicio_en)
+                    ->exists();
+                if ($colision) {
+                    $hayConflicto = true;
+                    break;
+                }
+            }
+
+            if ($hayConflicto) {
+                DB::table('reservas')->where('id', $reservaId)->update(['estado' => EstadoReserva::Expirada->value]);
+                DB::table('bloqueos_mesa')
+                    ->where('reserva_id', $reservaId)
+                    ->where('estado', EstadoBloqueoMesa::Retenido->value)
+                    ->update(['estado' => EstadoBloqueoMesa::Expirado->value]);
+
+                $this->registrarIncidenciaConciliacion((int) $pago->id, (string) $pago->monto, ResultadoConciliacion::Tardio);
+                $this->auditoria->registrar(null, 'pago.reserva_conflicto_mesa', 'pagos', (int) $pago->id, [
+                    'reserva_id' => $reservaId,
+                    'monto' => ApiRespuesta::monto((string) $pago->monto),
+                ]);
+
+                return [
+                    'paid' => false,
+                    'tardio' => true,
+                    'estado' => EstadoPago::Aprobado->value,
+                    'pago_id' => (int) $pago->id,
+                    'intento_id' => $intentoId,
+                    'reserva_id' => $reservaId,
+                    'message' => 'La mesa fue confirmada por otra reserva antes de completarse el pago. Se registró en conciliación para devolución.',
+                ];
+            }
+
             DB::table('reservas')->where('id', $reservaId)->update([
                 'estado' => EstadoReserva::Confirmada->value,
             ]);
@@ -1258,6 +1303,20 @@ class PagoService implements PagosContrato
                 ->where('reserva_id', $reservaId)
                 ->where('estado', EstadoBloqueoMesa::Retenido->value)
                 ->update(['estado' => EstadoBloqueoMesa::Confirmado->value]);
+
+            DB::table('notificaciones')->insert([
+                'cliente_id' => $reserva->cliente_id,
+                'reserva_id' => $reservaId,
+                'pedido_id' => null,
+                'canal' => 'web',
+                'tipo' => 'reserva.confirmada',
+                'estado' => 'pendiente',
+                'programada_en' => $ahora,
+                'destinatario' => null,
+                'referencia_proveedor' => null,
+                'ultimo_error' => null,
+                'enviada_en' => null,
+            ]);
 
             $this->auditoria->registrar(null, 'pago.reserva_confirmada', 'reservas', $reservaId, [
                 'pago_id' => (int) $pago->id,

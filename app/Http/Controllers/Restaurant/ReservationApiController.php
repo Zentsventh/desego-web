@@ -184,7 +184,10 @@ class ReservationApiController extends Controller
         ReservaService $reservas,
         IdentidadService $identidad,
     ): JsonResponse {
-        $reserva = $reservas->crearRetencion($request->all(), $identidad->actor($request));
+        $actor = $identidad->actor($request);
+        $this->validarOtpSiRequerido($request, $actor !== null);
+
+        $reserva = $reservas->crearRetencion($request->all(), $actor);
         $token = bin2hex(random_bytes(32));
         $request->session()->put('reservas_retenciones.'.$token, $reserva['id']);
 
@@ -288,5 +291,33 @@ class ReservationApiController extends Controller
         abort_unless($autorizado, 404, 'Reserva no encontrada.');
 
         return $id;
+    }
+
+    private function validarOtpSiRequerido(Request $request, bool $autenticado): void
+    {
+        if ($autenticado) {
+            return;
+        }
+
+        $phone = (string) preg_replace('/[^0-9]/', '', (string) $request->input('phone', ''));
+        if (strlen($phone) === 9 && str_starts_with($phone, '9')) {
+            $phone = '51'.$phone;
+        }
+
+        $requerido = (bool) config('services.whatsapp.require_reservation_otp', false)
+            || ($phone !== '' && Cache::has('desego:otp:'.$phone));
+
+        if (! $requerido) {
+            return;
+        }
+
+        $verificado = $request->session()->get('reservas_telefono_verificado');
+        $expiraEn = is_array($verificado) ? ($verificado['expira_en'] ?? null) : null;
+        $telefonoVerificado = is_array($verificado) ? (string) ($verificado['telefono'] ?? '') : '';
+
+        $vigente = is_string($expiraEn) && ! CarbonImmutable::parse($expiraEn)->isPast();
+        if (! $vigente || $telefonoVerificado === '' || $telefonoVerificado !== $phone) {
+            abort(422, 'Debes verificar tu número de teléfono con el código OTP antes de retener una mesa.');
+        }
     }
 }

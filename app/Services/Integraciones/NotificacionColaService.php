@@ -86,20 +86,39 @@ class NotificacionColaService
             ->limit(max(1, min(200, $limite)))
             ->get();
 
+        $procesadas = 0;
         $enviadas = 0;
         $fallidas = 0;
 
         foreach ($pendientes as $notificacion) {
-            $exito = $this->despacharNotificacion($notificacion);
-            if ($exito) {
-                $enviadas++;
-            } else {
-                $fallidas++;
+            $bloqueo = Cache::lock('desego:notificacion:despacho:'.(int) $notificacion->id, 30);
+            if (! $bloqueo->get()) {
+                continue;
+            }
+
+            try {
+                $actual = DB::table('notificaciones')
+                    ->where('id', (int) $notificacion->id)
+                    ->where('estado', EstadoNotificacion::Pendiente->value)
+                    ->first();
+                if ($actual === null) {
+                    continue;
+                }
+
+                $procesadas++;
+                $exito = $this->despacharNotificacion($actual);
+                if ($exito) {
+                    $enviadas++;
+                } else {
+                    $fallidas++;
+                }
+            } finally {
+                $bloqueo->release();
             }
         }
 
         return [
-            'procesadas' => $pendientes->count(),
+            'procesadas' => $procesadas,
             'enviadas' => $enviadas,
             'fallidas' => $fallidas,
         ];
@@ -230,6 +249,13 @@ class NotificacionColaService
             return false;
         }
 
+        $destinatarioNormalizado = $this->normalizarTelefonoWhatsapp($destinatario);
+        if ($destinatarioNormalizado === '') {
+            $this->marcarFallida($id, 'Número de WhatsApp inválido.');
+
+            return false;
+        }
+
         $token = trim((string) (config('services.whatsapp.token') ?: config('desego.integration_environment.DESEGO_WHATSAPP_TOKEN', '')));
         if ($token === '') {
             $this->marcarFallida($id, 'Token de proveedor WhatsApp no configurado.');
@@ -244,13 +270,18 @@ class NotificacionColaService
             ->timeout(6)
             ->post($endpoint, [
                 'messaging_product' => 'whatsapp',
-                'to' => $destinatario,
+                'to' => $destinatarioNormalizado,
                 'type' => 'text',
                 'text' => ['body' => mb_substr($cuerpo, 0, 1500)],
             ]);
 
         if (! $respuesta->successful()) {
-            $this->marcarFallida($id, 'Proveedor WhatsApp respondió HTTP '.$respuesta->status().'.');
+            $detalleProveedor = trim((string) ($respuesta->json('error.message') ?? ''));
+            $mensajeError = 'Proveedor WhatsApp respondió HTTP '.$respuesta->status().'.';
+            if ($detalleProveedor !== '') {
+                $mensajeError .= ' '.$detalleProveedor;
+            }
+            $this->marcarFallida($id, $mensajeError);
 
             return false;
         }
@@ -259,6 +290,20 @@ class NotificacionColaService
         $this->marcarEnviada($id, $referencia);
 
         return true;
+    }
+
+    private function normalizarTelefonoWhatsapp(string $telefono): string
+    {
+        $digitos = preg_replace('/\D+/', '', $telefono) ?? '';
+        if ($digitos === '') {
+            return '';
+        }
+
+        if (strlen($digitos) === 9 && str_starts_with($digitos, '9')) {
+            return '51'.$digitos;
+        }
+
+        return $digitos;
     }
 
     private function enviarPorCorreo(object $notificacion, string $asunto, string $cuerpo, ?string $correoResuelto = null): bool

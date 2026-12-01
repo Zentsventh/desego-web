@@ -35,7 +35,7 @@ class WhatsappWebhookService
         $tokenRecibido = (string) ($peticion->query('hub_verify_token') ?? $peticion->query('hub.verify_token') ?? '');
         $desafio = (string) ($peticion->query('hub_challenge') ?? $peticion->query('hub.challenge') ?? '');
 
-        $secretoEsperado = $this->secretoWebhook();
+        $secretoEsperado = $this->tokenVerificacion();
         if ($modo !== 'subscribe' || $secretoEsperado === '' || $tokenRecibido === '' || ! hash_equals($secretoEsperado, $tokenRecibido)) {
             return null;
         }
@@ -384,6 +384,14 @@ class WhatsappWebhookService
             ->value('id');
 
         return $clienteId !== null ? (int) $clienteId : null;
+    }
+
+    private function tokenVerificacion(): string
+    {
+        return trim((string) (
+            config('services.whatsapp.verify_token')
+            ?: $this->secretoWebhook()
+        ));
     }
 
     private function secretoWebhook(): string

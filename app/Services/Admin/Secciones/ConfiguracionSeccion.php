@@ -95,6 +95,13 @@ class ConfiguracionSeccion implements SeccionAdmin
                 'restaurant_facebook' => (string) ($datosRestaurante['facebook'] ?? ''),
                 'restaurant_instagram' => (string) ($datosRestaurante['instagram'] ?? ''),
                 'restaurant_tiktok' => (string) ($datosRestaurante['tiktok'] ?? ''),
+                'delivery_enabled' => (bool) ($datosRestaurante['delivery_enabled'] ?? true),
+                'pickup_enabled' => (bool) ($datosRestaurante['pickup_enabled'] ?? true),
+                'dine_in_enabled' => (bool) ($datosRestaurante['dine_in_enabled'] ?? true),
+                'reservations_enabled' => (bool) ($datosRestaurante['reservations_enabled'] ?? $reservas['habilitadas']),
+                'payment_methods' => is_array($datosRestaurante['payment_methods'] ?? null)
+                    ? $datosRestaurante['payment_methods']
+                    : ['Efectivo', 'Yape/Plin', 'Tarjeta al recibir'],
             ],
             'business_hours' => $horasVista,
             'reservation_config' => [
@@ -102,6 +109,7 @@ class ConfiguracionSeccion implements SeccionAdmin
                 'advance_amount' => $reservas['anticipo_monto'],
                 'tolerance_minutes' => $reservas['tolerancia_minutos'],
                 'retention_minutes' => $reservas['retencion_minutos'],
+                'hold_duration_minutes' => $reservas['retencion_minutos'],
                 'cleaning_minutes' => $reservas['limpieza_minutos'],
                 'max_active_per_phone' => $reservas['max_reservas_activas_por_telefono'],
                 'max_advance_days' => $reservas['max_dias_anticipacion'],
@@ -160,6 +168,29 @@ class ConfiguracionSeccion implements SeccionAdmin
             'longitud' => $entrada['longitud'] ?? $entrada['restaurant_longitude'] ?? $actual['longitud'],
         ];
 
+        $metodosPago = $actual['payment_methods'] ?? ['Efectivo', 'Yape/Plin', 'Tarjeta al recibir'];
+        if (isset($entrada['payment_methods']) && is_array($entrada['payment_methods'])) {
+            $metodosPago = array_values(array_filter(array_map(static fn (mixed $m): string => trim((string) $m), $entrada['payment_methods'])));
+        } elseif (isset($entrada['payment_methods_text']) && is_string($entrada['payment_methods_text'])) {
+            $metodosPago = array_values(array_filter(array_map('trim', explode(',', $entrada['payment_methods_text']))));
+        }
+
+        $banderasComerciales = [
+            'delivery_enabled' => array_key_exists('delivery_enabled', $entrada)
+                ? filter_var($entrada['delivery_enabled'], FILTER_VALIDATE_BOOLEAN)
+                : (bool) ($actual['delivery_enabled'] ?? true),
+            'pickup_enabled' => array_key_exists('pickup_enabled', $entrada)
+                ? filter_var($entrada['pickup_enabled'], FILTER_VALIDATE_BOOLEAN)
+                : (bool) ($actual['pickup_enabled'] ?? true),
+            'dine_in_enabled' => array_key_exists('dine_in_enabled', $entrada)
+                ? filter_var($entrada['dine_in_enabled'], FILTER_VALIDATE_BOOLEAN)
+                : (bool) ($actual['dine_in_enabled'] ?? true),
+            'reservations_enabled' => array_key_exists('reservations_enabled', $entrada)
+                ? filter_var($entrada['reservations_enabled'], FILTER_VALIDATE_BOOLEAN)
+                : (bool) ($actual['reservations_enabled'] ?? true),
+            'payment_methods' => $metodosPago !== [] ? $metodosPago : ['Efectivo', 'Yape/Plin', 'Tarjeta al recibir'],
+        ];
+
         $validado = Validator::make($carga, [
             'nombre' => ['required', 'string', 'min:2', 'max:160'],
             'especialidad' => ['nullable', 'string', 'max:160'],
@@ -180,6 +211,7 @@ class ConfiguracionSeccion implements SeccionAdmin
         $nuevoValor = [
             ...$actual,
             ...$validado,
+            ...$banderasComerciales,
             'latitud' => (float) $validado['latitud'],
             'longitud' => (float) $validado['longitud'],
             'moneda' => 'PEN',
@@ -278,7 +310,7 @@ class ConfiguracionSeccion implements SeccionAdmin
                 : (array_key_exists('reservations_enabled', $entrada) ? filter_var($entrada['reservations_enabled'], FILTER_VALIDATE_BOOLEAN) : $actual['habilitadas']),
             'anticipo_monto' => $entrada['anticipo_monto'] ?? $entrada['advance_amount'] ?? $actual['anticipo_monto'],
             'tolerancia_minutos' => $entrada['tolerancia_minutos'] ?? $entrada['tolerance_minutes'] ?? $actual['tolerancia_minutos'],
-            'retencion_minutos' => $entrada['retencion_minutos'] ?? $entrada['retention_minutes'] ?? $actual['retencion_minutos'],
+            'retencion_minutos' => $entrada['retencion_minutos'] ?? $entrada['retention_minutes'] ?? $entrada['hold_duration_minutes'] ?? $actual['retencion_minutos'],
             'limpieza_minutos' => $entrada['limpieza_minutos'] ?? $entrada['cleaning_minutes'] ?? $actual['limpieza_minutos'],
             'max_reservas_activas_por_telefono' => $entrada['max_reservas_activas_por_telefono'] ?? $entrada['max_active_per_phone'] ?? $actual['max_reservas_activas_por_telefono'],
             'max_dias_anticipacion' => $entrada['max_dias_anticipacion'] ?? $entrada['max_advance_days'] ?? $actual['max_dias_anticipacion'],

@@ -36,6 +36,7 @@ import {
 } from "../../Components/Restaurant/ShopParts";
 import type { StoreProduct } from "../../Components/Restaurant/ShopParts";
 import { searchProducts } from "../../lib/productSearch";
+import { formatProductPresentation } from "../../lib/productPresentation";
 import {
     navigateToStoreSection,
     STORE_SECTION_PATHS,
@@ -262,7 +263,21 @@ export default function Store({
     const [cartOpen, setCartOpen] = useState(false);
     const [navigationOpen, setNavigationOpen] = useState(false);
     const [mode, setMode] = useState("Delivery");
-    const [category, setCategory] = useState("all");
+    const [category, setCategory] = useState(() => {
+        if (typeof window === "undefined") {
+            return "all";
+        }
+        const param = new URLSearchParams(window.location.search)
+            .get("categoria")
+            ?.trim();
+        if (!param) {
+            return "all";
+        }
+        const match = categories.find(
+            (c) => c.toLowerCase() === param.toLowerCase(),
+        );
+        return match ?? "all";
+    });
     const [sortBy, setSortBy] = useState("default");
     const [onlyFavorites, setOnlyFavorites] = useState(
         () =>
@@ -584,6 +599,16 @@ export default function Store({
         notes = "",
     ): void {
         if (product.can_order === false) {
+            return;
+        }
+        const hasRequiredOptions = (product.option_groups || []).some(
+            (g) => g.is_required,
+        );
+        if (hasRequiredOptions && opts.length === 0) {
+            setSelectedProduct(product);
+            showToast(
+                `Elige las opciones obligatorias para ${product.name}.`,
+            );
             return;
         }
         cart.add(product.id, qty, opts, notes);
@@ -1493,6 +1518,14 @@ export default function Store({
                                                 src={foodImage(product)}
                                                 alt={product.name}
                                                 loading="lazy"
+                                                onError={(e) => {
+                                                    const img = e.currentTarget;
+                                                    if (img.dataset.fallbackApplied) {
+                                                        return;
+                                                    }
+                                                    img.dataset.fallbackApplied = "1";
+                                                    img.src = "/images/menu/food_ceviche.jpg";
+                                                }}
                                             />
                                             <span
                                                 className="im-product-explore"
@@ -1545,16 +1578,12 @@ export default function Store({
                                             </button>
                                         </h3>
 
-                                        {product.included_items && (
-                                            <p className="im-combo-preview">
-                                                <strong>Incluye:</strong>{" "}
-                                                {product.included_items}
-                                            </p>
-                                        )}
-
                                         <p className="im-product-desc">
-                                            {product.description ||
-                                                "Preparado al momento con el sabor tradicional de DeSego."}
+                                            {
+                                                formatProductPresentation(
+                                                    product,
+                                                ).cardDescription
+                                            }
                                         </p>
 
                                         <div className="im-product-footer">
@@ -2030,6 +2059,14 @@ export default function Store({
                     </div>
                     <div className="im-footer-quick-actions">
                         <a
+                            href="/descargas/desego.apk"
+                            download
+                            className="im-btn-brand"
+                        >
+                            <span>Descargar nuestro aplicativo Android</span>
+                            <ArrowRight size={16} />
+                        </a>
+                        <a
                             href={STORE_SECTION_PATHS.carta}
                             onClick={(e) => scrollToSection("carta", e)}
                             className="im-btn-brand"
@@ -2220,17 +2257,57 @@ export default function Store({
 
                             <h2>{selectedProduct.name}</h2>
 
-                            {selectedProduct.included_items && (
-                                <div className="im-detail-combo-box">
-                                    <strong>Combinación incluida:</strong>{" "}
-                                    {selectedProduct.included_items}
-                                </div>
-                            )}
+                            {(() => {
+                                const detailPresentation =
+                                    formatProductPresentation(selectedProduct);
+                                return (
+                                    <>
+                                        <p className="im-detail-desc">
+                                            {
+                                                detailPresentation.detailDescription
+                                            }
+                                        </p>
 
-                            <p className="im-detail-desc">
-                                {selectedProduct.description ||
-                                    "Preparado al momento con ingredientes frescos seleccionados en nuestra cocina marina."}
-                            </p>
+                                        {(detailPresentation.includedList
+                                            .length > 0 ||
+                                            detailPresentation.includedNote) && (
+                                            <div className="im-detail-combo-box">
+                                                <span className="im-detail-combo-title">
+                                                    Incluye en este plato
+                                                </span>
+                                                {detailPresentation.includedList
+                                                    .length > 0 ? (
+                                                    <ul className="im-detail-combo-list">
+                                                        {detailPresentation.includedList.map(
+                                                            (item, idx) => (
+                                                                <li
+                                                                    key={idx}
+                                                                    className="im-detail-combo-chip"
+                                                                >
+                                                                    <Check
+                                                                        size={
+                                                                            13
+                                                                        }
+                                                                    />
+                                                                    <span>
+                                                                        {item}
+                                                                    </span>
+                                                                </li>
+                                                            ),
+                                                        )}
+                                                    </ul>
+                                                ) : (
+                                                    <p className="im-detail-combo-note">
+                                                        {
+                                                            detailPresentation.includedNote
+                                                        }
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+                                    </>
+                                );
+                            })()}
 
                             {selectedProduct.allergens && (
                                 <p className="im-allergens">

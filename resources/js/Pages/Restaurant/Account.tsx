@@ -437,9 +437,13 @@ export default function Account({ account }: AccountPageProps) {
     const hasActiveOrders = useMemo(
         () =>
             (account.orders || []).some((o) =>
-                ["Pendiente", "Preparando", "Listo", "En reparto"].includes(
-                    o.status,
-                ),
+                [
+                    "Pendiente",
+                    "Preparando",
+                    "Listo",
+                    "En reparto",
+                    "En camino",
+                ].includes(o.status),
             ),
         [account.orders],
     );
@@ -463,9 +467,13 @@ export default function Account({ account }: AccountPageProps) {
         return (account.orders || []).filter((o) => {
             if (
                 orderStatusFilter === "active" &&
-                !["Pendiente", "Preparando", "Listo", "En reparto"].includes(
-                    o.status,
-                )
+                ![
+                    "Pendiente",
+                    "Preparando",
+                    "Listo",
+                    "En reparto",
+                    "En camino",
+                ].includes(o.status)
             ) {
                 return false;
             }
@@ -3566,13 +3574,37 @@ export default function Account({ account }: AccountPageProps) {
                                                             );
                                                             if (file) {
                                                                 setProfileAvatarPreview(
-                                                                    URL.createObjectURL(
-                                                                        file,
-                                                                    ),
+                                                                    (prev) => {
+                                                                        if (
+                                                                            prev &&
+                                                                            prev.startsWith(
+                                                                                "blob:",
+                                                                            )
+                                                                        ) {
+                                                                            URL.revokeObjectURL(
+                                                                                prev,
+                                                                            );
+                                                                        }
+                                                                        return URL.createObjectURL(
+                                                                            file,
+                                                                        );
+                                                                    },
                                                                 );
                                                             } else {
                                                                 setProfileAvatarPreview(
-                                                                    null,
+                                                                    (prev) => {
+                                                                        if (
+                                                                            prev &&
+                                                                            prev.startsWith(
+                                                                                "blob:",
+                                                                            )
+                                                                        ) {
+                                                                            URL.revokeObjectURL(
+                                                                                prev,
+                                                                            );
+                                                                        }
+                                                                        return null;
+                                                                    },
                                                                 );
                                                             }
                                                         }}

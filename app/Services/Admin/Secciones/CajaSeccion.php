@@ -80,17 +80,25 @@ class CajaSeccion implements SeccionAdmin
 
         $cuentasAbiertas = DB::table('cuentas as cu')
             ->leftJoin('clientes as cl', 'cl.id', '=', 'cu.cliente_id')
+            ->leftJoin('ocupaciones_mesa as om', static function ($join): void {
+                $join->on('om.sesion_id', '=', 'cu.sesion_id')
+                    ->whereNull('om.fin_en');
+            })
+            ->leftJoin('mesas as m', 'm.id', '=', 'om.mesa_id')
             ->whereIn('cu.estado', [EstadoCuenta::Abierta->value, EstadoCuenta::CuentaSolicitada->value])
             ->orderByDesc('cu.id')
             ->limit(50)
-            ->select(['cu.*', 'cl.nombre as cliente_nombre'])
+            ->select(['cu.*', 'cl.nombre as cliente_nombre', 'm.codigo as mesa_codigo'])
             ->get()
             ->map(function (object $cu): array {
                 $totales = $this->pagos->totalesCuenta((int) $cu->id);
+                $codigo = trim((string) ($cu->mesa_codigo ?? ''));
+                $mesaEtiqueta = $codigo !== '' ? ('Mesa '.str_pad($codigo, 2, '0', STR_PAD_LEFT)) : null;
 
                 return [
                     'id' => (int) $cu->id,
-                    'customer_name' => $cu->cliente_nombre ?? ('Cuenta #'.$cu->id),
+                    'customer_name' => $cu->cliente_nombre ?? ($mesaEtiqueta !== null ? $mesaEtiqueta : ('Cuenta #'.$cu->id)),
+                    'table_label' => $mesaEtiqueta,
                     'estado' => (string) $cu->estado,
                     'total' => (float) $totales['total'],
                     'saldo_exigible' => (float) $totales['saldo_exigible'],

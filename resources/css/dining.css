@@ -6611,3 +6611,766 @@ dialog.dining-share-backdrop {
     color: #0284c7 !important;
     border: 2px solid #0284c7 !important;
 }
+
+/* ==========================================================================
+   RESPONSIVE EXTREMO: MESA QR COMENSAL Y PLANO 2D DE SALÓN (320px → 4K UHD)
+   ========================================================================== */
+
+/* Safe-area insets para comensal con QR en iPhone / Android */
+.dining-client {
+    padding-top: max(14px, calc(10px + env(safe-area-inset-top, 0px)));
+    padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px));
+}
+
+.dining-client.has-bottom-nav {
+    padding-bottom: calc(220px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Celulares Medianos y Compactos (<= 640px) */
+@media (max-width: 640px) {
+    .dining-interactive-filter-bar {
+        padding: 8px 10px;
+        gap: 8px;
+    }
+
+    .dining-filter-pills {
+        flex-wrap: nowrap;
+        width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+    }
+
+    .dining-floor-module button.dining-filter-pill {
+        flex-shrink: 0;
+    }
+
+    .dining-architectural-blueprint {
+        padding: 14px 12px !important;
+        border-radius: 18px !important;
+    }
+
+    .dining-architectural-blueprint .dining-room-scene-2d .dining-room-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 18px 14px !important;
+        padding: 8px 4px !important;
+    }
+}
+
+/* Celulares Ultra-Compactos (<= 375px / 320px) */
+@media (max-width: 375px) {
+    .dining-client {
+        padding-inline: 10px;
+    }
+
+    .dining-client-header {
+        padding: 8px 12px;
+        gap: 8px;
+        border-radius: 16px;
+    }
+
+    .dining-client-logo-img {
+        height: 28px;
+        max-width: 112px;
+    }
+
+    .dining-architectural-blueprint .dining-room-scene-2d .dining-room-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 16px !important;
+    }
+
+    .dining-blueprint-station {
+        flex-wrap: wrap;
+        padding: 10px 12px;
+    }
+}
+
+/* Expansión Fluida de Mesa QR (.dining-client) para Tablets, Laptops y Pantallas Grandes */
+@media (min-width: 768px) {
+    .dining-client,
+    .dining-client-header {
+        max-width: min(960px, 92vw);
+    }
+
+    .dining-client [class*="max-width: 680px"],
+    .dining-client > section,
+    .dining-client > div {
+        max-width: 100%;
+    }
+}
+
+@media (min-width: 1200px) {
+    .dining-client,
+    .dining-client-header {
+        max-width: min(1240px, 90vw);
+    }
+}
+
+/* Monitores Full HD, QHD 2K y Pantallas 4K para Salón en Vivo y Comensal */
+@media (min-width: 1600px) {
+    .dining-client,
+    .dining-client-header {
+        max-width: min(1520px, 88vw);
+    }
+
+    .dining-floor-layout {
+        grid-template-columns: minmax(0, 1fr) 420px;
+        gap: 26px;
+    }
+
+    .dining-room-scene {
+        max-width: min(1280px, 100%);
+    }
+}
+
+@media (min-width: 2200px) {
+    .dining-floor-layout {
+        grid-template-columns: minmax(0, 1fr) 480px;
+        gap: 32px;
+    }
+
+    .dining-room-scene {
+        max-width: min(1680px, 100%);
+    }
+}
+
+.dining-modal-combo-box {
+    margin: 10px 0 12px;
+    padding: 11px 13px;
+    border-radius: 13px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    display: grid;
+    gap: 8px;
+}
+
+.dining-modal-combo-box > strong {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+.dining-modal-combo-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 6px 8px;
+}
+
+.dining-modal-combo-list li {
+    padding: 5px 9px;
+    border-radius: 9px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+/* =========================================================
+   MODAL DE MESA DISPONIBLE — REDISEÑO SAAS (STRIPE / LINEAR)
+   ========================================================= */
+.dining-cockpit-meta {
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748b;
+    letter-spacing: -0.01em;
+}
+
+.dining-cockpit-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dining-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+
+.dining-cockpit-window.is-available {
+    max-width: 680px !important;
+    padding: 20px 22px !important;
+    border-radius: 12px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #ffffff !important;
+    box-shadow:
+        0 20px 44px -12px rgba(15, 23, 42, 0.16),
+        0 4px 12px -2px rgba(15, 23, 42, 0.06) !important;
+    gap: 18px !important;
+    color: #1e293b;
+    font-family: inherit;
+}
+
+.dining-cockpit-window.is-available .dining-cockpit-header {
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0;
+    gap: 12px;
+}
+
+.dining-cockpit-window.is-available .dining-cockpit-title-group {
+    gap: 10px;
+}
+
+.dining-cockpit-window.is-available .dining-cockpit-title-group h2 {
+    font-size: 19px;
+    font-weight: 700;
+    color: #1e293b;
+    letter-spacing: -0.025em;
+}
+
+.dining-cockpit-window.is-available .dining-cockpit-close-btn {
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #ffffff !important;
+    color: #64748b !important;
+    transition: all 0.2s ease !important;
+}
+
+.dining-cockpit-window.is-available .dining-cockpit-close-btn:hover {
+    background: #f8fafc !important;
+    color: #1e293b !important;
+    border-color: #cbd5e1 !important;
+    transform: translateY(-1px);
+}
+
+.dining-cockpit-window.is-available .dining-cockpit-close-btn:focus-visible {
+    outline: none;
+    border-color: #004797 !important;
+    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.14) !important;
+}
+
+.dining-saas-checkin-grid {
+    gap: 20px !important;
+    align-items: stretch;
+}
+
+@media (min-width: 680px) {
+    .dining-saas-checkin-grid {
+        grid-template-columns: 236px minmax(0, 1fr) !important;
+    }
+}
+
+.dining-cockpit-window.is-available .dining-saas-table-panel {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    padding: 16px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+    display: flex !important;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px !important;
+}
+
+.dining-saas-seat-stage {
+    width: 176px !important;
+    height: 152px !important;
+    margin: 4px auto 0 !important;
+}
+
+.dining-cockpit-window.is-available .dining-saas-seat-stage .dining-cockpit-seat {
+    width: 34px;
+    height: 34px;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 0;
+    transition: all 0.2s ease !important;
+}
+
+.dining-cockpit-window.is-available .dining-saas-seat-stage .dining-cockpit-seat.c1 {
+    top: 0;
+    left: calc(50% - 17px);
+}
+
+.dining-cockpit-window.is-available .dining-saas-seat-stage .dining-cockpit-seat.c2 {
+    top: calc(50% - 17px);
+    right: 0;
+}
+
+.dining-cockpit-window.is-available .dining-saas-seat-stage .dining-cockpit-seat.c3 {
+    bottom: 0;
+    left: calc(50% - 17px);
+}
+
+.dining-cockpit-window.is-available .dining-saas-seat-stage .dining-cockpit-seat.c4 {
+    top: calc(50% - 17px);
+    left: 0;
+}
+
+.dining-cockpit-window.is-available .dining-saas-seat-stage .dining-cockpit-seat.is-active-pax {
+    background: #004797 !important;
+    color: #ffffff !important;
+    border: 2px solid #ffffff !important;
+    box-shadow: 0 4px 12px -2px rgba(0, 71, 151, 0.36) !important;
+    transform: translateY(-1px);
+}
+
+.dining-cockpit-window.is-available .dining-saas-seat-stage .dining-cockpit-seat.is-idle-pax {
+    background: #ffffff !important;
+    color: #94a3b8 !important;
+    border: 1.5px solid #cbd5e1 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+}
+
+.dining-cockpit-window.is-available .dining-saas-seat-stage .dining-cockpit-seat:hover {
+    border-color: #004797 !important;
+    transform: translateY(-1px) scale(1.04);
+}
+
+.dining-cockpit-window.is-available .dining-saas-seat-stage .dining-cockpit-seat:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.2) !important;
+}
+
+.dining-cockpit-window.is-available .dining-saas-big-table {
+    inset: 20px !important;
+    border-radius: 12px !important;
+    border: 1.5px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    box-shadow:
+        0 6px 18px -6px rgba(15, 23, 42, 0.1),
+        0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    gap: 5px !important;
+}
+
+.dining-cockpit-window.is-available .dining-saas-big-table .table-hero-num {
+    font-size: 26px !important;
+    font-weight: 800 !important;
+    color: #1e293b !important;
+    letter-spacing: -0.03em;
+}
+
+.dining-cockpit-window.is-available .dining-saas-big-table .table-live-status {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #047857 !important;
+}
+
+.dining-cockpit-window.is-available .dining-saas-big-table.is-maintenance .table-live-status {
+    background: #fffbeb;
+    color: #b45309 !important;
+}
+
+.dining-cockpit-window.is-available .dining-saas-big-table.is-maintenance .status-live-beacon {
+    background: #d97706 !important;
+    box-shadow: none !important;
+}
+
+.dining-cockpit-window.is-available .dining-saas-big-table.is-cleaning .table-live-status {
+    background: #ecfeff;
+    color: #0e7490 !important;
+}
+
+.dining-cockpit-window.is-available .dining-saas-big-table.is-cleaning .status-live-beacon {
+    background: #0891b2 !important;
+    box-shadow: none !important;
+}
+
+.dining-saas-cleaning-card {
+    display: grid;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 10px;
+    border: 1px solid #a5f3fc;
+    background: #f0fdfa;
+}
+
+.dining-saas-cleaning-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: #0e7490;
+}
+
+.dining-saas-cleaning-header strong {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.dining-saas-cleaning-header p {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+    line-height: 1.4;
+}
+
+.dining-saas-cleaning-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 16px;
+    border-radius: 10px;
+    border: 1px solid #0891b2;
+    background: #0891b2;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 6px 16px -4px rgba(8, 145, 178, 0.34);
+    transition: all 0.2s ease;
+}
+
+.dining-saas-cleaning-cta:hover:not(:disabled) {
+    background: #0e7490;
+    border-color: #0e7490;
+    transform: translateY(-1px);
+}
+
+.dining-saas-cleaning-notice {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #bae6fd;
+    background: #ffffff;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #0e7490;
+}
+
+.dining-saas-table-caption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #64748b;
+}
+
+.dining-saas-utility-stack {
+    display: grid;
+    gap: 8px;
+}
+
+.dining-saas-utility-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 36px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: all 0.2s ease;
+}
+
+.dining-saas-utility-btn:hover:not(:disabled) {
+    background: #f8fafc;
+    color: #1e293b;
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.12);
+}
+
+.dining-saas-utility-btn.is-warn:hover:not(:disabled) {
+    color: #b45309;
+    border-color: #fcd34d;
+    background: #fffbeb;
+}
+
+.dining-saas-utility-btn.is-restore {
+    color: #047857;
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+}
+
+.dining-saas-utility-btn:focus-visible {
+    outline: none;
+    border-color: #004797;
+    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.14);
+}
+
+.dining-saas-checkin-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: 4px 0;
+}
+
+.dining-saas-pax-group {
+    display: grid;
+    gap: 8px;
+}
+
+.dining-saas-pax-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+.dining-saas-pax-header span {
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.dining-saas-pax-header strong {
+    font-size: 12px;
+    font-weight: 600;
+    color: #004797;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    padding: 2px 9px;
+    border-radius: 999px;
+}
+
+.dining-saas-pax-segmented {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    padding: 4px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.dining-saas-pax-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 8px 6px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #475569;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.dining-saas-pax-btn:hover {
+    color: #1e293b;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.dining-saas-pax-btn.is-selected {
+    background: #ffffff;
+    color: #004797;
+    border-color: rgba(0, 71, 151, 0.28);
+    box-shadow:
+        0 2px 6px -1px rgba(0, 71, 151, 0.14),
+        0 1px 2px rgba(15, 23, 42, 0.06);
+    transform: translateY(-1px);
+}
+
+.dining-saas-pax-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.16);
+}
+
+.dining-saas-actions {
+    display: grid;
+    gap: 10px;
+}
+
+.dining-saas-primary-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid #004797;
+    background: #004797;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 6px 16px -4px rgba(0, 71, 151, 0.36);
+    transition: all 0.2s ease;
+}
+
+.dining-saas-primary-cta:hover:not(:disabled) {
+    background: #003a7d;
+    border-color: #003a7d;
+    transform: translateY(-1px);
+    box-shadow:
+        0 10px 22px -6px rgba(0, 71, 151, 0.45),
+        0 0 0 3px rgba(0, 71, 151, 0.12);
+}
+
+.dining-saas-primary-cta:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.26);
+}
+
+.dining-saas-primary-cta:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.dining-saas-cta-lead,
+.dining-saas-cta-trail {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dining-saas-cta-badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+
+.dining-saas-secondary-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: all 0.2s ease;
+}
+
+.dining-saas-secondary-cta:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #004797;
+    color: #004797;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.12);
+}
+
+.dining-saas-secondary-cta:focus-visible {
+    outline: none;
+    border-color: #004797;
+    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.14);
+}
+
+.dining-saas-qr-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 4px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.dining-saas-ghost-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.dining-saas-ghost-btn:hover {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #1e293b;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.1);
+}
+
+.dining-saas-ghost-btn.is-active {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #004797;
+}
+
+.dining-saas-ghost-btn.is-copied {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #047857;
+}
+
+.dining-saas-ghost-btn:focus-visible {
+    outline: none;
+    border-color: #004797;
+    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.14);
+}
+
+.dining-saas-qr-card {
+    padding: 14px !important;
+    border-radius: 10px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #f8fafc !important;
+    box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.06);
+}
+
+@media (max-width: 640px) {
+    .dining-cockpit-window.is-available {
+        padding: 16px !important;
+        gap: 14px !important;
+    }
+
+    .dining-saas-checkin-grid {
+        grid-template-columns: 1fr !important;
+        gap: 14px !important;
+    }
+
+    .dining-saas-primary-cta,
+    .dining-saas-secondary-cta,
+    .dining-saas-pax-btn {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dining-cockpit-window.is-available *,
+    .dining-saas-primary-cta,
+    .dining-saas-secondary-cta,
+    .dining-saas-pax-btn,
+    .dining-saas-ghost-btn,
+    .dining-saas-utility-btn {
+        transition: none !important;
+    }
+}

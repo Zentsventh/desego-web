@@ -77,6 +77,9 @@ class DeliverySeccion implements SeccionAdmin
             'name' => (string) $z['nombre'],
             'district' => (string) $z['nombre'],
             'delivery_fee' => (float) $z['tarifa'],
+            'fee_confirmed' => true,
+            'estimated_minutes_min' => 25,
+            'estimated_minutes_max' => 45,
             'is_active' => (bool) $z['activa'],
             'status' => $z['activa'] ? 'active' : 'inactive',
         ], $zonas);

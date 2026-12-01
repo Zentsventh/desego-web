@@ -2783,3 +2783,163 @@
     bottom: 18px;
     color: #64748b;
 }
+
+/* ==========================================================================
+   RESPONSIVE EXTREMO: CUENTA DE CLIENTE Y AUTENTICACIÓN (320px → 4K UHD)
+   ========================================================================== */
+
+/* Fluidez de padding en Auth para evitar compresión en móviles estrechos */
+.dg-auth-form {
+    padding: clamp(20px, 4.5vw, 52px) clamp(16px, 4.5vw, 52px);
+}
+
+.dg-account-header {
+    padding-top: env(safe-area-inset-top, 0px);
+    height: auto;
+    min-height: 68px;
+}
+
+/* Celulares Medianos y Pequeños (<= 640px) */
+@media (max-width: 640px) {
+    .dg-auth-photo {
+        min-height: 190px;
+        height: 190px;
+    }
+
+    .dg-auth-photo > .dg-brand {
+        top: 18px;
+        left: 20px;
+    }
+
+    .dg-auth-photo > section {
+        bottom: 20px;
+        left: 20px;
+        right: 20px;
+    }
+
+    .dg-auth-photo h1 {
+        font-size: clamp(22px, 6vw, 28px);
+        margin: 8px 0 6px;
+    }
+
+    .dg-auth-photo p {
+        font-size: 12.5px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .dg-auth.dg-auth-staff .dg-auth-form > .dg-text-button {
+        position: static;
+        align-self: flex-start;
+        margin-bottom: 8px;
+    }
+
+    .dg-auth.dg-auth-staff .dg-auth-form > div {
+        padding: 22px 18px !important;
+    }
+
+    .dg-account-app-nav {
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+/* Celulares Ultra-Compactos y Plegables Exteriores (<= 375px / 320px) */
+@media (max-width: 375px) {
+    .dg-account .dg-container {
+        width: calc(100% - 18px);
+    }
+
+    .dg-account-stats {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 8px;
+    }
+
+    .dg-stat-card {
+        flex-direction: row;
+        align-items: center;
+        padding: 11px 12px;
+    }
+
+    .dg-reservation-card {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dg-reservation-date {
+        flex-direction: row !important;
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 8px 12px;
+    }
+
+    .dg-reservation-actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .dg-reservation-actions button,
+    .dg-reservation-actions a {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .dg-account-sheet-quick-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .dg-account-bottom-nav > button {
+        font-size: 10px;
+    }
+}
+
+/* Tablets Portrait & Landscape (769px – 1180px) */
+@media (min-width: 769px) and (max-width: 1180px) {
+    .dg-account .dg-container {
+        width: min(1120px, calc(100% - 40px));
+    }
+
+    .dg-account-layout {
+        grid-template-columns: 220px minmax(0, 1fr);
+        gap: 22px;
+    }
+}
+
+/* Monitores Full HD, QHD 2K y Pantallas 4K UHD (>= 1600px) */
+@media (min-width: 1600px) {
+    .dg-account .dg-container {
+        width: min(1560px, 88vw);
+    }
+
+    .dg-account-layout {
+        grid-template-columns: 280px minmax(0, 1fr);
+        gap: 36px;
+    }
+
+    .dg-account-stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .dg-auth-form > div {
+        max-width: 460px;
+    }
+}
+
+@media (min-width: 2200px) {
+    .dg-account .dg-container {
+        width: min(1920px, 86vw);
+    }
+
+    .dg-account-layout {
+        grid-template-columns: 310px minmax(0, 1fr);
+        gap: 44px;
+    }
+
+    .dg-auth-form > div {
+        max-width: 520px;
+    }
+}

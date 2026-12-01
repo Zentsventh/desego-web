@@ -1,0 +1,123 @@
+/* ==========================================================================
+   DESEGO · MOTOR GLOBAL DE RESPONSIVIDAD EXTREMA (320px → 3840px+ 4K/TV)
+   Tokens fluidos, Safe-Area Insets, Visual-Viewport Keyboard Adaptation,
+   Ergonomía Táctil (WCAG 2.2 Target Size) y Escalado Ultrawide/UHD
+   ========================================================================== */
+
+:root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --kb-inset: 0px;
+    --vvh-px: 100dvh;
+
+    /* Escala fluida matemática continua (320px -> 2560px) */
+    --fluid-gutter: clamp(12px, 3.2vw, 56px);
+    --fluid-section-y: clamp(40px, 6.5vw, 112px);
+    --fluid-card-pad: clamp(12px, 2vw, 28px);
+    --fluid-radius-lg: clamp(14px, 1.8vw, 24px);
+    --fluid-h1: clamp(1.95rem, 1.25rem + 3.2vw, 4.25rem);
+    --fluid-h2: clamp(1.55rem, 1.1rem + 2.1vw, 3.1rem);
+    --fluid-h3: clamp(1.1rem, 0.96rem + 0.65vw, 1.55rem);
+}
+
+/* Prevención universal de desbordamiento horizontal accidental */
+html,
+body {
+    max-width: 100%;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+img,
+svg,
+video,
+canvas {
+    max-width: 100%;
+}
+
+/* Evita auto-zoom intrusivo en iOS Safari / Android Chrome al enfocar inputs en pantallas táctiles */
+@media (pointer: coarse) and (max-width: 1023px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+        font-size: max(16px, 1em) !important;
+    }
+}
+
+/* Ergonomía táctil en pantallas touch (mínimo cómodo de toque sin romper badges inline) */
+@media (pointer: coarse) {
+    button,
+    [role="button"],
+    summary,
+    input[type="submit"],
+    input[type="button"] {
+        touch-action: manipulation;
+    }
+}
+
+/* Adaptación en tiempo real cuando el teclado virtual móvil está abierto */
+html[data-kb-open="true"] .dgbot {
+    bottom: calc(12px + var(--kb-inset, 0px)) !important;
+}
+
+html[data-kb-open="true"] .dgbot .dgbot-panel {
+    max-height: calc(var(--vvh-px, 100dvh) - 24px) !important;
+    bottom: 8px !important;
+}
+
+html[data-kb-open="true"] dialog.dg-cart,
+html[data-kb-open="true"] .im-store .dg-cart {
+    height: var(--vvh-px, 100dvh) !important;
+    max-height: var(--vvh-px, 100dvh) !important;
+}
+
+/* Pantallas móviles en orientación horizontal (Landscape corto: <= 520px de alto) */
+@media (orientation: landscape) and (max-height: 520px) {
+    .im-store .im-experience {
+        height: min(460px, calc(100svh - 76px)) !important;
+        min-height: 320px !important;
+    }
+
+    .dgbot .dgbot-panel {
+        inset: 8px 12px 8px auto !important;
+        width: min(460px, calc(100vw - 24px)) !important;
+        height: auto !important;
+        max-height: calc(100dvh - 16px) !important;
+    }
+
+    dialog[open] {
+        max-height: 94dvh !important;
+    }
+
+    .dg-account-bottom-nav {
+        padding-block: 3px calc(3px + var(--safe-bottom)) !important;
+    }
+
+    .dg-account-bottom-nav > button {
+        min-height: 42px !important;
+        flex-direction: row !important;
+        gap: 6px !important;
+    }
+}
+
+/* Escalado fluido para Monitores QHD (2K), Ultrawide (21:9) y Pantallas 4K UHD / TV */
+@media (min-width: 1920px) {
+    html {
+        font-size: 16.5px;
+    }
+}
+
+@media (min-width: 2560px) {
+    html {
+        font-size: 18px;
+    }
+}
+
+@media (min-width: 3400px) {
+    html {
+        font-size: 20px;
+    }
+}

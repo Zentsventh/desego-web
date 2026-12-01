@@ -47,7 +47,7 @@ export type StoreProduct = CartProduct & {
     image_url?: string | null;
     can_order?: boolean;
     allergens?: string[] | string | null;
-    included_items?: string[];
+    included_items?: string[] | string | null;
     code?: string;
     is_featured?: boolean;
     is_popular?: boolean;

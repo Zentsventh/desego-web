@@ -3,6 +3,7 @@ import { Head } from "@inertiajs/react";
 import { ChevronLeft, ChevronRight, X as LucideX } from "lucide-react";
 import { diningApi } from "../../lib/dining";
 import { searchProducts } from "../../lib/productSearch";
+import { formatProductPresentation } from "../../lib/productPresentation";
 import { money } from "../../Components/Restaurant/ShopParts";
 import DishModel from "../../Components/Restaurant/DishModel";
 import GlassyNavigationBar, {
@@ -47,6 +48,7 @@ interface DiningProduct {
     price: number;
     image: string;
     description?: string;
+    included_items?: string[] | string | null;
     model_url?: string | null;
     allergens?: string | null;
     can_order?: boolean;
@@ -1040,7 +1042,9 @@ export default function Table({
                                                         </h3>
                                                         <p className="dining-product-desc">
                                                             {
-                                                                product.description
+                                                                formatProductPresentation(
+                                                                    product,
+                                                                ).cardDescription
                                                             }
                                                         </p>
 
@@ -2310,7 +2314,36 @@ export default function Table({
                             · {detail.category}
                         </span>
                         <h2>{detail.name}</h2>
-                        <p>{detail.description}</p>
+                        {(() => {
+                            const detailPres = formatProductPresentation(detail);
+                            return (
+                                <>
+                                    <p>{detailPres.detailDescription}</p>
+                                    {(detailPres.includedList.length > 0 ||
+                                        detailPres.includedNote) && (
+                                        <div className="dining-modal-combo-box">
+                                            <strong>Incluye en este plato</strong>
+                                            {detailPres.includedList.length >
+                                            0 ? (
+                                                <ul className="dining-modal-combo-list">
+                                                    {detailPres.includedList.map(
+                                                        (item, idx) => (
+                                                            <li key={idx}>
+                                                                ✓ {item}
+                                                            </li>
+                                                        ),
+                                                    )}
+                                                </ul>
+                                            ) : (
+                                                <span>
+                                                    {detailPres.includedNote}
+                                                </span>
+                                            )}
+                                        </div>
+                                    )}
+                                </>
+                            );
+                        })()}
                         {detail.allergens && (
                             <div className="dining-modal-allergens">
                                 <strong>Alérgenos:</strong> {detail.allergens}

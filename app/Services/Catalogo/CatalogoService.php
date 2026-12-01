@@ -109,9 +109,8 @@ class CatalogoService
                 && $this->disponibleEnCanal($vid, $canalEfectivo)
                 && $this->componentesComboDisponibles($vid, $canalEfectivo);
 
-            $imagen = $variante->fotografia_url !== null && trim((string) $variante->fotografia_url) !== ''
-                ? (string) $variante->fotografia_url
-                : $this->imagenPorDefecto((string) $variante->nombre);
+            $fotoRaw = $variante->fotografia_url !== null ? trim((string) $variante->fotografia_url) : '';
+            $imagen = $this->resolverImagenPublica($fotoRaw, (string) $variante->nombre);
 
             $productos[] = [
                 'id' => $vid,
@@ -633,10 +632,17 @@ class CatalogoService
         abort_unless($actor->puede(Permiso::CatalogoAdministrar), 403);
 
         $id = isset($datos['id']) && (int) $datos['id'] > 0 ? (int) $datos['id'] : null;
+        $productoExistente = $id !== null ? DB::table('productos')->where('id', $id)->first() : null;
+        if ($id !== null) {
+            abort_unless($productoExistente !== null, 404);
+        }
+
         $categoriaId = (int) ($datos['categoria_id'] ?? $datos['category_id'] ?? 0);
         $estacionId = isset($datos['estacion_id']) && (int) $datos['estacion_id'] > 0
             ? (int) $datos['estacion_id']
-            : (int) (DB::table('estaciones_preparacion')->where('activa', 1)->orderBy('id')->value('id') ?? 0);
+            : ($productoExistente !== null && $productoExistente->estacion_id !== null
+                ? (int) $productoExistente->estacion_id
+                : (int) (DB::table('estaciones_preparacion')->where('activa', 1)->orderBy('id')->value('id') ?? 0));
         $nombre = trim((string) ($datos['nombre'] ?? $datos['name'] ?? ''));
         $descripcion = isset($datos['descripcion']) || isset($datos['description'])
             ? trim((string) ($datos['descripcion'] ?? $datos['description'] ?? ''))
@@ -649,7 +655,9 @@ class CatalogoService
             : null;
         $tipo = in_array($datos['tipo'] ?? '', TipoProducto::valores(), true)
             ? (string) $datos['tipo']
-            : TipoProducto::Plato->value;
+            : ($productoExistente !== null && is_string($productoExistente->tipo)
+                ? (string) $productoExistente->tipo
+                : TipoProducto::Plato->value);
 
         $estadoEntrada = (string) ($datos['status'] ?? 'available');
         $activo = array_key_exists('activo', $datos) ? (bool) $datos['activo'] : ($estadoEntrada !== 'inactive');
@@ -728,20 +736,33 @@ class CatalogoService
             foreach (CanalComercial::valores() as $canal) {
                 $precioActual = $this->precioVigente($varianteId, $canal);
                 if ($precioActual !== $precioFormateado) {
-                    DB::table('precios_variante')
+                    $mismoInstante = DB::table('precios_variante')
                         ->where('variante_id', $varianteId)
                         ->where('canal', $canal)
                         ->whereNull('valido_hasta')
-                        ->where('valido_desde', '<', $ahora)
-                        ->update(['valido_hasta' => $ahora]);
+                        ->where('valido_desde', '>=', $ahora)
+                        ->first();
 
-                    DB::table('precios_variante')->insert([
-                        'variante_id' => $varianteId,
-                        'canal' => $canal,
-                        'precio' => $precioFormateado,
-                        'valido_desde' => $ahora,
-                        'valido_hasta' => null,
-                    ]);
+                    if ($mismoInstante !== null) {
+                        DB::table('precios_variante')
+                            ->where('id', $mismoInstante->id)
+                            ->update(['precio' => $precioFormateado]);
+                    } else {
+                        DB::table('precios_variante')
+                            ->where('variante_id', $varianteId)
+                            ->where('canal', $canal)
+                            ->whereNull('valido_hasta')
+                            ->where('valido_desde', '<', $ahora)
+                            ->update(['valido_hasta' => $ahora]);
+
+                        DB::table('precios_variante')->insert([
+                            'variante_id' => $varianteId,
+                            'canal' => $canal,
+                            'precio' => $precioFormateado,
+                            'valido_desde' => $ahora,
+                            'valido_hasta' => null,
+                        ]);
+                    }
                 }
 
                 DB::table('disponibilidades_variante')->updateOrInsert(
@@ -946,6 +967,31 @@ class CatalogoService
             ['code' => 'Efectivo con vuelto', 'label' => 'Efectivo con vuelto exacto', 'available' => true, 'online' => false],
             ['code' => 'Niubiz', 'label' => 'Tarjeta en línea (Niubiz)', 'available' => $niubizDisponible, 'online' => true],
         ];
+    }
+
+    public function resolverImagenPublica(string $url, string $nombreProducto): string
+    {
+        if ($url === '') {
+            return $this->imagenPorDefecto($nombreProducto);
+        }
+        if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
+            return $url;
+        }
+
+        $relativo = ltrim($url, '/');
+        if (is_file(public_path($relativo))) {
+            return '/'.$relativo;
+        }
+
+        if (str_starts_with($relativo, 'uploads/')) {
+            $uploadBase = rtrim((string) config('desego.upload_path', public_path('uploads')), '/\\');
+            $subRuta = substr($relativo, strlen('uploads/'));
+            if (is_file($uploadBase.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $subRuta))) {
+                return '/'.$relativo;
+            }
+        }
+
+        return $this->imagenPorDefecto($nombreProducto);
     }
 
     public function imagenPorDefecto(string $nombre): string

@@ -656,6 +656,7 @@ class ConversacionService
                 'id' => (string) $registro->id,
                 'canal' => (string) $registro->canal,
                 'customer_name' => $nombreCliente,
+                'customer_phone' => $this->telefonoClienteConversacion($registro),
                 'created_at' => ApiRespuesta::fechaIso((string) $registro->iniciada_en),
                 'updated_at' => ApiRespuesta::fechaIso((string) $ultimoEnvio),
                 'archived_at' => $registro->estado === EstadoConversacion::Cerrada->value ? ApiRespuesta::fechaIso((string) $ultimoEnvio) : null,
@@ -674,7 +675,11 @@ class ConversacionService
     /**
      * Lista la bandeja paginada de conversaciones para `AtencionSeccion` y `AdminChatHistory`.
      *
-     * @return array{conversations: array<string, mixed>, filters: array{q: string, status: string, estado: string}}
+     * @return array{
+     *     conversations: array<string, mixed>,
+     *     filters: array{q: string, status: string, estado: string, canal: string},
+     *     channel_counts: array{all: int, web: int, whatsapp: int, app: int}
+     * }
      */
     public function listarBandeja(Request $peticion): array
     {
@@ -683,11 +688,61 @@ class ConversacionService
             'page' => ['nullable', 'integer', 'min:1'],
             'status' => ['nullable', 'in:open,closed'],
             'estado' => ['nullable', 'in:'.implode(',', EstadoConversacion::valores())],
+            'canal' => ['nullable', 'in:all,web,whatsapp,app'],
         ]);
 
         $estadoFiltro = (string) ($validados['estado'] ?? '');
         $statusFiltro = (string) ($validados['status'] ?? 'open');
+        $canalFiltro = (string) ($validados['canal'] ?? 'all');
+        if ($canalFiltro === '') {
+            $canalFiltro = 'all';
+        }
         $busqueda = trim((string) ($validados['q'] ?? ''));
+
+        $aplicarFiltrosBase = static function ($query) use ($estadoFiltro, $statusFiltro, $busqueda): void {
+            if ($estadoFiltro !== '') {
+                $query->where('c.estado', $estadoFiltro);
+            } elseif ($statusFiltro === 'closed') {
+                $query->where('c.estado', EstadoConversacion::Cerrada->value);
+            } else {
+                $query->where('c.estado', '!=', EstadoConversacion::Cerrada->value);
+            }
+
+            if ($busqueda !== '') {
+                $patron = '%'.$busqueda.'%';
+                $query->where(function ($sub) use ($patron, $busqueda): void {
+                    $sub->where('cl.nombre', 'like', $patron)
+                        ->orWhere('cl.telefono', 'like', $patron)
+                        ->orWhere('c.canal', 'like', $patron)
+                        ->orWhereExists(function ($mensajesSub) use ($patron): void {
+                            $mensajesSub->selectRaw('1')
+                                ->from('mensajes as mb')
+                                ->whereColumn('mb.conversacion_id', 'c.id')
+                                ->where('mb.contenido', 'like', $patron);
+                        });
+
+                    if (ctype_digit($busqueda)) {
+                        $sub->orWhere('c.id', (int) $busqueda);
+                    }
+                });
+            }
+        };
+
+        $conteosBase = DB::table('conversaciones as c')
+            ->leftJoin('clientes as cl', 'cl.id', '=', 'c.cliente_id');
+        $aplicarFiltrosBase($conteosBase);
+
+        $conteosCrudos = $conteosBase
+            ->selectRaw('c.canal, COUNT(*) as total')
+            ->groupBy('c.canal')
+            ->pluck('total', 'canal');
+
+        $channelCounts = [
+            'all' => (int) $conteosCrudos->sum(),
+            'web' => (int) ($conteosCrudos->get(Canal::Web->value, 0)),
+            'whatsapp' => (int) ($conteosCrudos->get(Canal::Whatsapp->value, 0)),
+            'app' => (int) ($conteosCrudos->get(Canal::App->value, 0)),
+        ];
 
         $consulta = DB::table('conversaciones as c')
             ->leftJoin('clientes as cl', 'cl.id', '=', 'c.cliente_id')
@@ -722,31 +777,10 @@ class ConversacionService
                 'usr.correo',
             ]);
 
-        if ($estadoFiltro !== '') {
-            $consulta->where('c.estado', $estadoFiltro);
-        } elseif ($statusFiltro === 'closed') {
-            $consulta->where('c.estado', EstadoConversacion::Cerrada->value);
-        } else {
-            $consulta->where('c.estado', '!=', EstadoConversacion::Cerrada->value);
-        }
+        $aplicarFiltrosBase($consulta);
 
-        if ($busqueda !== '') {
-            $patron = '%'.$busqueda.'%';
-            $consulta->where(function ($sub) use ($patron, $busqueda): void {
-                $sub->where('cl.nombre', 'like', $patron)
-                    ->orWhere('cl.telefono', 'like', $patron)
-                    ->orWhere('c.canal', 'like', $patron)
-                    ->orWhereExists(function ($mensajesSub) use ($patron): void {
-                        $mensajesSub->selectRaw('1')
-                            ->from('mensajes as mb')
-                            ->whereColumn('mb.conversacion_id', 'c.id')
-                            ->where('mb.contenido', 'like', $patron);
-                    });
-
-                if (ctype_digit($busqueda)) {
-                    $sub->orWhere('c.id', (int) $busqueda);
-                }
-            });
+        if ($canalFiltro !== 'all') {
+            $consulta->where('c.canal', $canalFiltro);
         }
 
         $paginador = $consulta
@@ -769,6 +803,7 @@ class ConversacionService
                 'id' => (string) $cid,
                 'canal' => (string) $fila->canal,
                 'customer_name' => $this->etiquetaClienteConversacion($fila),
+                'customer_phone' => $this->telefonoClienteConversacion($fila),
                 'created_at' => ApiRespuesta::fechaIso((string) $fila->iniciada_en),
                 'updated_at' => ApiRespuesta::fechaIso((string) $fila->ultima_actividad),
                 'archived_at' => $fila->estado === EstadoConversacion::Cerrada->value ? ApiRespuesta::fechaIso((string) $fila->ultima_actividad) : null,
@@ -794,7 +829,9 @@ class ConversacionService
                 'q' => $busqueda,
                 'status' => $statusFiltro,
                 'estado' => $estadoFiltro,
+                'canal' => $canalFiltro,
             ],
+            'channel_counts' => $channelCounts,
         ];
     }
 
@@ -1174,7 +1211,10 @@ class ConversacionService
             ->latest('id')
             ->value('datos_resumen');
 
-        return (json_decode((string) $resumen, true)['motivo'] ?? null) === 'proveedor_no_disponible';
+        return in_array(json_decode((string) $resumen, true)['motivo'] ?? null, [
+            'proveedor_no_disponible',
+            'proveedor_no_configurado',
+        ], true);
     }
 
     private function buscarConversacionAbiertaWeb(?int $clienteId, ?string $huella): ?int
@@ -1231,6 +1271,22 @@ class ConversacionService
         }
 
         return 'Visitante #'.str_pad((string) $fila->id, 5, '0', STR_PAD_LEFT);
+    }
+
+    private function telefonoClienteConversacion(object $fila): ?string
+    {
+        if (! empty($fila->cliente_telefono)) {
+            return (string) $fila->cliente_telefono;
+        }
+
+        if (($fila->canal ?? '') === Canal::Whatsapp->value) {
+            $metaWa = Cache::get($this->claveWhatsappConversacionTelefono((int) $fila->id));
+            if (is_array($metaWa) && ! empty($metaWa['telefono'])) {
+                return (string) $metaWa['telefono'];
+            }
+        }
+
+        return null;
     }
 
     private function clavePropietarioVisitante(int $conversacionId): string

@@ -21,7 +21,7 @@ class CompletePasswordResetRequest extends FormRequest
     {
         return [
             'token' => ['required', 'string', 'size:64', 'regex:/\A[a-f0-9]{64}\z/'],
-            'password' => ['required', 'string', 'min:12', 'max:4096', 'confirmed'],
+            'password' => ['required', 'string', 'min:10', 'max:4096', 'confirmed'],
             'password_confirmation' => ['required', 'string'],
         ];
     }

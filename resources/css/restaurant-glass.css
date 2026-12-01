@@ -2139,6 +2139,111 @@ dialog.glass-modal-backdrop {
     background: #ffffff;
     box-shadow: var(--g-shadow-xs);
 }
+.dg-glass-admin .chat-channel-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+}
+.dg-glass-admin .chat-channel-filters button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 1px solid var(--g-border);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--g-text-2);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.dg-glass-admin .chat-channel-filters button:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+.dg-glass-admin .chat-channel-filters button.is-active {
+    border-color: var(--g-brand);
+    background: #eff6ff;
+    color: var(--g-brand);
+}
+.dg-glass-admin .chat-channel-filters button.is-active.is-whatsapp {
+    border-color: #86efac;
+    background: #f0fdf4;
+    color: #15803d;
+}
+.dg-glass-admin .chat-channel-filters button.is-active.is-app {
+    border-color: #c7d2fe;
+    background: #eef2ff;
+    color: #4338ca;
+}
+.dg-glass-admin .chat-channel-count {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.06);
+    color: inherit;
+}
+.dg-glass-admin .chat-conversation-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.dg-glass-admin .chat-thread-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+.dg-glass-admin .chat-channel-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+.dg-glass-admin .chat-channel-badge.is-web {
+    background: #eff6ff;
+    color: #004797;
+    border: 1px solid #bfdbfe;
+}
+.dg-glass-admin .chat-channel-badge.is-whatsapp {
+    background: #f0fdf4;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+.dg-glass-admin .chat-channel-badge.is-app {
+    background: #eef2ff;
+    color: #4338ca;
+    border: 1px solid #c7d2fe;
+}
+.dg-glass-admin .chat-channel-phone {
+    font-size: 11px !important;
+    font-weight: 600;
+    color: #15803d !important;
+}
+.dg-glass-admin .chat-send-whatsapp {
+    border-color: #15803d !important;
+    background: #15803d !important;
+    color: #ffffff !important;
+}
+.dg-glass-admin .chat-send-whatsapp:hover:not(:disabled) {
+    background: #166534 !important;
+    border-color: #166534 !important;
+}
 .dg-glass-admin .chat-history-composer {
     display: flex;
     align-items: flex-end;
@@ -2735,4 +2840,167 @@ dialog.glass-modal-backdrop {
     margin: 12px 0 0;
     color: var(--g-muted);
     font-size: 11.5px;
+}
+
+/* ==========================================================================
+   RESPONSIVE EXTREMO: PANEL DE CONTROL Y OPERACIONES (320px → 4K WALLBOARD)
+   ========================================================================== */
+
+/* Container queries y barras desplazables táctiles sin cortes */
+.dg-glass-admin .screen-content {
+    container-type: inline-size;
+}
+
+.dg-glass-admin .admin-subtabs {
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.dg-glass-admin .admin-subtabs::-webkit-scrollbar {
+    display: none;
+}
+
+.dg-glass-admin .admin-subtabs button {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* Tablets (768px – 1023px): Tablas con scroll horizontal fluido y barra superior limpia */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .dg-glass-admin .glass-table .admin-records-table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .dg-glass-admin .glass-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Móviles Medianos y Pequeños (<= 640px): Modales tipo Bottom-Sheet con acciones visibles */
+@media (max-width: 640px) {
+    .dg-glass-admin .smart-topbar {
+        padding-top: max(10px, calc(8px + env(safe-area-inset-top, 0px))) !important;
+    }
+
+    .dg-glass-admin .smart-capsule-sidebar {
+        padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .dg-glass-admin dialog[open] {
+        inset: auto 0 0 0 !important;
+        margin: auto 0 0 0 !important;
+        width: 100vw !important;
+        max-width: 100vw !important;
+        max-height: 94dvh !important;
+        border-radius: 20px 20px 0 0 !important;
+    }
+
+    .dg-glass-admin .reports-trend-svg {
+        min-width: 500px;
+    }
+
+    .dg-glass-admin .reports-vip-grid,
+    .dg-glass-admin .admin-zone-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .dg-glass-admin .chat-history-composer {
+        padding: 12px 12px max(12px, env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* Celulares Compactos y Plegables Exteriores (<= 420px / 320px) */
+@media (max-width: 420px) {
+    .dg-glass-admin .screen-content {
+        padding: 12px 10px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .dg-glass-admin .smart-topbar {
+        padding-inline: 12px !important;
+    }
+
+    .dg-glass-admin .glass-panel-pad {
+        padding: 13px 12px;
+    }
+
+    /* En móviles compactos apilamos etiqueta y valor para no truncar correos, direcciones ni botones */
+    .dg-glass-admin .glass-table table.admin-records-table tbody > tr > td {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        text-align: left;
+    }
+
+    .dg-glass-admin .glass-table table.admin-records-table tbody > tr > td > * {
+        max-width: 100%;
+    }
+
+    .dg-glass-admin .glass-table table.admin-records-table tbody > tr > td[data-action="true"] {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: stretch;
+        gap: 6px;
+    }
+
+    .dg-glass-admin .glass-table table.admin-records-table tbody > tr > td[data-action="true"] button,
+    .dg-glass-admin .glass-table table.admin-records-table tbody > tr > td[data-action="true"] a {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 365px) {
+    .dg-glass-admin .glass-metrics {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .dg-glass-admin .smart-greeting-title {
+        font-size: 15px !important;
+    }
+}
+
+/* Monitores Grandes Full HD / QHD 2K y Pantallas 4K Wallboard (>= 1680px) */
+@media (min-width: 1680px) {
+    .dg-glass-admin #dashboardScreen.dashboard-screen:not(.is-sidebar-hidden) {
+        grid-template-columns: 280px minmax(0, 1fr) !important;
+    }
+
+    .dg-glass-admin .screen-content {
+        padding: 28px 36px 40px !important;
+    }
+
+    .dg-glass-admin .smart-topbar {
+        padding: 14px 36px !important;
+    }
+
+    .dg-glass-admin .smart-search-wrapper {
+        width: 340px;
+    }
+
+    .dg-glass-admin .reports-vip-grid {
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    }
+}
+
+@media (min-width: 2200px) {
+    .dg-glass-admin #dashboardScreen.dashboard-screen:not(.is-sidebar-hidden) {
+        grid-template-columns: 310px minmax(0, 1fr) !important;
+    }
+
+    .dg-glass-admin .screen-content {
+        padding: 34px 48px 48px !important;
+    }
+
+    .dg-glass-admin .smart-topbar {
+        padding: 16px 48px !important;
+    }
+
+    .dg-glass-admin .smart-search-wrapper {
+        width: 420px;
+    }
+
+    .dg-glass-admin .access-role-grid {
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
 }

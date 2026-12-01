@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="icon" type="image/png" sizes="48x48" href="{{ asset('images/favicon_desego.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <title>Constancia {{ $order->order_number }} — {{ $restaurant['name'] }}</title>
@@ -33,6 +33,20 @@
         .btn-primary { background: #004797; color: #fff; }
         .btn-outline { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
         .legal { margin-top: 24px; padding-top: 16px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #64748b; line-height: 1.5; }
+        .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        @media (max-width: 600px) {
+            body { padding: 14px 10px calc(20px + env(safe-area-inset-bottom, 0px)); }
+            .top { padding: 20px 18px; }
+            .badge-box { width: 100%; text-align: left; }
+            .body { padding: 18px 16px; }
+            .actions { flex-direction: column; align-items: stretch; }
+            .btn { justify-content: center; width: 100%; }
+            .totals { max-width: 100%; }
+            th, td { font-size: 12.5px; padding: 9px 6px; }
+        }
+        @media (min-width: 1800px) {
+            .sheet, .actions { max-width: 860px; }
+        }
         @media print {
             body { background: #fff; padding: 0; }
             .actions { display: none; }

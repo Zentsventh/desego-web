@@ -1,0 +1,781 @@
+/* ==========================================================================
+   DESEGO · MODO TÁCTIL POR ROL (ESTILO SAAS TABLET POS / KDS)
+   Primario: #004797 · Texto: #1E293B · Radios: 8px–12px · Elevación suave
+   ========================================================================== */
+
+.dg-touch-shell {
+    min-height: 100dvh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #f8fafc;
+    background-image: radial-gradient(
+        ellipse 80% 35% at 50% -10%,
+        rgba(0, 71, 151, 0.045),
+        transparent
+    );
+    color: #1e293b;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.dg-touch-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: max(10px, calc(10px + env(safe-area-inset-top, 0px))) clamp(12px, 2.5vw, 28px) 10px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.dg-touch-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.dg-touch-brand img {
+    height: 34px;
+    width: auto;
+    object-fit: contain;
+}
+
+.dg-touch-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    color: #004797;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.dg-touch-role-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+.dg-touch-station-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    padding: 3px;
+    border-radius: 10px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+}
+
+.dg-touch-station-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.dg-touch-station-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.dg-touch-station-pill:hover {
+    color: #004797;
+    background: rgba(255, 255, 255, 0.72);
+}
+
+.dg-touch-station-pill.is-active {
+    background: #004797;
+    border-color: #004797;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 71, 151, 0.24);
+}
+
+.dg-touch-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.dg-touch-clock {
+    padding: 7px 11px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #1e293b;
+}
+
+.dg-touch-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 13px;
+    border-radius: 9px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: all 0.2s ease;
+}
+
+.dg-touch-btn-ghost:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #f8fafc;
+    border-color: #bfdbfe;
+    color: #004797;
+    box-shadow: 0 6px 14px -6px rgba(0, 71, 151, 0.16);
+}
+
+.dg-touch-btn-danger {
+    border-color: #fecaca;
+    color: #b91c1c;
+    background: #fff5f5;
+}
+
+.dg-touch-btn-danger:hover:not(:disabled) {
+    background: #fee2e2;
+    border-color: #ef4444;
+    color: #991b1b;
+    box-shadow: 0 6px 14px -6px rgba(220, 38, 38, 0.18);
+}
+
+.dg-touch-main {
+    flex: 1;
+    width: min(1720px, 100%);
+    margin: 0 auto;
+    padding: clamp(16px, 2.2vw, 28px);
+    display: grid;
+    gap: 18px;
+    align-content: start;
+}
+
+.dg-touch-feedback {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.dg-touch-feedback.is-ok {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+}
+
+.dg-touch-feedback.is-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+}
+
+/* Barra de filtros táctiles SaaS */
+.dg-touch-filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -4px rgba(15, 23, 42, 0.04);
+}
+
+.dg-touch-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.dg-touch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 7px 14px;
+    border-radius: 9px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.dg-touch-pill:hover {
+    border-color: #cbd5e1;
+    background: #ffffff;
+    color: #004797;
+}
+
+.dg-touch-pill b {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: #e2e8f0;
+    color: #1e293b;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.dg-touch-pill.is-active {
+    background: #004797;
+    border-color: #004797;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 71, 151, 0.22);
+}
+
+.dg-touch-pill.is-active b {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.dg-touch-summary-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+}
+
+.dg-touch-stat {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: grid;
+    gap: 4px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -4px rgba(15, 23, 42, 0.04);
+    transition: all 0.2s ease;
+}
+
+.dg-touch-stat:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -8px rgba(0, 71, 151, 0.12);
+}
+
+.dg-touch-stat span {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+}
+
+.dg-touch-stat strong {
+    font-size: clamp(22px, 2.4vw, 27px);
+    font-weight: 800;
+    color: #1e293b;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+}
+
+.dg-touch-stat.is-brand {
+    background: #ffffff;
+    border-color: #dbeafe;
+    border-top: 2.5px solid #004797;
+}
+
+.dg-touch-stat.is-brand strong {
+    color: #004797;
+}
+
+/* Rejilla de tarjetas táctiles SaaS */
+.dg-touch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 316px), 1fr));
+    gap: 16px;
+    align-items: stretch;
+}
+
+.dg-touch-grid-tables {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 224px), 1fr));
+    gap: 14px;
+}
+
+.dg-touch-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px -4px rgba(15, 23, 42, 0.05);
+    transition: all 0.2s ease;
+}
+
+.dg-touch-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px -10px rgba(0, 71, 151, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.dg-touch-card.is-urgent {
+    border-top: 3px solid #f59e0b;
+    background: #ffffff;
+}
+
+.dg-touch-card.is-danger {
+    border-top: 3px solid #ef4444;
+    background: #ffffff;
+}
+
+.dg-touch-card.is-ready {
+    border-top: 3px solid #10b981;
+    background: #ffffff;
+}
+
+.dg-touch-card.is-brand {
+    border-top: 3px solid #004797;
+    background: #ffffff;
+}
+
+.dg-touch-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.dg-touch-card-title {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: #1e293b;
+    letter-spacing: -0.02em;
+}
+
+.dg-touch-card-sub {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.dg-touch-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.dg-touch-badge.is-blue { background: #eff6ff; color: #004797; border: 1px solid #dbeafe; }
+.dg-touch-badge.is-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.dg-touch-badge.is-red { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.dg-touch-badge.is-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.dg-touch-badge.is-slate { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; }
+
+.dg-touch-dish-main {
+    font-size: 17.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #1e293b;
+}
+
+.dg-touch-note-alert {
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Botones de acción táctiles (>= 52px) con micro-animación y glow */
+.dg-touch-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 52px;
+    padding: 11px 16px;
+    border-radius: 10px;
+    border: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: 0.005em;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+
+.dg-touch-cta:hover:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.dg-touch-cta:active:not(:disabled) {
+    transform: translateY(0) scale(0.985);
+}
+
+.dg-touch-cta:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.dg-touch-cta.is-primary {
+    background: #004797;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 71, 151, 0.22);
+}
+
+.dg-touch-cta.is-primary:hover:not(:disabled) {
+    background: #003878;
+    box-shadow: 0 8px 18px -4px rgba(0, 71, 151, 0.34);
+}
+
+.dg-touch-cta.is-emerald {
+    background: #059669;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(5, 150, 105, 0.22);
+}
+
+.dg-touch-cta.is-emerald:hover:not(:disabled) {
+    background: #047857;
+    box-shadow: 0 8px 18px -4px rgba(5, 150, 105, 0.32);
+}
+
+.dg-touch-cta.is-amber {
+    background: #d97706;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(217, 119, 6, 0.22);
+}
+
+.dg-touch-cta.is-amber:hover:not(:disabled) {
+    background: #b45309;
+    box-shadow: 0 8px 18px -4px rgba(217, 119, 6, 0.32);
+}
+
+.dg-touch-cta.is-outline {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #1e293b;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.dg-touch-cta.is-outline:hover:not(:disabled) {
+    border-color: #004797;
+    color: #004797;
+    background: #f8fbff;
+    box-shadow: 0 6px 14px -6px rgba(0, 71, 151, 0.16);
+}
+
+.dg-touch-cta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+/* Tarjeta de mesa para Mozo / Limpieza */
+.dg-touch-table-btn {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px;
+    min-height: 146px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
+    transition: all 0.2s ease;
+}
+
+.dg-touch-table-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -10px rgba(0, 71, 151, 0.15);
+}
+
+.dg-touch-table-btn:active {
+    transform: scale(0.985);
+}
+
+.dg-touch-table-btn.is-available {
+    border-top: 3px solid #10b981;
+}
+
+.dg-touch-table-btn.is-open {
+    border-top: 3px solid #004797;
+    background: #fcfdff;
+}
+
+.dg-touch-table-btn.is-checkout {
+    border-top: 3px solid #0284c7;
+    background: #f8fbff;
+}
+
+.dg-touch-table-btn.is-cleaning {
+    border-top: 3px solid #f59e0b;
+    background: #fffdf7;
+}
+
+.dg-touch-table-btn.is-alert {
+    border-color: #fca5a5;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+}
+
+.dg-touch-table-num {
+    font-size: 22px;
+    font-weight: 800;
+    color: #1e293b;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+/* Modal POS de Mesa (Mozo) */
+.dg-touch-dialog[open] {
+    margin: auto;
+    width: min(760px, calc(100vw - 24px));
+    max-width: 760px;
+    max-height: 92dvh;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0;
+    background: #f8fafc;
+    color: #1e293b;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.28);
+}
+
+.dg-touch-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(5px);
+}
+
+.dg-touch-dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.dg-touch-dialog-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 20px 24px;
+    display: grid;
+    gap: 16px;
+}
+
+.dg-touch-pos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 10px;
+}
+
+.dg-touch-pos-item {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px;
+    text-align: left;
+    display: grid;
+    gap: 6px;
+    cursor: pointer;
+    min-height: 86px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: all 0.2s ease;
+}
+
+.dg-touch-pos-item:hover {
+    border-color: #93c5fd;
+    background: #f8fbff;
+    transform: translateY(-1px);
+}
+
+.dg-touch-pos-item.is-selected {
+    border-color: #004797;
+    background: #eff6ff;
+    box-shadow: 0 0 0 2px rgba(0, 71, 151, 0.12);
+}
+
+.dg-touch-input,
+.dg-touch-select {
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 13px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.dg-touch-input:focus,
+.dg-touch-select:focus {
+    outline: none;
+    border-color: #004797;
+    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.14);
+}
+
+.dg-touch-empty {
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 46px 24px;
+    text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    color: #64748b;
+}
+
+.dg-touch-empty strong {
+    font-size: 18px;
+    color: #1e293b;
+}
+
+/* Hub de estaciones SaaS (selector elegante de roles para Admin) */
+.dg-touch-hub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 16px;
+}
+
+.dg-touch-hub-tile {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 22px;
+    text-align: left;
+    display: grid;
+    gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px -4px rgba(15, 23, 42, 0.05);
+    transition: all 0.2s ease;
+}
+
+.dg-touch-hub-tile:hover {
+    border-color: #bfdbfe;
+    background: #fcfdff;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -8px rgba(0, 71, 151, 0.14);
+}
+
+.dg-touch-hub-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border: 1px solid #dbeafe;
+    color: #004797;
+    display: grid;
+    place-items: center;
+    transition: all 0.2s ease;
+}
+
+.dg-touch-hub-tile:hover .dg-touch-hub-icon {
+    background: #004797;
+    color: #ffffff;
+}
+
+.dg-touch-hub-tile strong {
+    font-size: 18px;
+    font-weight: 800;
+    color: #1e293b;
+    letter-spacing: -0.015em;
+}
+
+.dg-touch-hub-tile span {
+    font-size: 13.5px;
+    color: #64748b;
+    line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+    .dg-touch-dialog[open] {
+        inset: auto 0 0 0;
+        margin: auto 0 0 0;
+        width: 100vw;
+        max-width: 100vw;
+        max-height: 94dvh;
+        border-radius: 12px 12px 0 0;
+    }
+
+    .dg-touch-cta-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dg-touch-grid-tables {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+}
+
+@media (min-width: 1920px) {
+    .dg-touch-main {
+        width: min(2200px, 94vw);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dg-touch-shell *,
+    .dg-touch-shell *::before,
+    .dg-touch-shell *::after {
+        transition: none !important;
+        transform: none !important;
+    }
+}

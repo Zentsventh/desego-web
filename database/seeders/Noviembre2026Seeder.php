@@ -11,8 +11,9 @@ class Noviembre2026Seeder extends Seeder
 {
     public function run(): void
     {
-        if (app()->environment('production')) {
-            throw new RuntimeException('Los datos ficticios de noviembre no se cargan en producción.');
+        $force = (bool) ($this->command?->option('force') ?? false);
+        if (app()->environment('production') && ! $force) {
+            throw new RuntimeException('En producción, este lote educativo requiere la opción --force.');
         }
 
         $productos = DB::table('variantes_producto as v')
@@ -47,10 +48,10 @@ class Noviembre2026Seeder extends Seeder
                 $indiceReserva = ($dia * 7) % count($clientes);
                 DB::table('reservas')->updateOrInsert(
                     ['cliente_id' => $clientes[$indiceReserva], 'inicio_en' => $this->fechaUtc($dia, 13, 0)],
-                    ['contacto_nombre' => $nombres[$indiceReserva], 'contacto_telefono' => sprintf('900000%03d', $dia), 'personas' => 2 + ($dia % 4), 'fin_en' => $this->fechaUtc($dia, 15, 0), 'anticipo_requerido' => 0, 'estado' => $dia <= 25 ? 'finalizada' : 'confirmada', 'creada_en' => $this->fechaUtc(max(1, $dia - 1), 11, 0)],
+                    ['contacto_nombre' => $nombres[$indiceReserva], 'contacto_telefono' => sprintf('000000%03d', $dia), 'personas' => 2 + ($dia % 4), 'fin_en' => $this->fechaUtc($dia, 15, 0), 'anticipo_requerido' => 0, 'estado' => 'finalizada', 'creada_en' => $this->fechaUtc(max(1, $dia - 1), 11, 0)],
                 );
 
-                if (! DB::table('mensajes')->where('id_externo', 'demo-nov2026-chat-'.$dia)->exists()) {
+                if (! DB::table('mensajes')->where('id_externo', 'semilla-edu-nov2026-chat-'.$dia)->exists()) {
                     $conversacionId = DB::table('conversaciones')->insertGetId([
                         'cliente_id' => $clientes[$indiceReserva],
                         'canal' => $dia % 2 === 0 ? 'whatsapp' : 'web',
@@ -58,13 +59,13 @@ class Noviembre2026Seeder extends Seeder
                         'iniciada_en' => $this->fechaUtc($dia, 11, 15),
                     ]);
                     DB::table('mensajes')->insert([
-                        ['conversacion_id' => $conversacionId, 'autor_tipo' => 'cliente', 'contenido' => ['¿Tienen ceviche disponible hoy?', '¿Cuál es el horario de atención?', '¿Hacen delivery a Huaycán?'][$dia % 3], 'id_externo' => 'demo-nov2026-chat-'.$dia, 'enviado_en' => $this->fechaUtc($dia, 11, 15)],
+                        ['conversacion_id' => $conversacionId, 'autor_tipo' => 'cliente', 'contenido' => ['¿Tienen ceviche disponible hoy?', '¿Cuál es el horario de atención?', '¿Hacen delivery a Huaycán?'][$dia % 3], 'id_externo' => 'semilla-edu-nov2026-chat-'.$dia, 'enviado_en' => $this->fechaUtc($dia, 11, 15)],
                         ['conversacion_id' => $conversacionId, 'autor_tipo' => 'bot', 'contenido' => ['Sí, puedes consultar los platos disponibles en el menú.', 'Puedes revisar el horario actualizado en nuestra página.', 'Sí, atendemos las zonas de reparto habilitadas en la tienda.'][$dia % 3], 'id_externo' => null, 'enviado_en' => $this->fechaUtc($dia, 11, 16)],
                     ]);
                 }
 
                 for ($numero = 1; $numero <= $cantidadPedidos; $numero++) {
-                    $clave = sprintf('demo-nov2026-%02d-%02d', $dia, $numero);
+                    $clave = sprintf('semilla-edu-nov2026-%02d-%02d', $dia, $numero);
                     if (DB::table('pedidos')->where('clave_idempotencia', $clave)->exists()) {
                         continue;
                     }
@@ -103,7 +104,7 @@ class Noviembre2026Seeder extends Seeder
                     $despachoId = null;
                     if ($modalidad === 'delivery') {
                         $zona = $zonas[($dia + $numero) % $zonas->count()];
-                        $despachoId = DB::table('despachos')->insertGetId(['pedido_id' => $pedidoId, 'zona_id' => $zona->id, 'direccion_snapshot' => 'Av. Los Álamos '.(100 + $numero).', Huaycán, Ate', 'estado' => 'entregado', 'salida_en' => CarbonImmutable::parse($creadoEn)->addMinutes(32)->toDateTimeString(), 'tarifa_aplicada' => $zona->tarifa, 'entrega_confirmada_por' => $administradorId, 'entregado_en' => CarbonImmutable::parse($creadoEn)->addMinutes(48)->toDateTimeString()]);
+                        $despachoId = DB::table('despachos')->insertGetId(['pedido_id' => $pedidoId, 'zona_id' => $zona->id, 'direccion_snapshot' => 'Punto de entrega ficticio, lote educativo '.$numero, 'estado' => 'entregado', 'salida_en' => CarbonImmutable::parse($creadoEn)->addMinutes(32)->toDateTimeString(), 'tarifa_aplicada' => $zona->tarifa, 'entrega_confirmada_por' => $administradorId, 'entregado_en' => CarbonImmutable::parse($creadoEn)->addMinutes(48)->toDateTimeString()]);
                         $totalCentimos += (int) round((float) $zona->tarifa * 100);
                     }
                     DB::table('pagos')->insert(['cuenta_id' => $cuentaId, 'pedido_id' => $pedidoId, 'medio' => ['efectivo', 'yape', 'plin', 'pos'][$numero % 4], 'monto' => number_format($totalCentimos / 100, 2, '.', ''), 'moneda' => 'PEN', 'estado' => 'aprobado', 'clave_idempotencia' => $clave.'-pago', 'verificado_en' => $cerradoEn, 'registrado_por' => $administradorId, 'despacho_id' => $despachoId, 'creado_en' => $cerradoEn]);

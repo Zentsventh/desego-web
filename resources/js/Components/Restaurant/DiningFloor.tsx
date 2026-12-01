@@ -188,7 +188,9 @@ export default function DiningFloor() {
     const [qr, setQr] = useState(false);
     const [method, setMethod] = useState("Efectivo");
     const [updated, setUpdated] = useState<Date | null>(null);
-    const [confirm, setConfirm] = useState<"pay" | "clean" | null>(null);
+    const [confirm, setConfirm] = useState<"pay" | "close" | "clean" | null>(
+        null,
+    );
     const [printMode, setPrintMode] = useState("qr");
     const [showQrModal, setShowQrModal] = useState(false);
     const [selectedPax, setSelectedPax] = useState<number>(4);
@@ -337,7 +339,12 @@ export default function DiningFloor() {
         try {
             await diningApi("actions", {
                 method: "POST",
-                body: { action, session_id: visit?.visit?.id, ...extra },
+                body: {
+                    action,
+                    table_id: table?.id,
+                    session_id: visit?.visit?.id,
+                    ...extra,
+                },
             });
             setConfirm(null);
             await refresh(); // Immediate sync
@@ -1334,22 +1341,59 @@ export default function DiningFloor() {
                         <header className="dining-cockpit-header">
                             <div className="dining-cockpit-title-group">
                                 <h2>{table.label}</h2>
-                                <span className="dining-cockpit-pill">
-                                    {table.zone || "Salón Principal"} ·{" "}
-                                    {table.capacity || 4} comensales
+                                <span className="dining-cockpit-meta">
+                                    {table.zone || "Salón principal"} · Máx.{" "}
+                                    {Math.min(4, table.capacity || 4)}
                                 </span>
                                 <span
                                     className="dining-cockpit-pill"
                                     style={{
                                         background: selectedLiving.isOccupied
                                             ? "#eff6ff"
-                                            : "#ecfdf5",
+                                            : table.operational_status ===
+                                                "cleaning"
+                                              ? "#ecfeff"
+                                              : table.operational_status ===
+                                                  "maintenance"
+                                                ? "#fffbeb"
+                                                : "#ecfdf5",
                                         color: selectedLiving.isOccupied
                                             ? "#004797"
-                                            : "#047857",
-                                        border: `1px solid ${selectedLiving.isOccupied ? "#bfdbfe" : "#a7f3d0"}`,
+                                            : table.operational_status ===
+                                                "cleaning"
+                                              ? "#0e7490"
+                                              : table.operational_status ===
+                                                  "maintenance"
+                                                ? "#b45309"
+                                                : "#047857",
+                                        border: `1px solid ${
+                                            selectedLiving.isOccupied
+                                                ? "#bfdbfe"
+                                                : table.operational_status ===
+                                                    "cleaning"
+                                                  ? "#a5f3fc"
+                                                  : table.operational_status ===
+                                                      "maintenance"
+                                                    ? "#fde68a"
+                                                    : "#a7f3d0"
+                                        }`,
                                     }}
                                 >
+                                    <span
+                                        className="dining-status-dot"
+                                        style={{
+                                            backgroundColor:
+                                                selectedLiving.isOccupied
+                                                    ? "#004797"
+                                                    : table.operational_status ===
+                                                        "cleaning"
+                                                      ? "#0891b2"
+                                                      : table.operational_status ===
+                                                          "maintenance"
+                                                        ? "#d97706"
+                                                        : "#10b981",
+                                        }}
+                                    />
                                     {labels[selectedLiving.state] ||
                                         selectedLiving.state}
                                 </span>
@@ -1388,10 +1432,10 @@ export default function DiningFloor() {
                                     setSelected(null);
                                     setShowQrModal(false);
                                 }}
-                                title="Cerrar ventana (Esc)"
+                                aria-label="Cerrar"
+                                title="Cerrar (Esc)"
                             >
-                                <X size={15} strokeWidth={1.8} />
-                                <span>Cerrar</span>
+                                <X size={16} strokeWidth={2} />
                             </button>
                         </header>
 
@@ -2277,7 +2321,12 @@ export default function DiningFloor() {
                                                     busy || visit.balance > 0
                                                 }
                                                 onClick={() =>
-                                                    setConfirm("clean")
+                                                    setConfirm(
+                                                        visit.visit.status ===
+                                                            "cleaning"
+                                                            ? "clean"
+                                                            : "close",
+                                                    )
                                                 }
                                             >
                                                 {visit.visit.status ===
@@ -2358,79 +2407,50 @@ export default function DiningFloor() {
                             </div>
                         ) : (
                             /* =========================================================
-                               SI LA MESA ESTÁ DISPONIBLE (RECEPCIÓN & CHECK-IN PRO)
-                               Máximo 4 personas por mesa + Todas las herramientas rápidas para el personal
+                               SI LA MESA ESTÁ DISPONIBLE (CHECK-IN LIMPIO SAAS)
                                ========================================================= */
-                            <div className="dining-cockpit-grid dining-cockpit-available-grid">
-                                {/* Columna Izquierda: Escena 2D Reactiva, Ficha Técnica y Controles Físicos */}
-                                <div className="dining-cockpit-visual-col dining-cockpit-available-visual">
-                                    <div className="cockpit-col-header">
-                                        <span
-                                            className="dining-eyebrow"
-                                            style={{
-                                                color:
-                                                    table.operational_status ===
-                                                    "maintenance"
-                                                        ? "#d97706"
-                                                        : "#059669",
-                                            }}
-                                        >
-                                            {table.operational_status ===
-                                            "maintenance"
-                                                ? "MESA BLOQUEADA TEMPORALMENTE"
-                                                : "DISPONIBILIDAD INMEDIATA"}
-                                        </span>
-                                        <h4>
-                                            {table.operational_status ===
-                                            "maintenance"
-                                                ? "En Mantenimiento"
-                                                : "Mesa Higienizada"}
-                                        </h4>
-                                    </div>
-
-                                    {/* Escena 2D Reactiva e Interactiva (clic en asiento selecciona 1 a 4 comensales) */}
-                                    <div className="dining-cockpit-table-scene dining-scene-available">
+                            <div className="dining-cockpit-grid dining-cockpit-available-grid dining-saas-checkin-grid">
+                                {/* Columna Izquierda: Vista 2D Interactiva y Utilidades */}
+                                <div className="dining-cockpit-visual-col dining-cockpit-available-visual dining-saas-table-panel">
+                                    <div className="dining-cockpit-table-scene dining-scene-available dining-saas-seat-stage">
                                         {[1, 2, 3, 4].map((seatNum) => {
                                             const isSeatActive =
                                                 seatNum <= selectedPax;
                                             return (
-                                                <div
+                                                <button
                                                     key={seatNum}
-                                                    role="button"
-                                                    tabIndex={0}
+                                                    type="button"
+                                                    aria-pressed={isSeatActive}
+                                                    aria-label={`Seleccionar ${seatNum} ${seatNum === 1 ? "comensal" : "comensales"}`}
                                                     onClick={() =>
                                                         setSelectedPax(seatNum)
                                                     }
-                                                    onKeyDown={(e) => {
-                                                        if (
-                                                            e.key === "Enter" ||
-                                                            e.key === " "
-                                                        ) {
-                                                            e.preventDefault();
-                                                            setSelectedPax(
-                                                                seatNum,
-                                                            );
-                                                        }
-                                                    }}
                                                     className={`dining-cockpit-seat c${seatNum} ${isSeatActive ? "is-active-pax" : "is-idle-pax"}`}
-                                                    title={`Seleccionar ${seatNum} ${seatNum === 1 ? "comensal" : "comensales"} (Asiento ${seatNum})`}
+                                                    title={`${seatNum} ${seatNum === 1 ? "comensal" : "comensales"}`}
                                                 >
                                                     {isSeatActive ? (
                                                         <UserRound
-                                                            size={15}
+                                                            size={14}
                                                             strokeWidth={2}
                                                         />
                                                     ) : (
                                                         seatNum
                                                     )}
-                                                </div>
+                                                </button>
                                             );
                                         })}
 
-                                        <div className="dining-cockpit-big-table dining-big-table-available">
-                                            <span className="table-zone-tag">
-                                                {table.zone || "Salón"}
-                                            </span>
+                                        <div
+                                            className={`dining-cockpit-big-table dining-big-table-available dining-saas-big-table ${
+                                                table.operational_status ===
+                                                "cleaning"
+                                                    ? "is-cleaning"
+                                                    : table.operational_status ===
+                                                        "maintenance"
+                                                      ? "is-maintenance"
+                                                      : ""
+                                            }`}
+                                        >
                                             <strong className="table-hero-num">
                                                 {String(
                                                     table.table_number,
@@ -2439,338 +2459,302 @@ export default function DiningFloor() {
                                             <span className="table-live-status">
                                                 <span className="status-live-beacon" />
                                                 {table.operational_status ===
-                                                "maintenance"
-                                                    ? "Mantenimiento"
-                                                    : "Lista para Uso"}
+                                                "cleaning"
+                                                    ? "Por limpiar"
+                                                    : table.operational_status ===
+                                                        "maintenance"
+                                                      ? "Mantenimiento"
+                                                      : "Disponible"}
                                             </span>
                                         </div>
                                     </div>
 
-                                    {/* Ficha Operativa y Métricas de Salón */}
-                                    <div className="dining-cockpit-finance-card dining-available-specs-card">
-                                        <div className="dining-cockpit-finance-row">
-                                            <span>Capacidad máxima:</span>
-                                            <strong>
-                                                {Math.min(
-                                                    4,
-                                                    table.capacity || 4,
-                                                )}{" "}
-                                                comensales
-                                            </strong>
-                                        </div>
-                                        <div className="dining-cockpit-finance-row">
-                                            <span>Ubicación de sala:</span>
-                                            <strong>
-                                                {table.zone ||
-                                                    "Salón Principal"}
-                                            </strong>
-                                        </div>
-                                        <div className="dining-cockpit-finance-row">
-                                            <span>Higiene y Sanitización:</span>
-                                            <strong
-                                                className="inline-flex items-center gap-1"
-                                                style={{ color: "#059669" }}
-                                            >
-                                                <Check
-                                                    size={13}
-                                                    strokeWidth={2}
-                                                />{" "}
-                                                Verificada
-                                            </strong>
-                                        </div>
-                                        <div className="dining-cockpit-finance-row">
-                                            <span>Auto-pedido móvil:</span>
-                                            <strong
-                                                style={{ color: "#004797" }}
-                                            >
-                                                QR Activo
-                                            </strong>
-                                        </div>
+                                    <div className="dining-saas-table-caption">
+                                        {table.operational_status ===
+                                        "cleaning" ? (
+                                            <span>
+                                                Pendiente de limpieza y
+                                                desinfección
+                                            </span>
+                                        ) : (
+                                            <>
+                                                <span>
+                                                    {selectedPax} de{" "}
+                                                    {Math.min(
+                                                        4,
+                                                        table.capacity || 4,
+                                                    )}{" "}
+                                                    asientos
+                                                </span>
+                                                <span aria-hidden="true">
+                                                    ·
+                                                </span>
+                                                <span>QR activo</span>
+                                            </>
+                                        )}
                                     </div>
 
-                                    {/* Controles Físicos y de Estado de Mesa */}
-                                    <div
-                                        style={{
-                                            display: "grid",
-                                            gap: "8px",
-                                        }}
-                                    >
+                                    <div className="dining-saas-utility-stack">
                                         <button
                                             type="button"
-                                            className="dining-btn-tertiary-print"
-                                            style={{ marginTop: 0 }}
+                                            className="dining-saas-utility-btn"
                                             onClick={() => {
                                                 setPrintMode("qr");
                                                 setQr(true);
                                             }}
-                                            title="Imprimir stand QR laminado de mesa"
+                                            title="Imprimir stand QR de mesa"
                                         >
                                             <Printer size={14} />
-                                            <span>
-                                                Imprimir Stand Físico QR
-                                            </span>
+                                            <span>Imprimir QR</span>
                                         </button>
 
-                                        {can([
-                                            "tables.manage",
-                                            "reservations.manage",
-                                        ]) && (
-                                            <button
-                                                type="button"
-                                                className="dining-btn-tertiary-print"
-                                                style={{
-                                                    marginTop: 0,
-                                                    color:
+                                        {table.operational_status !==
+                                            "cleaning" &&
+                                            can([
+                                                "tables.manage",
+                                                "reservations.manage",
+                                            ]) && (
+                                                <button
+                                                    type="button"
+                                                    className={`dining-saas-utility-btn ${
                                                         table.operational_status ===
                                                         "maintenance"
-                                                            ? "#047857"
-                                                            : "#64748b",
-                                                    borderColor:
-                                                        table.operational_status ===
-                                                        "maintenance"
-                                                            ? "#6ee7b7"
-                                                            : "#cbd5e1",
-                                                }}
-                                                disabled={busy}
-                                                onClick={() =>
-                                                    toggleTableMaintenance(
-                                                        table,
-                                                    )
-                                                }
-                                            >
-                                                {table.operational_status ===
-                                                "maintenance" ? (
-                                                    <>
-                                                        <Check size={14} />
-                                                        <span>
-                                                            Habilitar Mesa
-                                                            Disponible
-                                                        </span>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <AlertTriangle
-                                                            size={14}
-                                                        />
-                                                        <span>
-                                                            Bloquear por
-                                                            Mantenimiento
-                                                        </span>
-                                                    </>
-                                                )}
-                                            </button>
-                                        )}
+                                                            ? "is-restore"
+                                                            : "is-warn"
+                                                    }`}
+                                                    disabled={busy}
+                                                    onClick={() =>
+                                                        toggleTableMaintenance(
+                                                            table,
+                                                        )
+                                                    }
+                                                >
+                                                    {table.operational_status ===
+                                                    "maintenance" ? (
+                                                        <>
+                                                            <Check size={14} />
+                                                            <span>
+                                                                Habilitar mesa
+                                                            </span>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <AlertTriangle
+                                                                size={14}
+                                                            />
+                                                            <span>
+                                                                Mantenimiento
+                                                            </span>
+                                                        </>
+                                                    )}
+                                                </button>
+                                            )}
                                     </div>
                                 </div>
 
-                                {/* Columna Derecha: Check-in Automatizado (1 a 4 personas) y Acciones Rápidas */}
-                                <div className="dining-cockpit-actions-col dining-cockpit-available-actions">
-                                    <div className="dining-reception-card">
-                                        <div className="reception-card-header">
-                                            <span className="dining-eyebrow">
-                                                CHECK-IN & RECEPCIÓN AUTOMÁTICA
-                                            </span>
-                                            <h3>Asignación de Comensales</h3>
-                                            <p>
-                                                Selecciona de 1 a 4 comensales
-                                                para iniciar el cronómetro de
-                                                servicio en vivo, abrir la
-                                                comanda digital o proyectar el
-                                                QR.
-                                            </p>
-                                        </div>
-
-                                        {/* Selector Táctil de Pax (Máximo 4 personas por mesa) */}
-                                        <div className="dining-pax-selector-block">
-                                            <div className="pax-selector-label-row">
-                                                <span>
-                                                    ¿Cuántos comensales se
-                                                    sientan? (Máx. 4)
-                                                </span>
-                                                <strong className="pax-badge">
-                                                    {selectedPax}{" "}
-                                                    {selectedPax === 1
-                                                        ? "persona"
-                                                        : "personas"}
-                                                </strong>
+                                {/* Columna Derecha: Check-In Directo o Liberación de Limpieza */}
+                                <div className="dining-cockpit-actions-col dining-cockpit-available-actions dining-saas-checkin-panel">
+                                    {table.operational_status === "cleaning" ? (
+                                        <div className="dining-saas-cleaning-card">
+                                            <div className="dining-saas-cleaning-header">
+                                                <Sparkles size={18} />
+                                                <div>
+                                                    <strong>
+                                                        Mesa por limpiar
+                                                    </strong>
+                                                    <p>
+                                                        Valida la desinfección
+                                                        para volver a
+                                                        habilitarla en el salón.
+                                                    </p>
+                                                </div>
                                             </div>
-                                            <div className="pax-pills-grid">
-                                                {[1, 2, 3, 4].map((num) => (
-                                                    <button
-                                                        key={num}
-                                                        type="button"
-                                                        className={`pax-pill-btn ${selectedPax === num ? "is-selected" : ""}`}
-                                                        onClick={() =>
-                                                            setSelectedPax(num)
-                                                        }
-                                                    >
-                                                        <UsersRound size={14} />
-                                                        <span>{num} pax</span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
 
-                                        {/* Acciones Operativas Automatizadas para el Personal */}
-                                        <div className="reception-actions-group">
-                                            {/* Acción 1: Sentar, iniciar cronómetro y abrir carta digital directa */}
-                                            {table.qr_url && (
+                                            {(data?.permissions ?? []).includes(
+                                                "mesa.limpiar",
+                                            ) ? (
                                                 <button
                                                     type="button"
-                                                    className="dining-btn-primary-action dining-btn-hero-checkin"
+                                                    className="dining-saas-cleaning-cta"
+                                                    disabled={busy}
+                                                    onClick={() =>
+                                                        act("clean", {
+                                                            table_id: table.id,
+                                                        })
+                                                    }
+                                                >
+                                                    <Sparkles size={16} />
+                                                    <span>
+                                                        Confirmar mesa limpia y
+                                                        liberar
+                                                    </span>
+                                                </button>
+                                            ) : (
+                                                <p className="dining-saas-cleaning-notice">
+                                                    Mesa pendiente de limpieza y
+                                                    desinfección antes de
+                                                    recibir nuevos comensales.
+                                                </p>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="dining-saas-pax-group">
+                                                <div className="dining-saas-pax-header">
+                                                    <span>Comensales</span>
+                                                    <strong>
+                                                        {selectedPax}{" "}
+                                                        {selectedPax === 1
+                                                            ? "persona"
+                                                            : "personas"}
+                                                    </strong>
+                                                </div>
+                                                <div className="dining-saas-pax-segmented">
+                                                    {[1, 2, 3, 4].map((num) => (
+                                                        <button
+                                                            key={num}
+                                                            type="button"
+                                                            aria-pressed={
+                                                                selectedPax ===
+                                                                num
+                                                            }
+                                                            className={`dining-saas-pax-btn ${
+                                                                selectedPax ===
+                                                                num
+                                                                    ? "is-selected"
+                                                                    : ""
+                                                            }`}
+                                                            onClick={() =>
+                                                                setSelectedPax(
+                                                                    num,
+                                                                )
+                                                            }
+                                                        >
+                                                            <UsersRound
+                                                                size={14}
+                                                            />
+                                                            <span>{num}</span>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+
+                                            <div className="dining-saas-actions">
+                                                {table.qr_url && (
+                                                    <button
+                                                        type="button"
+                                                        className="dining-saas-primary-cta"
+                                                        disabled={busy}
+                                                        onClick={() =>
+                                                            openTableSession(
+                                                                table,
+                                                                selectedPax,
+                                                                true,
+                                                            )
+                                                        }
+                                                    >
+                                                        <span className="dining-saas-cta-lead">
+                                                            <UtensilsCrossed
+                                                                size={16}
+                                                            />
+                                                            <span>
+                                                                Sentar y tomar
+                                                                pedido
+                                                            </span>
+                                                        </span>
+                                                        <span className="dining-saas-cta-trail">
+                                                            <span className="dining-saas-cta-badge">
+                                                                {selectedPax}{" "}
+                                                                pax
+                                                            </span>
+                                                            <ArrowUpRight
+                                                                size={16}
+                                                            />
+                                                        </span>
+                                                    </button>
+                                                )}
+
+                                                <button
+                                                    type="button"
+                                                    className="dining-saas-secondary-cta"
                                                     disabled={busy}
                                                     onClick={() =>
                                                         openTableSession(
                                                             table,
                                                             selectedPax,
-                                                            true,
+                                                            false,
                                                         )
                                                     }
                                                 >
-                                                    <div className="hero-btn-icon">
-                                                        <UtensilsCrossed
-                                                            size={18}
-                                                        />
-                                                    </div>
-                                                    <div className="hero-btn-text">
-                                                        <strong>
-                                                            Sentar y Tomar
-                                                            Pedido (
-                                                            {selectedPax} pax)
-                                                        </strong>
-                                                        <span>
-                                                            Abre la mesa, inicia
-                                                            el cronómetro 00:00
-                                                            y entra directo a la
-                                                            carta digital
-                                                        </span>
-                                                    </div>
-                                                    <ArrowUpRight
-                                                        size={18}
-                                                        className="hero-btn-arrow"
-                                                    />
+                                                    <Clock3 size={15} />
+                                                    <span>
+                                                        Solo ocupar mesa
+                                                    </span>
                                                 </button>
-                                            )}
+                                            </div>
+                                        </>
+                                    )}
 
-                                            {/* Acción 2: Ocupar Mesa en 1 Clic (inicia cronómetro 00:00 sin salir del panel) */}
+                                    {table.qr_url && (
+                                        <div className="dining-saas-qr-row">
                                             <button
                                                 type="button"
-                                                className="dining-btn-secondary-action dining-btn-project-qr"
-                                                disabled={busy}
+                                                className={`dining-saas-ghost-btn ${
+                                                    showQrModal
+                                                        ? "is-active"
+                                                        : ""
+                                                }`}
                                                 onClick={() =>
-                                                    openTableSession(
-                                                        table,
-                                                        selectedPax,
-                                                        false,
+                                                    setShowQrModal(
+                                                        !showQrModal,
                                                     )
                                                 }
                                             >
-                                                <Clock3 size={16} />
+                                                <QrCode size={14} />
                                                 <span>
-                                                    Ocupar Mesa e Iniciar
-                                                    Cronómetro ({selectedPax}{" "}
-                                                    pax)
-                                                </span>
-                                                <span className="qr-auto-tag">
-                                                    Check-in 1 clic
+                                                    {showQrModal
+                                                        ? "Ocultar QR"
+                                                        : "Ver QR"}
                                                 </span>
                                             </button>
 
-                                            {/* Acción 3 y 4: Proyectar QR + Copiar Enlace Directo */}
-                                            {table.qr_url && (
-                                                <div
-                                                    style={{
-                                                        display: "grid",
-                                                        gridTemplateColumns:
-                                                            "repeat(2, minmax(0, 1fr))",
-                                                        gap: "8px",
-                                                    }}
-                                                >
-                                                    <button
-                                                        type="button"
-                                                        className={`dining-btn-secondary-action dining-btn-project-qr ${showQrModal ? "is-projecting" : ""}`}
-                                                        onClick={() =>
-                                                            setShowQrModal(
-                                                                !showQrModal,
-                                                            )
-                                                        }
-                                                    >
-                                                        <QrCode size={15} />
-                                                        <span>
-                                                            {showQrModal
-                                                                ? "Ocultar QR"
-                                                                : "Proyectar QR al Cliente"}
-                                                        </span>
-                                                    </button>
-
-                                                    <button
-                                                        type="button"
-                                                        className="dining-btn-secondary-action dining-btn-project-qr"
-                                                        onClick={() =>
-                                                            copyTableQrLink(
-                                                                table.qr_url,
-                                                            )
-                                                        }
-                                                    >
-                                                        <Check size={15} />
-                                                        <span>
-                                                            {copiedTableLink
-                                                                ? "¡Enlace Copiado!"
-                                                                : "Copiar Enlace QR"}
-                                                        </span>
-                                                    </button>
-                                                </div>
-                                            )}
+                                            <button
+                                                type="button"
+                                                className={`dining-saas-ghost-btn ${
+                                                    copiedTableLink
+                                                        ? "is-copied"
+                                                        : ""
+                                                }`}
+                                                onClick={() =>
+                                                    copyTableQrLink(
+                                                        table.qr_url,
+                                                    )
+                                                }
+                                            >
+                                                <Check size={14} />
+                                                <span>
+                                                    {copiedTableLink
+                                                        ? "Copiado"
+                                                        : "Copiar enlace"}
+                                                </span>
+                                            </button>
                                         </div>
+                                    )}
 
-                                        {/* Vista interactiva del Código QR grande si se activa */}
-                                        {showQrModal && table.qr_url && (
-                                            <div className="dining-cockpit-qr-projection">
-                                                <span className="projection-title">
-                                                    Escanea con tu celular para
-                                                    ordenar en {table.label}
-                                                </span>
-                                                <div className="projection-frame">
-                                                    <TableQr
-                                                        value={table.qr_url}
-                                                        label={table.label}
-                                                    />
-                                                </div>
-                                                <span className="projection-tip">
-                                                    Apunta con la cámara de tu
-                                                    teléfono para acceder a la
-                                                    carta marina y pedir en
-                                                    mesa.
-                                                </span>
+                                    {showQrModal && table.qr_url && (
+                                        <div className="dining-cockpit-qr-projection dining-saas-qr-card">
+                                            <span className="projection-title">
+                                                Escanea para pedir en{" "}
+                                                {table.label}
+                                            </span>
+                                            <div className="projection-frame">
+                                                <TableQr
+                                                    value={table.qr_url}
+                                                    label={table.label}
+                                                />
                                             </div>
-                                        )}
-                                    </div>
-
-                                    {/* Smart Radar de Reservas */}
-                                    <div className="dining-cockpit-radar-card">
-                                        <div className="radar-status-dot">
-                                            <span className="radar-ping" />
-                                            <span className="radar-core" />
                                         </div>
-                                        <div className="radar-content">
-                                            <div className="radar-top">
-                                                <strong>
-                                                    Radar de Salón ·
-                                                    Disponibilidad Inmediata
-                                                </strong>
-                                                <span className="radar-badge">
-                                                    Turno sugerido: 90 min
-                                                </span>
-                                            </div>
-                                            <p>
-                                                Mesa libre sin reservas
-                                                programadas para las próximas 3
-                                                horas. Tiempo de rotación
-                                                promedio de cevichería: 45 a 70
-                                                min.
-                                            </p>
-                                        </div>
-                                    </div>
+                                    )}
                                 </div>
                             </div>
                         )}

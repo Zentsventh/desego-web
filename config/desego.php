@@ -19,10 +19,10 @@ return [
     ],
     'integration_environment' => [
         'DESEGO_SMTP_HOST' => env('MAIL_HOST'),
-        'DESEGO_WHATSAPP_TOKEN' => env('DESEGO_WHATSAPP_TOKEN'),
+        'DESEGO_WHATSAPP_TOKEN' => env('DESEGO_WHATSAPP_TOKEN') ?: env('WHATSAPP_TOKEN'),
         'DESEGO_MAPS_API_KEY' => env('DESEGO_MAPS_API_KEY'),
         'DESEGO_PAYMENT_SECRET' => env('DESEGO_PAYMENT_SECRET'),
-        'DESEGO_WEBHOOK_SECRET' => env('DESEGO_WEBHOOK_SECRET'),
+        'DESEGO_WEBHOOK_SECRET' => env('DESEGO_WEBHOOK_SECRET') ?: env('WHATSAPP_APP_SECRET'),
     ],
     'backup' => [
         'encryption_key_hex' => env('DESEGO_BACKUP_KEY', ''),

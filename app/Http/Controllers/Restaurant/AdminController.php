@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Restaurant;
 
 use App\Http\Controllers\Controller;
 use App\Services\Admin\RegistroSecciones;
+use App\Services\Admin\Secciones\AuditoriaSeccion;
 use App\Services\Catalogo\CatalogoService;
 use App\Services\Compartido\Archivos;
 use App\Services\Compartido\IdentidadService;
@@ -110,6 +111,23 @@ class AdminController extends Controller
         ]);
     }
 
+    public function exportarAuditoria(
+        Request $request,
+        IdentidadService $identidad,
+        AuditoriaSeccion $auditoria,
+    ): HttpResponse {
+        $actor = $identidad->actor($request);
+        abort_unless($actor !== null && $actor->esPersonal() && $actor->puede(Permiso::AuditoriaVer), 403);
+
+        $csv = $auditoria->exportarCsv($request, $actor);
+        $nombre = 'desego-auditoria-'.now('America/Lima')->format('Ymd-His').'.csv';
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$nombre.'"',
+        ]);
+    }
+
     public function uploadImage(Request $request, Archivos $archivos, IdentidadService $identidad): JsonResponse
     {
         $actor = $identidad->actor($request);
@@ -165,7 +183,7 @@ class AdminController extends Controller
      */
     private function catalogoSiCorresponde(string $claveSeccion, Actor $actor): ?array
     {
-        if (! in_array($claveSeccion, ['pedidos', 'carta', 'promociones'], true)) {
+        if (! in_array($claveSeccion, ['pedidos', 'carta', 'promociones', 'salon'], true)) {
             return null;
         }
         if (! $actor->puede(Permiso::CatalogoVer) && ! $actor->puede(Permiso::CatalogoAdministrar) && ! $actor->puede(Permiso::PedidoCrear)) {

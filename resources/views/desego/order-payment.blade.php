@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="icon" type="image/png" sizes="48x48" href="{{ asset('images/favicon_desego.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <title>Pago seguro con Niubiz · DeSego</title>
@@ -21,9 +21,9 @@
         }
         main {
             width: 100%;
-            max-width: 480px;
+            max-width: min(520px, 100%);
             margin: 0 auto;
-            padding: 32px 28px;
+            padding: clamp(20px, 5vw, 32px) clamp(16px, 5vw, 28px);
             border: 1px solid #e2e8f0;
             border-radius: 24px;
             background: #ffffff;

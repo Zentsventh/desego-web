@@ -196,7 +196,7 @@ export default function AdminDeliveryZones({
                                         Tarifa
                                     </dt>
                                     <dd>
-                                        {z.fee_confirmed
+                                        {z.fee_confirmed !== false
                                             ? money(z.delivery_fee)
                                             : "Por coordinar"}
                                     </dd>
@@ -218,8 +218,10 @@ export default function AdminDeliveryZones({
                                         Tiempo
                                     </dt>
                                     <dd>
-                                        {z.estimated_minutes_min}–
-                                        {z.estimated_minutes_max} min
+                                        {z.estimated_minutes_min &&
+                                        z.estimated_minutes_max
+                                            ? `${z.estimated_minutes_min}–${z.estimated_minutes_max} min`
+                                            : "25–45 min"}
                                     </dd>
                                 </div>
                                 {Number(z.min_order_amount) > 0 && (

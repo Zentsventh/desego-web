@@ -20,6 +20,8 @@ import {
     Check,
     Flame,
     Gift,
+    LayoutGrid,
+    LogOut,
     MapPin,
     Menu,
     Package,
@@ -29,11 +31,22 @@ import {
     Plus,
     RefreshCw,
     Search,
+    Smartphone,
+    Sparkles,
     Store,
     Truck,
     UsersRound,
     UtensilsCrossed,
 } from "lucide-react";
+import {
+    availableTouchStations,
+    readTouchModePreference,
+    resolveTouchStation,
+    saveTouchModePreference,
+    TOUCH_STATIONS,
+    type TouchStation,
+    type TouchStationMeta,
+} from "../../lib/touchMode";
 import AdminSubTabs, {
     type AdminSubTab,
 } from "../../Components/Admin/AdminSubTabs";
@@ -57,6 +70,30 @@ import {
     StatusDonut,
 } from "../../Components/Admin/AdminDashboardCharts";
 import "../../../css/restaurant-glass.css";
+import "../../../css/touch-stations.css";
+import "../../../css/admin-saas-upgrade.css";
+
+const TouchKitchenBoard = lazy(
+    () => import("../../Components/Admin/Touch/TouchKitchenBoard"),
+);
+const TouchWaiterBoard = lazy(
+    () => import("../../Components/Admin/Touch/TouchWaiterBoard"),
+);
+const TouchCleaningBoard = lazy(
+    () => import("../../Components/Admin/Touch/TouchCleaningBoard"),
+);
+const TouchCashierBoard = lazy(
+    () => import("../../Components/Admin/Touch/TouchCashierBoard"),
+);
+const TouchDeliveryBoard = lazy(
+    () => import("../../Components/Admin/Touch/TouchDeliveryBoard"),
+);
+const TouchHostBoard = lazy(
+    () => import("../../Components/Admin/Touch/TouchHostBoard"),
+);
+const TouchStationHub = lazy(
+    () => import("../../Components/Admin/Touch/TouchStationHub"),
+);
 
 type AdminSectionErrorBoundaryProps = {
     section: string;
@@ -438,7 +475,36 @@ export default function Admin({
     });
     const [moduleQuery, setModuleQuery] = useState("");
     const [searchOpen, setSearchOpen] = useState(false);
+    const [touchMode, setTouchMode] = useState<boolean>(() =>
+        readTouchModePreference(auth?.user?.role_code),
+    );
+    const [salonStationPick, setSalonStationPick] = useState<
+        "mozo" | "limpieza" | null
+    >(null);
+    const [touchClock, setTouchClock] = useState<string>(() =>
+        new Intl.DateTimeFormat("es-PE", {
+            timeZone: "America/Lima",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+        }).format(new Date()),
+    );
     const contentRef = useRef<HTMLDivElement>(null);
+    const searchInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        const timer = window.setInterval(() => {
+            setTouchClock(
+                new Intl.DateTimeFormat("es-PE", {
+                    timeZone: "America/Lima",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                }).format(new Date()),
+            );
+        }, 30000);
+        return () => window.clearInterval(timer);
+    }, []);
 
     const toggleDesktopSidebar = () => {
         setSidebarHidden((prev) => {
@@ -457,6 +523,15 @@ export default function Admin({
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
+            if (
+                (event.ctrlKey || event.metaKey) &&
+                event.key.toLowerCase() === "k"
+            ) {
+                event.preventDefault();
+                searchInputRef.current?.focus();
+                setSearchOpen(true);
+                return;
+            }
             if (
                 (event.ctrlKey || event.metaKey) &&
                 event.key.toLowerCase() === "b"
@@ -677,6 +752,296 @@ export default function Admin({
             ? "Herramientas"
             : adminModuleTitle({ key: section, title });
 
+    const touchStations = useMemo(
+        () =>
+            availableTouchStations(
+                navigation,
+                auth?.user?.role_code,
+                auth?.user?.permissions || [],
+            ),
+        [navigation, auth?.user?.role_code, auth?.user?.permissions],
+    );
+
+    const resolvedStation = useMemo<TouchStation | null>(() => {
+        const base = resolveTouchStation(
+            section,
+            auth?.user?.role_code,
+            auth?.user?.permissions || [],
+        );
+        if (section === "salon" && salonStationPick) {
+            return salonStationPick;
+        }
+        return base;
+    }, [
+        section,
+        auth?.user?.role_code,
+        auth?.user?.permissions,
+        salonStationPick,
+    ]);
+
+    const showTouchShell =
+        touchMode &&
+        (resolvedStation !== null ||
+            (section === "dashboard" && touchStations.length > 0));
+
+    const handleSelectTouchStation = (meta: TouchStationMeta) => {
+        if (meta.station === "mozo" || meta.station === "limpieza") {
+            setSalonStationPick(meta.station);
+        } else {
+            setSalonStationPick(null);
+        }
+        if (section !== meta.sectionKey) {
+            router.visit(`/admin/seccion/${meta.sectionKey}`);
+        }
+    };
+
+    const toggleTouchMode = (enabled: boolean) => {
+        saveTouchModePreference(enabled);
+        setTouchMode(enabled);
+        if (enabled && resolvedStation === null && section !== "dashboard") {
+            if (touchStations.length === 1) {
+                handleSelectTouchStation(touchStations[0]);
+            } else if (touchStations.length > 1) {
+                router.visit("/admin");
+            }
+        }
+    };
+
+    if (showTouchShell) {
+        const activeMeta =
+            resolvedStation !== null ? TOUCH_STATIONS[resolvedStation] : null;
+
+        return (
+            <div className="dg-touch-shell">
+                <Head
+                    title={`DESEGO · ${activeMeta ? activeMeta.label : "Modo Táctil"}`}
+                />
+
+                <header className="dg-touch-topbar">
+                    <div className="dg-touch-brand">
+                        <img
+                            src="/assets/desego-logo.png"
+                            alt="DESEGO Cevichería"
+                        />
+                        <span className="dg-touch-role-badge">
+                            <span className="dg-touch-role-dot" aria-hidden="true" />
+                            <span>
+                                {activeMeta
+                                    ? activeMeta.label
+                                    : adminText(
+                                          auth?.user?.role_name,
+                                          "role_name",
+                                      )}
+                            </span>
+                        </span>
+                    </div>
+
+                    {touchStations.length > 1 && (
+                        <nav
+                            className="dg-touch-station-tabs"
+                            aria-label="Estaciones táctiles"
+                        >
+                            {touchStations.map((st) => {
+                                const isCurrent =
+                                    resolvedStation === st.station;
+                                const StationIcon =
+                                    st.station === "mozo"
+                                        ? UtensilsCrossed
+                                        : st.station === "limpieza"
+                                          ? Sparkles
+                                          : st.station === "cocina"
+                                            ? Flame
+                                            : st.station === "caja"
+                                              ? CircleDollarSign
+                                              : st.station === "delivery"
+                                                ? Truck
+                                                : CalendarDays;
+                                return (
+                                    <button
+                                        key={st.station}
+                                        type="button"
+                                        className={`dg-touch-station-pill ${isCurrent ? "is-active" : ""}`}
+                                        onClick={() =>
+                                            handleSelectTouchStation(st)
+                                        }
+                                    >
+                                        <StationIcon
+                                            size={15}
+                                            strokeWidth={1.8}
+                                            aria-hidden="true"
+                                        />
+                                        <span>{st.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </nav>
+                    )}
+
+                    <div className="dg-touch-top-actions">
+                        <span className="dg-touch-clock">{touchClock}</span>
+                        <button
+                            type="button"
+                            className="dg-touch-btn-ghost"
+                            onClick={() => router.reload({ only: ["data"] })}
+                            aria-label="Actualizar datos"
+                        >
+                            <RefreshCw size={16} aria-hidden="true" />
+                            <span>Actualizar</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="dg-touch-btn-ghost"
+                            onClick={() => toggleTouchMode(false)}
+                        >
+                            <LayoutGrid size={16} aria-hidden="true" />
+                            <span>Panel completo</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="dg-touch-btn-ghost dg-touch-btn-danger"
+                            onClick={() => router.post("/salir")}
+                            aria-label="Cerrar sesión"
+                        >
+                            <LogOut size={16} aria-hidden="true" />
+                            <span>Salir</span>
+                        </button>
+                    </div>
+                </header>
+
+                <main className="dg-touch-main">
+                    {flash?.success && (
+                        <output className="dg-touch-feedback is-ok">
+                            <span>{flash.success}</span>
+                        </output>
+                    )}
+
+                    <Suspense
+                        fallback={
+                            <output className="dg-touch-empty">
+                                <strong>Cargando panel táctil...</strong>
+                            </output>
+                        }
+                    >
+                        {resolvedStation === "cocina" ? (
+                            <TouchKitchenBoard
+                                orders={
+                                    Array.isArray(data?.orders)
+                                        ? data.orders
+                                        : []
+                                }
+                                stations={
+                                    Array.isArray(data?.estaciones)
+                                        ? data.estaciones
+                                        : []
+                                }
+                            />
+                        ) : resolvedStation === "mozo" ? (
+                            <TouchWaiterBoard
+                                catalogProducts={
+                                    (Array.isArray(catalog?.products)
+                                        ? catalog.products
+                                        : []) as never
+                                }
+                                canClean={Boolean(
+                                    auth?.user?.permissions?.includes(
+                                        "mesa.limpiar",
+                                    ),
+                                )}
+                                canOrder={Boolean(
+                                    auth?.user?.permissions?.includes(
+                                        "comanda.crear",
+                                    ) ||
+                                        auth?.user?.permissions?.includes(
+                                            "pedido.crear",
+                                        ),
+                                )}
+                            />
+                        ) : resolvedStation === "limpieza" ? (
+                            <TouchCleaningBoard />
+                        ) : resolvedStation === "caja" ? (
+                            <TouchCashierBoard
+                                openAccounts={
+                                    Array.isArray(data?.open_accounts)
+                                        ? data.open_accounts
+                                        : []
+                                }
+                                payments={
+                                    Array.isArray(data?.payments)
+                                        ? data.payments
+                                        : []
+                                }
+                                summary={data?.summary}
+                            />
+                        ) : resolvedStation === "delivery" ? (
+                            <TouchDeliveryBoard
+                                orders={
+                                    Array.isArray(data?.orders)
+                                        ? data.orders
+                                        : []
+                                }
+                                couriers={
+                                    Array.isArray(data?.couriers)
+                                        ? data.couriers
+                                        : []
+                                }
+                            />
+                        ) : resolvedStation === "recepcion" ? (
+                            <TouchHostBoard
+                                reservations={
+                                    Array.isArray(data?.reservations)
+                                        ? data.reservations
+                                        : []
+                                }
+                                tables={
+                                    (Array.isArray(data?.tables)
+                                        ? data.tables
+                                        : []) as never
+                                }
+                                canCreate={Boolean(
+                                    auth?.user?.permissions?.includes(
+                                        "reserva.crear",
+                                    ),
+                                )}
+                                onCreateNew={() => {
+                                    setEditing(null);
+                                    setEditor(true);
+                                }}
+                            />
+                        ) : (
+                            <TouchStationHub
+                                stations={touchStations}
+                                onSelect={handleSelectTouchStation}
+                            />
+                        )}
+                    </Suspense>
+                </main>
+
+                {editor && (
+                    <Suspense
+                        fallback={
+                            <output className="dg-touch-empty">
+                                <strong>Cargando formulario...</strong>
+                            </output>
+                        }
+                    >
+                        <AdminEditor
+                            key={`touch-${section}-${editing?.id ?? "new"}`}
+                            section={section}
+                            data={data}
+                            catalog={catalog}
+                            ingredients={ingredients}
+                            editing={editing}
+                            close={() => {
+                                setEditor(false);
+                                setEditing(null);
+                            }}
+                        />
+                    </Suspense>
+                )}
+            </div>
+        );
+    }
+
     return (
         <div id="app" className="app-shell dg-glass-admin">
             <Head title={`DESEGO · ${currentSectionTitle}`} />
@@ -779,6 +1144,7 @@ export default function Admin({
                                     <Search size={14} />
                                 </span>
                                 <input
+                                    ref={searchInputRef}
                                     type="search"
                                     className="smart-search-input"
                                     placeholder="Buscar módulo..."
@@ -795,6 +1161,7 @@ export default function Admin({
                                         setSearchOpen(true);
                                     }}
                                 />
+                                <kbd className="saas-kbd">Ctrl K</kbd>
                                 {searchOpen && (
                                     <div className="smart-search-dropdown">
                                         {filteredModules.length ? (
@@ -834,6 +1201,18 @@ export default function Admin({
                                     </div>
                                 )}
                             </div>
+
+                            {touchStations.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => toggleTouchMode(true)}
+                                    className="smart-store-pill saas-touch-cta inline-flex items-center gap-1.5"
+                                    title="Activar panel táctil simplificado para tablet"
+                                >
+                                    <Smartphone size={14} aria-hidden="true" />
+                                    <span>Modo táctil</span>
+                                </button>
+                            )}
 
                             <Link
                                 href="/"

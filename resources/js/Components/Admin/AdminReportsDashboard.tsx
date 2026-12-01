@@ -544,12 +544,15 @@ export default function AdminReportsDashboard({
                     : dailySeries;
         if (!rowsToExport.length) return;
         const headers = Object.keys(rowsToExport[0]);
+        const sanitizeCsvCell = (raw: unknown): string => {
+            const text = String(raw ?? "");
+            const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+            return `"${safe.replace(/"/g, '""')}"`;
+        };
         const csvLines = [
-            headers.join(","),
+            headers.map(sanitizeCsvCell).join(","),
             ...rowsToExport.map((row) =>
-                headers
-                    .map((h) => `"${String(row[h] ?? "").replace(/"/g, '""')}"`)
-                    .join(","),
+                headers.map((h) => sanitizeCsvCell(row[h])).join(","),
             ),
         ];
         const blob = new Blob(["\uFEFF" + csvLines.join("\n")], {

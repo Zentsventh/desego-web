@@ -109,6 +109,7 @@ class PedidoService implements ComandasContrato
         $lineas = [];
         $subtotalCentimos = 0;
         $descuentoTotalCentimos = 0;
+        $promocionAplicada = null;
 
         foreach ($datos['items'] as $item) {
             $varianteId = (int) $item['variante_id'];
@@ -193,6 +194,12 @@ class PedidoService implements ComandasContrato
 
                 if ($promo !== null) {
                     $descuentoUnitarioCentimos = (int) round($precioBaseCentimos * ((float) $promo->descuento_pct / 100));
+                    $promocionAplicada ??= [
+                        'id' => (int) $promo->id,
+                        'code' => (string) $promo->codigo,
+                        'name' => (string) ($promo->nombre ?? $promo->codigo),
+                        'discount_pct' => (float) $promo->descuento_pct,
+                    ];
                 }
             }
 
@@ -241,6 +248,7 @@ class PedidoService implements ComandasContrato
             'delivery_fee' => self::desdeCentimos($tarifaCentimos),
             'total' => self::desdeCentimos($subtotalCentimos + $tarifaCentimos),
             'moneda' => 'PEN',
+            'promotion' => $promocionAplicada,
         ];
     }
 

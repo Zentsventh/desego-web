@@ -6,8 +6,8 @@
       "_vendor-react-DUEik32K.js"
     ]
   },
-  "_ShopParts-DpPCxM8J.js": {
-    "file": "assets/ShopParts-DpPCxM8J.js",
+  "_ShopParts-C_I4_Eww.js": {
+    "file": "assets/ShopParts-C_I4_Eww.js",
     "name": "ShopParts",
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
@@ -23,24 +23,21 @@
     "file": "assets/adminSpanish-CZojWrBY.js",
     "name": "adminSpanish"
   },
-  "_dining-BlF5ZR7b.js": {
-    "file": "assets/dining-BlF5ZR7b.js",
-    "name": "dining",
-    "css": [
-      "assets/dining-D0766LoI.css"
-    ]
+  "_dining-Bk27wnI-.css": {
+    "file": "assets/dining-Bk27wnI-.css",
+    "src": "_dining-Bk27wnI-.css"
   },
-  "_dining-D0766LoI.css": {
-    "file": "assets/dining-D0766LoI.css",
-    "src": "_dining-D0766LoI.css"
+  "_dining-C5JWtfzg.js": {
+    "file": "assets/dining-C5JWtfzg.js",
+    "name": "dining"
   },
-  "_productSearch-D_dFbtKO.js": {
-    "file": "assets/productSearch-D_dFbtKO.js",
-    "name": "productSearch"
+  "_productPresentation-DBrgvija.js": {
+    "file": "assets/productPresentation-DBrgvija.js",
+    "name": "productPresentation"
   },
-  "_restaurant-account-f0EWudSO.css": {
-    "file": "assets/restaurant-account-f0EWudSO.css",
-    "src": "_restaurant-account-f0EWudSO.css"
+  "_restaurant-account-EWsL-mpN.css": {
+    "file": "assets/restaurant-account-EWsL-mpN.css",
+    "src": "_restaurant-account-EWsL-mpN.css"
   },
   "_restaurant-mobile-CBljwOz_.css": {
     "file": "assets/restaurant-mobile-CBljwOz_.css",
@@ -58,7 +55,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-Cm-M6UG2.css",
+    "file": "assets/app-D_j22NSO.css",
     "name": "app",
     "names": [
       "app.css"
@@ -67,155 +64,237 @@
     "isEntry": true
   },
   "resources/js/Components/Admin/AdminEditor.tsx": {
-    "file": "assets/AdminEditor-XBIIYRuJ.js",
+    "file": "assets/AdminEditor-CYfPotu3.js",
     "name": "AdminEditor",
     "src": "resources/js/Components/Admin/AdminEditor.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js",
+      "_ShopParts-C_I4_Eww.js",
       "_ErrorList-C-90T8qd.js",
       "_adminSpanish-CZojWrBY.js",
       "resources/js/Pages/Restaurant/Admin.tsx"
     ]
   },
   "resources/js/Components/Admin/AdminReportsDashboard.tsx": {
-    "file": "assets/AdminReportsDashboard-B9Dx-GLj.js",
+    "file": "assets/AdminReportsDashboard-6l4VD1CH.js",
     "name": "AdminReportsDashboard",
     "src": "resources/js/Components/Admin/AdminReportsDashboard.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js"
+      "_ShopParts-C_I4_Eww.js"
+    ]
+  },
+  "resources/js/Components/Admin/Touch/TouchCashierBoard.tsx": {
+    "file": "assets/TouchCashierBoard-_9_yOUCZ.js",
+    "name": "TouchCashierBoard",
+    "src": "resources/js/Components/Admin/Touch/TouchCashierBoard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-XKyaHtl9.js",
+      "_vendor-react-DUEik32K.js",
+      "_ShopParts-C_I4_Eww.js"
+    ]
+  },
+  "resources/js/Components/Admin/Touch/TouchCleaningBoard.tsx": {
+    "file": "assets/TouchCleaningBoard-DnGC1JS4.js",
+    "name": "TouchCleaningBoard",
+    "src": "resources/js/Components/Admin/Touch/TouchCleaningBoard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-XKyaHtl9.js",
+      "_vendor-react-DUEik32K.js",
+      "_ShopParts-C_I4_Eww.js",
+      "_dining-C5JWtfzg.js"
+    ]
+  },
+  "resources/js/Components/Admin/Touch/TouchDeliveryBoard.tsx": {
+    "file": "assets/TouchDeliveryBoard-CZma0WbE.js",
+    "name": "TouchDeliveryBoard",
+    "src": "resources/js/Components/Admin/Touch/TouchDeliveryBoard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-XKyaHtl9.js",
+      "_vendor-react-DUEik32K.js",
+      "_ShopParts-C_I4_Eww.js"
+    ]
+  },
+  "resources/js/Components/Admin/Touch/TouchHostBoard.tsx": {
+    "file": "assets/TouchHostBoard-CnHtJstB.js",
+    "name": "TouchHostBoard",
+    "src": "resources/js/Components/Admin/Touch/TouchHostBoard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-XKyaHtl9.js",
+      "_vendor-react-DUEik32K.js",
+      "_ShopParts-C_I4_Eww.js"
+    ]
+  },
+  "resources/js/Components/Admin/Touch/TouchKitchenBoard.tsx": {
+    "file": "assets/TouchKitchenBoard-DdsgBPRA.js",
+    "name": "TouchKitchenBoard",
+    "src": "resources/js/Components/Admin/Touch/TouchKitchenBoard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-XKyaHtl9.js",
+      "_vendor-react-DUEik32K.js",
+      "_ShopParts-C_I4_Eww.js"
+    ]
+  },
+  "resources/js/Components/Admin/Touch/TouchStationHub.tsx": {
+    "file": "assets/TouchStationHub-BA1n_O_r.js",
+    "name": "TouchStationHub",
+    "src": "resources/js/Components/Admin/Touch/TouchStationHub.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-XKyaHtl9.js",
+      "_vendor-react-DUEik32K.js",
+      "_ShopParts-C_I4_Eww.js"
+    ]
+  },
+  "resources/js/Components/Admin/Touch/TouchWaiterBoard.tsx": {
+    "file": "assets/TouchWaiterBoard-SNw5fZL_.js",
+    "name": "TouchWaiterBoard",
+    "src": "resources/js/Components/Admin/Touch/TouchWaiterBoard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-XKyaHtl9.js",
+      "_vendor-react-DUEik32K.js",
+      "_ShopParts-C_I4_Eww.js",
+      "_dining-C5JWtfzg.js"
     ]
   },
   "resources/js/Components/Restaurant/AdminChatHistory.tsx": {
-    "file": "assets/AdminChatHistory-CjA9n2xG.js",
+    "file": "assets/AdminChatHistory-XQx_dkg7.js",
     "name": "AdminChatHistory",
     "src": "resources/js/Components/Restaurant/AdminChatHistory.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js",
+      "_ShopParts-C_I4_Eww.js",
       "_adminSpanish-CZojWrBY.js"
     ]
   },
   "resources/js/Components/Restaurant/AdminDeliveryZones.tsx": {
-    "file": "assets/AdminDeliveryZones-BS_96a8T.js",
+    "file": "assets/AdminDeliveryZones-5Qnin0ry.js",
     "name": "AdminDeliveryZones",
     "src": "resources/js/Components/Restaurant/AdminDeliveryZones.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js"
+      "_ShopParts-C_I4_Eww.js"
     ]
   },
   "resources/js/Components/Restaurant/AdminReservationCalendar.tsx": {
-    "file": "assets/AdminReservationCalendar--yEjcSkY.js",
+    "file": "assets/AdminReservationCalendar-qTQIl8i3.js",
     "name": "AdminReservationCalendar",
     "src": "resources/js/Components/Restaurant/AdminReservationCalendar.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js",
+      "_ShopParts-C_I4_Eww.js",
       "_adminSpanish-CZojWrBY.js"
     ]
   },
   "resources/js/Components/Restaurant/AdminReservationTables.tsx": {
-    "file": "assets/AdminReservationTables-Do4Ju74t.js",
+    "file": "assets/AdminReservationTables-6JBh6SJI.js",
     "name": "AdminReservationTables",
     "src": "resources/js/Components/Restaurant/AdminReservationTables.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js"
+      "_ShopParts-C_I4_Eww.js"
     ]
   },
   "resources/js/Components/Restaurant/AdminRoles.tsx": {
-    "file": "assets/AdminRoles-Dt6t6BUg.js",
+    "file": "assets/AdminRoles-eaYI7Sba.js",
     "name": "AdminRoles",
     "src": "resources/js/Components/Restaurant/AdminRoles.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js",
+      "_ShopParts-C_I4_Eww.js",
       "_ErrorList-C-90T8qd.js",
       "_adminSpanish-CZojWrBY.js",
       "resources/js/Pages/Restaurant/Admin.tsx"
     ]
   },
   "resources/js/Components/Restaurant/AdminSettingsPanel.tsx": {
-    "file": "assets/AdminSettingsPanel-BDhsQ6Rb.js",
+    "file": "assets/AdminSettingsPanel-BK-zHke8.js",
     "name": "AdminSettingsPanel",
     "src": "resources/js/Components/Restaurant/AdminSettingsPanel.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js",
+      "_ShopParts-C_I4_Eww.js",
       "resources/js/Pages/Restaurant/Admin.tsx"
     ]
   },
   "resources/js/Components/Restaurant/DiningFloor.tsx": {
-    "file": "assets/DiningFloor-HNA2-gAV.js",
+    "file": "assets/DiningFloor-CzMp4fJo.js",
     "name": "DiningFloor",
     "src": "resources/js/Components/Restaurant/DiningFloor.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js",
-      "_dining-BlF5ZR7b.js"
+      "_ShopParts-C_I4_Eww.js",
+      "_dining-C5JWtfzg.js"
+    ],
+    "css": [
+      "assets/dining-Bk27wnI-.css"
     ]
   },
   "resources/js/Components/Restaurant/InteractiveMap.tsx": {
-    "file": "assets/InteractiveMap-BWpWpAvj.js",
+    "file": "assets/InteractiveMap-DaItucfs.js",
     "name": "InteractiveMap",
     "src": "resources/js/Components/Restaurant/InteractiveMap.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js"
+      "_ShopParts-C_I4_Eww.js"
     ]
   },
   "resources/js/Components/Restaurant/ReservationForm.tsx": {
-    "file": "assets/ReservationForm-DmUutTBZ.js",
+    "file": "assets/ReservationForm-ixCBfZ6Y.js",
     "name": "ReservationForm",
     "src": "resources/js/Components/Restaurant/ReservationForm.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js"
+      "_ShopParts-C_I4_Eww.js"
     ]
   },
   "resources/js/Pages/Restaurant/Account.tsx": {
-    "file": "assets/Account-Bahnx7vw.js",
+    "file": "assets/Account-_k95v8u8.js",
     "name": "Account",
     "src": "resources/js/Pages/Restaurant/Account.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js",
+      "_ShopParts-C_I4_Eww.js",
       "_ErrorList-C-90T8qd.js",
       "resources/js/Components/Restaurant/InteractiveMap.tsx"
     ],
     "css": [
       "assets/restaurant-mobile-CBljwOz_.css",
-      "assets/restaurant-account-f0EWudSO.css"
+      "assets/restaurant-account-EWsL-mpN.css"
     ]
   },
   "resources/js/Pages/Restaurant/Admin.tsx": {
-    "file": "assets/Admin-BsqRYTrR.js",
+    "file": "assets/Admin-Dq9NSYVV.js",
     "name": "Admin",
     "src": "resources/js/Pages/Restaurant/Admin.tsx",
     "isDynamicEntry": true,
@@ -223,10 +302,17 @@
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
       "resources/js/app.tsx",
-      "_ShopParts-DpPCxM8J.js",
+      "_ShopParts-C_I4_Eww.js",
       "_adminSpanish-CZojWrBY.js"
     ],
     "dynamicImports": [
+      "resources/js/Components/Admin/Touch/TouchKitchenBoard.tsx",
+      "resources/js/Components/Admin/Touch/TouchWaiterBoard.tsx",
+      "resources/js/Components/Admin/Touch/TouchCleaningBoard.tsx",
+      "resources/js/Components/Admin/Touch/TouchCashierBoard.tsx",
+      "resources/js/Components/Admin/Touch/TouchDeliveryBoard.tsx",
+      "resources/js/Components/Admin/Touch/TouchHostBoard.tsx",
+      "resources/js/Components/Admin/Touch/TouchStationHub.tsx",
       "resources/js/Components/Restaurant/AdminReservationTables.tsx",
       "resources/js/Components/Admin/AdminEditor.tsx",
       "resources/js/Components/Restaurant/DiningFloor.tsx",
@@ -238,11 +324,11 @@
       "resources/js/Components/Admin/AdminReportsDashboard.tsx"
     ],
     "css": [
-      "assets/Admin-W22TGpXe.css"
+      "assets/Admin-wP7GRH-Q.css"
     ]
   },
   "resources/js/Pages/Restaurant/Auth.tsx": {
-    "file": "assets/Auth-CZ6waCtD.js",
+    "file": "assets/Auth-BU_fs1er.js",
     "name": "Auth",
     "src": "resources/js/Pages/Restaurant/Auth.tsx",
     "isDynamicEntry": true,
@@ -253,11 +339,11 @@
     ],
     "css": [
       "assets/restaurant-mobile-CBljwOz_.css",
-      "assets/restaurant-account-f0EWudSO.css"
+      "assets/restaurant-account-EWsL-mpN.css"
     ]
   },
   "resources/js/Pages/Restaurant/Store.tsx": {
-    "file": "assets/Store-zHkvaPNl.js",
+    "file": "assets/Store-D8L5iKjw.js",
     "name": "Store",
     "src": "resources/js/Pages/Restaurant/Store.tsx",
     "isDynamicEntry": true,
@@ -265,61 +351,56 @@
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
       "resources/js/app.tsx",
-      "_ShopParts-DpPCxM8J.js",
-      "_productSearch-D_dFbtKO.js"
+      "_ShopParts-C_I4_Eww.js",
+      "_productPresentation-DBrgvija.js"
     ],
     "dynamicImports": [
       "resources/js/Components/Restaurant/ReservationForm.tsx",
       "resources/js/Components/Restaurant/InteractiveMap.tsx"
     ],
     "css": [
-      "assets/Store-DY_lXoGG.css",
+      "assets/Store-D2NyG-6F.css",
       "assets/restaurant-mobile-CBljwOz_.css"
     ]
   },
   "resources/js/Pages/Restaurant/Table.tsx": {
-    "file": "assets/Table-DOlBPfWZ.js",
+    "file": "assets/Table-uye9F-VI.js",
     "name": "Table",
     "src": "resources/js/Pages/Restaurant/Table.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_ShopParts-DpPCxM8J.js",
-      "_dining-BlF5ZR7b.js",
-      "_productSearch-D_dFbtKO.js"
+      "_ShopParts-C_I4_Eww.js",
+      "_dining-C5JWtfzg.js",
+      "_productPresentation-DBrgvija.js"
     ],
     "css": [
-      "assets/Table-DS3mqsUD.css"
+      "assets/Table-DS3mqsUD.css",
+      "assets/dining-Bk27wnI-.css"
     ]
   },
   "resources/js/Pages/Restaurant/TablePayment.tsx": {
-    "file": "assets/TablePayment-Dm0ywHXr.js",
+    "file": "assets/TablePayment-D19-23ke.js",
     "name": "TablePayment",
     "src": "resources/js/Pages/Restaurant/TablePayment.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js",
-      "_dining-BlF5ZR7b.js"
-    ]
-  },
-  "resources/js/Pages/Store/Home.tsx": {
-    "file": "assets/Home-BhgCnN-s.js",
-    "name": "Home",
-    "src": "resources/js/Pages/Store/Home.tsx",
-    "isDynamicEntry": true,
-    "imports": [
-      "_rolldown-runtime-XKyaHtl9.js",
-      "_vendor-react-DUEik32K.js"
+      "_dining-C5JWtfzg.js"
+    ],
+    "css": [
+      "assets/dining-Bk27wnI-.css"
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-Dn42G35v.js",
+    "file": "assets/app-C7oFzuzG.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "imports": [
+      "_rolldown-runtime-XKyaHtl9.js",
       "_vendor-react-DUEik32K.js"
     ],
     "dynamicImports": [
@@ -328,11 +409,11 @@
       "resources/js/Pages/Restaurant/Auth.tsx",
       "resources/js/Pages/Restaurant/Store.tsx",
       "resources/js/Pages/Restaurant/Table.tsx",
-      "resources/js/Pages/Restaurant/TablePayment.tsx",
-      "resources/js/Pages/Store/Home.tsx"
+      "resources/js/Pages/Restaurant/TablePayment.tsx"
     ],
     "css": [
-      "assets/app-Cm-M6UG2.css"
+      "assets/app-DVi_THVg.css",
+      "assets/app-D_j22NSO.css"
     ]
   }
 }

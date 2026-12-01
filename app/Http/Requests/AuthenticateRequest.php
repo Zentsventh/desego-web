@@ -20,7 +20,7 @@ class AuthenticateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email', 'max:190'],
+            'email' => ['required', 'email', 'max:254'],
             'password' => ['required', 'string', 'max:4096'],
             'remember' => ['sometimes', 'boolean'],
         ];

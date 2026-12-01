@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Pago seguro de reserva · DESEGO</title>
     <style>
@@ -19,7 +19,7 @@
         }
         main {
             width: min(100%, 520px);
-            padding: 32px;
+            padding: clamp(20px, 5vw, 32px) clamp(16px, 5vw, 32px);
             border: 1px solid #dce7f3;
             border-radius: 24px;
             background: #fff;

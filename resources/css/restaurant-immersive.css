@@ -3030,12 +3030,55 @@ html:has(.im-store) {
 }
 
 .im-detail-combo-box {
-    background: var(--im-blue-light);
-    border: 1px solid var(--im-blue-border);
-    padding: 10px 14px;
-    border-radius: 12px;
-    font-size: 0.84rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    display: grid;
+    gap: 9px;
+}
+
+.im-detail-combo-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--im-subtle);
+}
+
+.im-detail-combo-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 7px 10px;
+}
+
+.im-detail-combo-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--im-ink);
+    line-height: 1.3;
+}
+
+.im-detail-combo-chip svg {
     color: var(--im-blue);
+    flex-shrink: 0;
+}
+
+.im-detail-combo-note {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--im-ink);
+    margin: 0;
 }
 
 .im-detail-desc {
@@ -4832,5 +4875,214 @@ dialog.dg-cart::backdrop,
 
     .im-store.im-motion-enabled .im-floating-plate {
         transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+    }
+}
+
+/* ==========================================================================
+   RESPONSIVE EXTREMO TIENDA, MODAL, CHECKOUT Y RESERVAS (320px → 4K UHD)
+   ========================================================================== */
+
+/* Container Queries en rejilla de productos para adaptación intrínseca */
+.im-menu-results,
+.im-menu-section {
+    container-type: inline-size;
+}
+
+/* Safe-area superior e inferior en cabecera, drawer de carrito y barra móvil */
+.im-store .im-header {
+    padding-top: env(safe-area-inset-top, 0px);
+    height: calc(var(--im-header-height) + env(safe-area-inset-top, 0px));
+}
+
+dialog.dg-cart .dg-cart-total,
+.im-store .dg-cart .dg-cart-total {
+    padding-bottom: max(18px, calc(14px + env(safe-area-inset-bottom, 0px)));
+}
+
+/* Móviles Medianos y Pequeños (<= 640px): Bottom-sheet nativo y carrito 100vw */
+@media (max-width: 640px) {
+    dialog.dg-cart,
+    .im-store .dg-cart {
+        width: 100vw;
+        max-width: 100vw;
+        border-left: 0;
+    }
+
+    .im-store .im-detail-dialog[open],
+    .im-store dialog.im-detail-dialog[open] {
+        inset: auto 0 0 0;
+        margin: auto 0 0 0;
+        width: 100vw;
+        max-width: 100vw;
+        max-height: 93dvh;
+        border-radius: 22px 22px 0 0;
+    }
+
+    .im-detail-cta-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 6;
+        margin-inline: -4px;
+        padding-bottom: max(14px, calc(10px + env(safe-area-inset-bottom, 0px)));
+        box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    .reservation-table-grid {
+        grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)) !important;
+        gap: 8px;
+    }
+
+    .im-menu-controls-right {
+        flex-wrap: wrap;
+    }
+
+    .im-search {
+        flex: 1 1 100%;
+    }
+
+    .im-sort-select {
+        max-width: 100%;
+        flex: 1 1 100%;
+    }
+}
+
+/* Celulares Compactos y Pantallas Plegables Exteriores (<= 380px / 320px) */
+@media (max-width: 380px) {
+    .im-store.dg-site {
+        --im-gutter: 12px;
+        --im-header-height: 64px;
+    }
+
+    .im-brand {
+        width: 102px;
+    }
+
+    .im-header-right {
+        gap: 5px;
+    }
+
+    .im-store .im-pill {
+        padding: 7px 9px;
+        font-size: 0.74rem;
+    }
+
+    /* En <= 380px pasamos a 1 columna horizontal compacta para no truncar precios ni botones */
+    .im-menu-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 10px;
+    }
+
+    .im-product {
+        grid-template-columns: 88px minmax(0, 1fr) !important;
+        gap: 10px !important;
+        padding: 10px !important;
+        align-items: center;
+    }
+
+    .im-product-visual {
+        aspect-ratio: 1 !important;
+    }
+
+    .im-product-info {
+        padding: 0 !important;
+    }
+
+    .im-store .im-product h3 {
+        min-height: 0;
+    }
+
+    .dg-mode-segmented,
+    .im-store .dg-mode-segmented {
+        grid-template-columns: 1fr !important;
+        margin-inline: 12px;
+    }
+
+    .dg-cart-header,
+    .im-store .dg-cart-inside > .dg-cart-header {
+        padding: 14px 14px 12px;
+    }
+
+    .dg-cart-lines,
+    .im-store .dg-cart-lines {
+        padding-inline: 12px;
+    }
+
+    .im-detail-cta-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .im-detail-cta-bar > button {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Tablets Portrait y Landscape (781px – 1180px) */
+@media (min-width: 781px) and (max-width: 1180px) {
+    .im-store.dg-site {
+        --im-gutter: clamp(20px, 3.2vw, 36px);
+    }
+
+    .im-menu-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .im-store .im-experience {
+        height: min(640px, 72svh);
+    }
+}
+
+/* Monitores Grandes Full HD / QHD (1600px – 2299px) */
+@media (min-width: 1600px) {
+    .im-store.dg-site {
+        --im-content: min(1560px, 90vw);
+        --im-header-height: 90px;
+    }
+
+    .im-menu-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 22px;
+    }
+
+    .im-store .im-detail-dialog,
+    .im-store dialog.im-detail-dialog {
+        max-width: min(1040px, 88vw);
+    }
+
+    dialog.dg-cart,
+    .im-store .dg-cart {
+        width: 520px;
+    }
+}
+
+/* Monitores Ultrawide 21:9, 2K+ y Pantallas 4K UHD / TV (>= 2100px) */
+@media (min-width: 2100px) {
+    .im-store.dg-site {
+        --im-content: min(1980px, 88vw);
+        --im-header-height: 96px;
+    }
+
+    .im-menu-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 24px;
+    }
+
+    dialog.dg-cart,
+    .im-store .dg-cart {
+        width: 580px;
+    }
+}
+
+@media (min-width: 2800px) {
+    .im-store.dg-site {
+        --im-content: min(2480px, 86vw);
+    }
+
+    .im-menu-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 28px;
     }
 }

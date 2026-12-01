@@ -535,6 +535,14 @@ export const BrandWhatsapp = (props: IconProps) => (
     </Svg>
 );
 
+export const Globe = (props: IconProps) => (
+    <Svg {...props}>
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+        <path d="M2 12h20" />
+    </Svg>
+);
+
 export const UtensilsCrossed = (props: IconProps) => (
     <Svg {...props}>
         <path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8Z" />
@@ -768,5 +776,21 @@ export const PanelLeftOpen = (props: IconProps) => (
         <rect width="18" height="18" x="3" y="3" rx="2" />
         <path d="M9 3v18" />
         <path d="m14 9 3 3-3 3" />
+    </Svg>
+);
+
+export const LayoutGrid = (props: IconProps) => (
+    <Svg {...props}>
+        <rect width="7" height="7" x="3" y="3" rx="1" />
+        <rect width="7" height="7" x="14" y="3" rx="1" />
+        <rect width="7" height="7" x="14" y="14" rx="1" />
+        <rect width="7" height="7" x="3" y="14" rx="1" />
+    </Svg>
+);
+
+export const Smartphone = (props: IconProps) => (
+    <Svg {...props}>
+        <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+        <path d="M12 18h.01" />
     </Svg>
 );

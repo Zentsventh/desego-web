@@ -1,5 +1,12 @@
 <?php
 
+$whatsappApiVersion = ltrim((string) env('WHATSAPP_API_VERSION', 'v21.0'), '/');
+$whatsappPhoneId = trim((string) env('WHATSAPP_PHONE_NUMBER_ID', ''));
+$whatsappDefaultEndpoint = $whatsappPhoneId !== ''
+    ? "https://graph.facebook.com/{$whatsappApiVersion}/{$whatsappPhoneId}/messages"
+    : "https://graph.facebook.com/{$whatsappApiVersion}/me/messages";
+$whatsappEndpoint = trim((string) env('DESEGO_WHATSAPP_ENDPOINT', '')) ?: $whatsappDefaultEndpoint;
+
 return [
 
     /*
@@ -41,15 +48,27 @@ return [
         'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
     ],
 
+    'groq' => [
+        'api_key' => env('GROQ_API_KEY'),
+        'api_key_secondary' => env('GROQ_API_KEY_SECONDARY'),
+        'model' => env('GROQ_MODEL', 'openai/gpt-oss-20b'),
+    ],
+
     'apiperu' => [
         'token' => env('API_PERU_TOKEN'),
         'document_url' => env('API_PERU_DOCUMENT_URL', 'https://api.apis.net.pe/v2'),
     ],
 
     'whatsapp' => [
-        'token' => env('DESEGO_WHATSAPP_TOKEN'),
-        'endpoint' => env('DESEGO_WHATSAPP_ENDPOINT', 'https://graph.facebook.com/v21.0/me/messages'),
-        'verification_endpoint' => env('DESEGO_WHATSAPP_VERIFICATION_ENDPOINT'),
+        'token' => env('DESEGO_WHATSAPP_TOKEN') ?: env('WHATSAPP_TOKEN'),
+        'phone_number_id' => $whatsappPhoneId !== '' ? $whatsappPhoneId : null,
+        'business_account_id' => env('WHATSAPP_BUSINESS_ACCOUNT_ID'),
+        'api_version' => $whatsappApiVersion,
+        'endpoint' => $whatsappEndpoint,
+        'verification_endpoint' => trim((string) env('DESEGO_WHATSAPP_VERIFICATION_ENDPOINT', '')) ?: $whatsappEndpoint,
+        'webhook_secret' => env('WHATSAPP_WEBHOOK_SECRET') ?: env('WHATSAPP_APP_SECRET'),
+        'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
+        'require_reservation_otp' => (bool) env('DESEGO_REQUIRE_RESERVATION_OTP', false),
     ],
 
     'google' => [

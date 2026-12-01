@@ -33,7 +33,11 @@ class SessionController extends Controller
     public function login(AuthenticateRequest $request, AutenticacionService $autenticacion): RedirectResponse
     {
         $datos = $request->validated();
+        if (! empty($datos['remember'])) {
+            config(['session.lifetime' => max((int) config('session.lifetime', 120), 43200)]);
+        }
         $autenticacion->iniciarSesionWeb($request, $datos['email'], $datos['password'], false);
+        $request->session()->put('desego_remember', ! empty($datos['remember']));
 
         return redirect('/cuenta');
     }
@@ -41,7 +45,11 @@ class SessionController extends Controller
     public function staffLogin(AuthenticateRequest $request, AutenticacionService $autenticacion): RedirectResponse
     {
         $datos = $request->validated();
+        if (! empty($datos['remember'])) {
+            config(['session.lifetime' => max((int) config('session.lifetime', 120), 43200)]);
+        }
         $autenticacion->iniciarSesionWeb($request, $datos['email'], $datos['password'], true);
+        $request->session()->put('desego_remember', ! empty($datos['remember']));
 
         return redirect('/admin');
     }
@@ -81,6 +89,10 @@ class SessionController extends Controller
     public function logout(Request $request, AutenticacionService $autenticacion): RedirectResponse
     {
         $actor = $autenticacion->cerrarSesionWeb($request);
+        $destino = trim((string) $request->input('redirect', ''));
+        if ($destino !== '' && str_starts_with($destino, '/') && ! str_starts_with($destino, '//') && ! str_contains($destino, '\\')) {
+            return redirect($destino);
+        }
 
         return redirect($actor?->esPersonal() ? route('admin.home') : '/');
     }

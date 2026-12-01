@@ -51,37 +51,69 @@ class DocumentLookupService
      */
     protected function queryRemoteProviders(string $type, string $number): ?array
     {
-        $token = config('services.apiperu.token');
-        $configuredBaseUrl = rtrim((string) config('services.apiperu.document_url'), '/');
+        $token = trim((string) config('services.apiperu.token', ''));
+        $configuredBaseUrl = rtrim((string) config('services.apiperu.document_url', ''), '/');
+        $esTokenApiPeru = $token !== '' && (
+            str_contains($configuredBaseUrl, 'apiperu.dev')
+            || (! str_starts_with($token, 'apis-token-') && preg_match('/^[a-f0-9]{40,128}$/i', $token) === 1)
+        );
 
         // Construir lista de endpoints priorizados
         $attempts = [];
 
-        // Si hay baseUrl y token configurados en services.php (ej. v2)
-        if ($configuredBaseUrl && $token) {
+        if ($esTokenApiPeru) {
+            $docKey = $type === 'DNI' ? 'dni' : 'ruc';
+            $attempts[] = [
+                'method' => 'POST',
+                'url' => 'https://apiperu.dev/api/'.$docKey,
+                'body' => [$docKey => $number],
+                'token' => $token,
+                'version' => 'apiperu_post',
+            ];
+            $attempts[] = [
+                'method' => 'GET',
+                'url' => 'https://apiperu.dev/api/'.$docKey.'/'.$number,
+                'token' => $token,
+                'version' => 'apiperu_get',
+            ];
+        }
+
+        // Si hay baseUrl y token configurados en services.php (ej. apis.net.pe v2)
+        if ($configuredBaseUrl !== '' && $token !== '') {
             $path = $type === 'DNI' ? '/reniec/dni' : '/sunat/ruc';
             $attempts[] = [
+                'method' => 'GET',
                 'url' => $configuredBaseUrl.$path.'?numero='.$number,
                 'token' => $token,
                 'version' => 'v2',
             ];
         }
 
-        // Endpoint v1 abierto de apis.net.pe (altamente estable para DNI y RUC)
+        // Endpoint alternativo apiperu.dev si no se priorizó arriba
+        if ($token !== '' && ! $esTokenApiPeru) {
+            $docKey = $type === 'DNI' ? 'dni' : 'ruc';
+            $attempts[] = [
+                'method' => 'POST',
+                'url' => 'https://apiperu.dev/api/'.$docKey,
+                'body' => [$docKey => $number],
+                'token' => $token,
+                'version' => 'apiperu_post',
+            ];
+            $attempts[] = [
+                'method' => 'GET',
+                'url' => 'https://apiperu.dev/api/'.$docKey.'/'.$number,
+                'token' => $token,
+                'version' => 'apiperu_get',
+            ];
+        }
+
+        // Endpoint v1 abierto de apis.net.pe como respaldo
         $attempts[] = [
+            'method' => 'GET',
             'url' => 'https://api.apis.net.pe/v1/'.($type === 'DNI' ? 'dni' : 'ruc').'?numero='.$number,
             'token' => null,
             'version' => 'v1',
         ];
-
-        // Endpoint alternativo dniruc.apisperu.net si se configuró token
-        if ($token) {
-            $attempts[] = [
-                'url' => 'https://apiperu.dev/api/'.($type === 'DNI' ? 'dni/'.$number : 'ruc/'.$number),
-                'token' => $token,
-                'version' => 'apiperu',
-            ];
-        }
 
         foreach ($attempts as $attempt) {
             try {
@@ -90,13 +122,20 @@ class DocumentLookupService
                     $client = $client->withToken($attempt['token']);
                 }
 
-                $response = $client->get($attempt['url']);
+                $response = ($attempt['method'] ?? 'GET') === 'POST'
+                    ? $client->post($attempt['url'], $attempt['body'] ?? [])
+                    : $client->get($attempt['url']);
+
                 if (! $response->successful()) {
                     continue;
                 }
 
                 $payload = $response->json();
                 if (! is_array($payload)) {
+                    continue;
+                }
+
+                if (array_key_exists('success', $payload) && $payload['success'] === false) {
                     continue;
                 }
 

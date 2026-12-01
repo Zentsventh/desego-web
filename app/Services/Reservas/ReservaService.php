@@ -326,6 +326,13 @@ class ReservaService
             $mesa = DB::table('mesas')->where('id', $mesaElegidaId)->lockForUpdate()->first();
             abort_unless($mesa !== null && $mesa->estado !== EstadoMesa::Inactiva->value, 404, 'La mesa seleccionada no está activa.');
 
+            if ($bloqueadasIds !== [] && ! in_array($mesaElegidaId, $bloqueadasIds, true)) {
+                DB::table('bloqueos_mesa')
+                    ->where('reserva_id', $reservaId)
+                    ->whereIn('estado', [EstadoBloqueoMesa::Retenido->value, EstadoBloqueoMesa::Confirmado->value])
+                    ->update(['estado' => EstadoBloqueoMesa::Liberado->value]);
+            }
+
             $apertura = $this->salon()->abrirSesionMesa($mesaElegidaId, $actor, $reservaId);
             $cuentaId = (int) $apertura['cuenta_id'];
 

@@ -345,12 +345,24 @@ class DiningController extends Controller
     ): array {
         if ($entregarTodo) {
             $cuentaId = (int) (DB::table('cuentas')->where('sesion_id', $sesionId)->value('id') ?? 0);
-            $preps = DB::table('preparaciones as pr')
+            $puedePreparar = $actor->puede(Permiso::PreparacionActualizar);
+
+            $consulta = DB::table('preparaciones as pr')
                 ->join('detalles_pedido as dp', 'dp.id', '=', 'pr.detalle_id')
                 ->join('pedidos as p', 'p.id', '=', 'dp.pedido_id')
-                ->where('p.cuenta_id', $cuentaId)
-                ->whereNotIn('pr.estado', [EstadoPreparacion::Servida->value, EstadoPreparacion::Cancelada->value])
-                ->pluck('pr.id');
+                ->where('p.cuenta_id', $cuentaId);
+
+            if ($puedePreparar) {
+                $consulta->whereNotIn('pr.estado', [EstadoPreparacion::Servida->value, EstadoPreparacion::Cancelada->value]);
+            } else {
+                $consulta->where('pr.estado', EstadoPreparacion::Lista->value);
+            }
+
+            $preps = $consulta->pluck('pr.id');
+
+            if ($preps->isEmpty() && ! $puedePreparar) {
+                abort(409, 'Aún no hay platos listos en cocina para entregar en esta mesa.');
+            }
 
             foreach ($preps as $prepId) {
                 $actual = (string) DB::table('preparaciones')->where('id', $prepId)->value('estado');

@@ -9,16 +9,21 @@ import React, {
 import { router } from "@inertiajs/react";
 import {
     Archive,
+    BrandWhatsapp,
     Check,
+    Globe,
     MessagesSquare as MessageSquare,
     RefreshCw,
     Search,
+    Smartphone,
 } from "./Icons";
 import { adminDateTime } from "../../lib/adminSpanish";
 
 interface ChatConversation {
     id: string;
+    canal?: "web" | "whatsapp" | "app" | string;
     customer_name: string;
+    customer_phone?: string | null;
     created_at: string;
     updated_at: string;
     archived_at?: string | null;
@@ -65,11 +70,51 @@ interface ConversationList {
     next_page_url: string | null;
 }
 
+type ChannelFilter = "all" | "web" | "whatsapp" | "app";
+
 interface AdminChatHistoryData {
     conversations?: ConversationList;
     filters?: {
         status?: "open" | "closed";
         q?: string;
+        canal?: ChannelFilter;
+    };
+    channel_counts?: {
+        all?: number;
+        web?: number;
+        whatsapp?: number;
+        app?: number;
+    };
+}
+
+function getChannelMeta(canal?: string): {
+    key: "web" | "whatsapp" | "app";
+    label: string;
+    badgeClass: string;
+    Icon: typeof Globe;
+} {
+    const normalized = String(canal || "web").toLowerCase();
+    if (normalized === "whatsapp") {
+        return {
+            key: "whatsapp",
+            label: "WhatsApp",
+            badgeClass: "is-whatsapp",
+            Icon: BrandWhatsapp,
+        };
+    }
+    if (normalized === "app") {
+        return {
+            key: "app",
+            label: "App",
+            badgeClass: "is-app",
+            Icon: Smartphone,
+        };
+    }
+    return {
+        key: "web",
+        label: "Web",
+        badgeClass: "is-web",
+        Icon: Globe,
     };
 }
 
@@ -130,6 +175,8 @@ export default function AdminChatHistory({
         next_page_url: null,
     };
     const status = data.filters?.status || "open";
+    const canal: ChannelFilter = data.filters?.canal || "all";
+    const channelCounts = data.channel_counts ?? {};
     const [query, setQuery] = useState(data.filters?.q || "");
     const [selected, setSelected] = useState<string | null>(null);
     const [thread, setThread] = useState<ChatThread | null>(null);
@@ -217,10 +264,15 @@ export default function AdminChatHistory({
     const updateList = (
         nextStatus: "open" | "closed" = status,
         nextQuery: string = query,
+        nextCanal: ChannelFilter = canal,
     ): void => {
         router.get(
             "/admin/seccion/chatbot",
-            { q: nextQuery, status: nextStatus },
+            {
+                q: nextQuery,
+                status: nextStatus,
+                ...(nextCanal !== "all" ? { canal: nextCanal } : {}),
+            },
             {
                 preserveState: true,
                 preserveScroll: true,
@@ -603,7 +655,7 @@ export default function AdminChatHistory({
                             type="button"
                             className={status === "open" ? "is-active" : ""}
                             aria-pressed={status === "open"}
-                            onClick={() => updateList("open")}
+                            onClick={() => updateList("open", query, canal)}
                         >
                             Abiertos
                         </button>
@@ -611,81 +663,185 @@ export default function AdminChatHistory({
                             type="button"
                             className={status === "closed" ? "is-active" : ""}
                             aria-pressed={status === "closed"}
-                            onClick={() => updateList("closed")}
+                            onClick={() => updateList("closed", query, canal)}
                         >
                             Cerrados
                         </button>
                     </fieldset>
+                    <fieldset
+                        className="chat-channel-filters"
+                        aria-label="Filtrar por canal"
+                    >
+                        <legend className="chat-history-filters-legend">
+                            Filtrar por canal
+                        </legend>
+                        <button
+                            type="button"
+                            className={canal === "all" ? "is-active" : ""}
+                            aria-pressed={canal === "all"}
+                            onClick={() => updateList(status, query, "all")}
+                        >
+                            <span>Todos</span>
+                            {typeof channelCounts.all === "number" && (
+                                <span className="chat-channel-count">
+                                    {channelCounts.all}
+                                </span>
+                            )}
+                        </button>
+                        <button
+                            type="button"
+                            className={canal === "web" ? "is-active is-web" : ""}
+                            aria-pressed={canal === "web"}
+                            onClick={() => updateList(status, query, "web")}
+                        >
+                            <Globe size={13} strokeWidth={2} />
+                            <span>Web</span>
+                            {typeof channelCounts.web === "number" && (
+                                <span className="chat-channel-count">
+                                    {channelCounts.web}
+                                </span>
+                            )}
+                        </button>
+                        <button
+                            type="button"
+                            className={
+                                canal === "whatsapp"
+                                    ? "is-active is-whatsapp"
+                                    : ""
+                            }
+                            aria-pressed={canal === "whatsapp"}
+                            onClick={() =>
+                                updateList(status, query, "whatsapp")
+                            }
+                        >
+                            <BrandWhatsapp size={13} strokeWidth={2} />
+                            <span>WhatsApp</span>
+                            {typeof channelCounts.whatsapp === "number" && (
+                                <span className="chat-channel-count">
+                                    {channelCounts.whatsapp}
+                                </span>
+                            )}
+                        </button>
+                        {(channelCounts.app ?? 0) > 0 && (
+                            <button
+                                type="button"
+                                className={
+                                    canal === "app" ? "is-active is-app" : ""
+                                }
+                                aria-pressed={canal === "app"}
+                                onClick={() => updateList(status, query, "app")}
+                            >
+                                <Smartphone size={13} strokeWidth={2} />
+                                <span>App</span>
+                                <span className="chat-channel-count">
+                                    {channelCounts.app}
+                                </span>
+                            </button>
+                        )}
+                    </fieldset>
                     <p className="access-muted">
                         {list.total || 0} chats{" "}
                         {status === "closed" ? "cerrados" : "abiertos"}
+                        {canal !== "all"
+                            ? ` · ${getChannelMeta(canal).label}`
+                            : ""}
                     </p>
 
                     <div className="chat-conversation-list">
-                        {list.data.map((conversation) => (
-                            <div
-                                key={conversation.id}
-                                className={`chat-conversation-entry ${selected === conversation.id ? "is-selected" : ""}`}
-                            >
-                                <button
-                                    type="button"
-                                    onClick={() => load(conversation)}
-                                    className={`chat-conversation-item ${selected === conversation.id ? "is-selected" : ""}`}
-                                    aria-pressed={selected === conversation.id}
+                        {list.data.map((conversation) => {
+                            const ch = getChannelMeta(conversation.canal);
+                            const ChannelIcon = ch.Icon;
+                            return (
+                                <div
+                                    key={conversation.id}
+                                    className={`chat-conversation-entry ${selected === conversation.id ? "is-selected" : ""}`}
                                 >
-                                    <strong>
-                                        {conversation.customer_name ||
-                                            "Visitante"}
-                                    </strong>
-                                    {conversation.support_status ===
-                                        "requested" && (
-                                        <span className="chat-support-badge is-requested">
-                                            Solicita asesor
+                                    <button
+                                        type="button"
+                                        onClick={() => load(conversation)}
+                                        className={`chat-conversation-item ${selected === conversation.id ? "is-selected" : ""}`}
+                                        aria-pressed={
+                                            selected === conversation.id
+                                        }
+                                    >
+                                        <div className="chat-conversation-top">
+                                            <strong>
+                                                {conversation.customer_name ||
+                                                    "Visitante"}
+                                            </strong>
+                                            <span
+                                                className={`chat-channel-badge ${ch.badgeClass}`}
+                                            >
+                                                <ChannelIcon
+                                                    size={11}
+                                                    strokeWidth={2}
+                                                />
+                                                {ch.label}
+                                            </span>
+                                        </div>
+                                        {conversation.customer_phone &&
+                                            ch.key === "whatsapp" && (
+                                                <span className="chat-channel-phone">
+                                                    {
+                                                        conversation.customer_phone
+                                                    }
+                                                </span>
+                                            )}
+                                        {conversation.support_status ===
+                                            "requested" && (
+                                            <span className="chat-support-badge is-requested">
+                                                Solicita asesor
+                                            </span>
+                                        )}
+                                        {conversation.support_status ===
+                                            "human" && (
+                                            <span className="chat-support-badge is-human">
+                                                Atención humana
+                                            </span>
+                                        )}
+                                        {Number(conversation.unread_count) >
+                                            0 && (
+                                            <span className="chat-support-badge is-unread">
+                                                {conversation.unread_count} sin
+                                                leer
+                                            </span>
+                                        )}
+                                        <span>
+                                            {conversation.message_count}{" "}
+                                            mensajes
                                         </span>
-                                    )}
-                                    {conversation.support_status ===
-                                        "human" && (
-                                        <span className="chat-support-badge is-human">
-                                            Atención humana
-                                        </span>
-                                    )}
-                                    {Number(conversation.unread_count) > 0 && (
-                                        <span className="chat-support-badge is-unread">
-                                            {conversation.unread_count} sin leer
-                                        </span>
-                                    )}
-                                    <span>
-                                        {conversation.message_count} mensajes
-                                    </span>
-                                    <small>
-                                        {adminDateTime(conversation.updated_at)}
-                                    </small>
-                                </button>
-                                <button
-                                    type="button"
-                                    className="chat-conversation-archive"
-                                    aria-label={
-                                        status === "closed"
-                                            ? `Reabrir chat de ${conversation.customer_name}`
-                                            : `Cerrar chat de ${conversation.customer_name}`
-                                    }
-                                    title={
-                                        status === "closed"
-                                            ? "Reabrir chat"
-                                            : "Cerrar chat"
-                                    }
-                                    onClick={() =>
-                                        changeArchiveState(
-                                            conversation,
-                                            status !== "closed",
-                                        )
-                                    }
-                                    disabled={acting}
-                                >
-                                    <Archive size={16} />
-                                </button>
-                            </div>
-                        ))}
+                                        <small>
+                                            {adminDateTime(
+                                                conversation.updated_at,
+                                            )}
+                                        </small>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="chat-conversation-archive"
+                                        aria-label={
+                                            status === "closed"
+                                                ? `Reabrir chat de ${conversation.customer_name}`
+                                                : `Cerrar chat de ${conversation.customer_name}`
+                                        }
+                                        title={
+                                            status === "closed"
+                                                ? "Reabrir chat"
+                                                : "Cerrar chat"
+                                        }
+                                        onClick={() =>
+                                            changeArchiveState(
+                                                conversation,
+                                                status !== "closed",
+                                            )
+                                        }
+                                        disabled={acting}
+                                    >
+                                        <Archive size={16} />
+                                    </button>
+                                </div>
+                            );
+                        })}
                     </div>
                     {!list.data.length && (
                         <p className="access-empty">
@@ -743,40 +899,75 @@ export default function AdminChatHistory({
                             </p>
                         </div>
                     )}
-                    {thread && (
-                        <>
-                            <header className="chat-history-thread-head">
-                                <div>
-                                    <span className="glass-eyebrow">
-                                        {thread.conversation.archived_at
-                                            ? "CHAT CERRADO"
-                                            : thread.conversation
-                                                    .support_status === "human"
-                                              ? "ATENCIÓN HUMANA"
-                                              : thread.conversation
-                                                      .support_status ===
-                                                  "requested"
-                                                ? "ASESOR SOLICITADO"
-                                                : "ATENCIÓN CON IA"}
-                                    </span>
-                                    <h3>{thread.conversation.customer_name}</h3>
-                                    <p>
-                                        Conversación iniciada el{" "}
-                                        {adminDateTime(
-                                            thread.conversation.created_at,
-                                        )}
-                                    </p>
-                                    {thread.conversation
-                                        .assigned_staff_name && (
-                                        <p>
-                                            Asignado a{" "}
-                                            {
-                                                thread.conversation
-                                                    .assigned_staff_name
-                                            }
-                                        </p>
-                                    )}
-                                </div>
+                    {thread &&
+                        (() => {
+                            const threadChannel = getChannelMeta(
+                                thread.conversation.canal,
+                            );
+                            const ThreadChannelIcon = threadChannel.Icon;
+                            const threadChannelTitle =
+                                threadChannel.key === "whatsapp"
+                                    ? "WhatsApp"
+                                    : threadChannel.key === "app"
+                                      ? "App móvil"
+                                      : "Chat Web";
+                            return (
+                                <>
+                                    <header className="chat-history-thread-head">
+                                        <div>
+                                            <div className="chat-thread-meta-row">
+                                                <span className="glass-eyebrow">
+                                                    {thread.conversation
+                                                        .archived_at
+                                                        ? "CHAT CERRADO"
+                                                        : thread.conversation
+                                                                .support_status ===
+                                                            "human"
+                                                          ? "ATENCIÓN HUMANA"
+                                                          : thread.conversation
+                                                                  .support_status ===
+                                                              "requested"
+                                                            ? "ASESOR SOLICITADO"
+                                                            : "ATENCIÓN CON IA"}
+                                                </span>
+                                                <span
+                                                    className={`chat-channel-badge ${threadChannel.badgeClass}`}
+                                                >
+                                                    <ThreadChannelIcon
+                                                        size={11}
+                                                        strokeWidth={2}
+                                                    />
+                                                    {threadChannelTitle}
+                                                </span>
+                                            </div>
+                                            <h3>
+                                                {
+                                                    thread.conversation
+                                                        .customer_name
+                                                }
+                                            </h3>
+                                            <p>
+                                                Conversación iniciada el{" "}
+                                                {adminDateTime(
+                                                    thread.conversation
+                                                        .created_at,
+                                                )}
+                                                {thread.conversation
+                                                    .customer_phone
+                                                    ? ` · Tel: ${thread.conversation.customer_phone}`
+                                                    : ""}
+                                            </p>
+                                            {thread.conversation
+                                                .assigned_staff_name && (
+                                                <p>
+                                                    Asignado a{" "}
+                                                    {
+                                                        thread.conversation
+                                                            .assigned_staff_name
+                                                    }
+                                                </p>
+                                            )}
+                                        </div>
                                 <div className="chat-history-head-actions">
                                     {!thread.conversation.archived_at &&
                                         thread.conversation.support_status ===
@@ -922,7 +1113,7 @@ export default function AdminChatHistory({
                                             >
                                                 <small>
                                                     {message.role === "user"
-                                                        ? "Cliente"
+                                                        ? `Cliente · ${getChannelMeta(thread.conversation.canal).label}`
                                                         : message.source ===
                                                             "staff"
                                                           ? "Asesor"
@@ -979,20 +1170,38 @@ export default function AdminChatHistory({
                                             onChange={(event) =>
                                                 setReply(event.target.value)
                                             }
-                                            placeholder="Escribe una respuesta para el cliente..."
+                                            placeholder={
+                                                threadChannel.key === "whatsapp"
+                                                    ? "Escribe una respuesta para enviar por WhatsApp..."
+                                                    : "Escribe una respuesta para el chat web..."
+                                            }
                                             aria-label="Respuesta del asesor"
                                         />
                                         <button
                                             type="submit"
-                                            className="glass-btn chat-support-takeover"
+                                            className={`glass-btn ${
+                                                threadChannel.key === "whatsapp"
+                                                    ? "chat-send-whatsapp"
+                                                    : "chat-support-takeover"
+                                            } inline-flex items-center gap-1.5`}
                                             disabled={acting || !reply.trim()}
                                         >
-                                            Enviar respuesta
+                                            <ThreadChannelIcon size={15} />
+                                            <span>
+                                                {threadChannel.key ===
+                                                "whatsapp"
+                                                    ? "Enviar por WhatsApp"
+                                                    : threadChannel.key ===
+                                                        "app"
+                                                      ? "Enviar a la App"
+                                                      : "Enviar al chat web"}
+                                            </span>
                                         </button>
                                     </form>
                                 )}
                         </>
-                    )}
+                            );
+                        })()}
                 </section>
             </div>
         </div>
