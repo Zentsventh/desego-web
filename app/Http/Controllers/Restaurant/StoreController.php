@@ -41,6 +41,7 @@ class StoreController extends Controller
                 'saved_payment_methods' => $cuenta['payment_methods'],
             ];
             $datosCatalogo['customer_addresses'] = $cuenta['addresses'];
+            $datosCatalogo['favorite_ids'] = $cuenta['favorite_ids'] ?? [];
         }
 
         return Inertia::render('Restaurant/Store', [

@@ -10,6 +10,7 @@ use App\Services\Pedidos\PedidoService;
 use App\Services\Reservas\ReservaService;
 use App\Support\Desego\Domain\TipoSolicitudPrivacidad;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -181,5 +182,75 @@ class CustomerController extends Controller
         $resultado = $this->cuenta->solicitarPrivacidad(TipoSolicitudPrivacidad::Cancelacion->value, true);
 
         return redirect('/')->with('success', $resultado['message']);
+    }
+
+    public function toggleFavorite(int $id, Request $request): JsonResponse|RedirectResponse
+    {
+        $forzar = $request->has('favorited') ? $request->boolean('favorited') : null;
+        $resultado = $this->cuenta->alternarFavorito($id, $forzar);
+
+        return $request->expectsJson()
+            ? response()->json($resultado)
+            : back()->with('success', $resultado['message']);
+    }
+
+    public function syncFavorites(Request $request): JsonResponse
+    {
+        return response()->json($this->cuenta->sincronizarFavoritos((array) $request->input('favorite_ids', [])));
+    }
+
+    public function modifyOrder(int $id, Request $request): RedirectResponse
+    {
+        $resultado = $this->cuenta->modificarPedidoPendiente($id, $request->all());
+
+        return back()->with('success', $resultado['message']);
+    }
+
+    public function redeemReward(Request $request): RedirectResponse
+    {
+        $resultado = $this->cuenta->canjearRecompensa($request->integer('reward_id'));
+
+        return back()->with('success', $resultado['message']);
+    }
+
+    public function submitReview(Request $request): RedirectResponse
+    {
+        $resultado = $this->cuenta->guardarResena($request->all());
+
+        return back()->with('success', $resultado['message']);
+    }
+
+    public function createSupportTicket(Request $request): RedirectResponse
+    {
+        $resultado = $this->cuenta->crearTicketSoporte($request->all(), 'web');
+
+        return back()->with('success', $resultado['message']);
+    }
+
+    public function replySupportTicket(int $id, Request $request): RedirectResponse
+    {
+        $resultado = $this->cuenta->responderTicketSoporte($id, $request->all());
+
+        return back()->with('success', $resultado['message']);
+    }
+
+    public function sendVerification(Request $request): JsonResponse|RedirectResponse
+    {
+        $resultado = $this->cuenta->enviarVerificacionContacto((string) $request->input('channel', 'email'));
+
+        return $request->expectsJson()
+            ? response()->json($resultado)
+            : back()->with('success', $resultado['message']);
+    }
+
+    public function confirmVerification(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'channel' => ['nullable', 'in:email,phone'],
+            'code' => ['required', 'string', 'min:4', 'max:12'],
+        ]);
+        $resultado = $this->cuenta->confirmarVerificacionContacto((string) ($datos['channel'] ?? 'email'), (string) $datos['code']);
+
+        return back()->with('success', $resultado['message']);
     }
 }

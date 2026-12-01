@@ -11,6 +11,9 @@ use App\Services\Pagos\PagoService;
 use App\Services\Pedidos\PedidoService;
 use App\Services\Reservas\ReservaService;
 use App\Support\Desego\Actor;
+use App\Support\Desego\Domain\AutorMensaje;
+use App\Support\Desego\Domain\Canal;
+use App\Support\Desego\Domain\EstadoConversacion;
 use App\Support\Desego\Domain\EstadoCuenta;
 use App\Support\Desego\Domain\EstadoDespacho;
 use App\Support\Desego\Domain\EstadoPago;
@@ -22,12 +25,15 @@ use App\Support\Desego\Domain\ModalidadPedido;
 use App\Support\Desego\Domain\Permiso;
 use App\Support\Desego\Domain\TipoSolicitudPrivacidad;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Servicio de cuenta personal del cliente (M02 CRM): perfil, direcciones, preferencias,
@@ -58,10 +64,21 @@ class CuentaClienteService
     {
         $cliente = $this->cliente();
         $preferencias = $this->preferencias($cliente);
+        $resenasGuardadas = $this->resenasNormalizadas($preferencias);
+        $resenasPorPedido = [];
+        foreach ($resenasGuardadas as $rev) {
+            $resenasPorPedido[(int) ($rev['order_id'] ?? 0)][] = (int) ($rev['product_id'] ?? 0);
+        }
+
         $pedidos = DB::table('pedidos')->where('cliente_id', $cliente->id)->orderByDesc('id')->limit(100)->get();
 
-        $orders = $pedidos->map(function (object $pedido): array {
-            $items = DB::table('detalles_pedido')->where('pedido_id', $pedido->id)->get()->map(function (object $item): array {
+        $orders = $pedidos->map(function (object $pedido) use ($cliente, $preferencias, $resenasPorPedido): array {
+            $detallesRows = DB::table('detalles_pedido')->where('pedido_id', $pedido->id)->get();
+            $notaPedido = null;
+            $items = $detallesRows->map(function (object $item) use (&$notaPedido): array {
+                if ($notaPedido === null && is_string($item->observacion) && trim($item->observacion) !== '') {
+                    $notaPedido = trim($item->observacion);
+                }
                 $extra = (float) DB::table('opciones_detalle_pedido')
                     ->where('detalle_id', $item->id)
                     ->selectRaw('COALESCE(SUM(cantidad * precio_unitario), 0) as total')
@@ -78,10 +95,20 @@ class CuentaClienteService
                 ];
             });
 
-            $despacho = DB::table('despachos')->where('pedido_id', $pedido->id)->first();
+            $despacho = DB::table('despachos as d')
+                ->leftJoin('zonas_reparto as zr', 'zr.id', '=', 'd.zona_id')
+                ->where('d.pedido_id', $pedido->id)
+                ->select(['d.*', 'zr.nombre as zona_nombre'])
+                ->first();
             $total = round($items->sum('line_total') + (float) ($despacho->tarifa_aplicada ?? 0), 2);
             $cuenta = DB::table('cuentas')->where('id', $pedido->cuenta_id)->first();
             $pagado = $cuenta !== null && $cuenta->estado === EstadoCuenta::Pagada->value;
+            $ultimoIntento = DB::table('pagos as pg')
+                ->join('intentos_pasarela as ip', 'ip.pago_id', '=', 'pg.id')
+                ->where('pg.cuenta_id', $pedido->cuenta_id)
+                ->orderByDesc('ip.id')
+                ->value('ip.estado');
+
             $estado = EstadoPedido::from((string) $pedido->estado);
             $estadoVista = match ($estado) {
                 EstadoPedido::Borrador, EstadoPedido::PendienteConfirmacion => 'Pendiente',
@@ -91,24 +118,36 @@ class CuentaClienteService
                 EstadoPedido::Cancelado, EstadoPedido::Rechazado => 'Cancelado',
             };
 
+            $pid = (int) $pedido->id;
+            $notasMeta = $preferencias['order_notes'][$pid] ?? null;
+            $telefonoMeta = $preferencias['order_phones'][$pid] ?? null;
+
             return [
-                'id' => (int) $pedido->id,
-                'order_number' => PedidoService::formatearNumero((int) $pedido->id),
+                'id' => $pid,
+                'order_number' => PedidoService::formatearNumero($pid),
                 'order_type' => match (ModalidadPedido::from((string) $pedido->modalidad)) {
                     ModalidadPedido::Delivery => 'Delivery',
                     ModalidadPedido::Recojo => 'Para llevar',
                     ModalidadPedido::Salon => 'Mesa',
                 },
+                'notes' => is_string($notasMeta) && $notasMeta !== '' ? $notasMeta : $notaPedido,
                 'status' => $estadoVista,
                 'has_dining_session' => $cuenta?->sesion_id !== null,
                 'payment_status' => $pagado ? 'Pagado' : 'Pendiente',
+                'payment_preference' => (string) ($preferencias['settings']['preferred_payment'] ?? 'Pago en efectivo'),
+                'online_payment_pending' => ! $pagado && $ultimoIntento === 'iniciado',
+                'online_payment_declined' => ! $pagado && $ultimoIntento === 'rechazado',
+                'latest_payment_attempt_status' => is_string($ultimoIntento) ? $ultimoIntento : null,
                 'created_at' => ApiRespuesta::fechaIso((string) $pedido->creado_en) ?? (string) $pedido->creado_en,
                 'subtotal' => round($items->sum('line_total'), 2),
                 'discount' => 0,
                 'total' => $total,
                 'items' => $items->all(),
+                'reviewed_product_ids' => array_values(array_unique($resenasPorPedido[$pid] ?? [])),
                 'delivery' => $despacho === null ? null : [
                     'address_line' => (string) $despacho->direccion_snapshot,
+                    'zone' => (string) ($despacho->zona_nombre ?? ''),
+                    'recipient_phone' => is_string($telefonoMeta) && $telefonoMeta !== '' ? $telefonoMeta : (string) ($cliente->telefono ?? ''),
                     'delivery_status' => (string) $despacho->estado,
                 ],
             ];
@@ -211,6 +250,70 @@ class CuentaClienteService
             ])
             ->all();
 
+        $catalogoPublico = app(CatalogoService::class)->catalogoPublico('web');
+        $productosPorId = [];
+        foreach (($catalogoPublico['products'] ?? []) as $prod) {
+            $productosPorId[(int) $prod['id']] = $prod;
+        }
+
+        $favoriteIds = $this->favoritosIds($preferencias, $productosPorId);
+        $favorites = array_values(array_filter(array_map(
+            static fn (int $pid): ?array => isset($productosPorId[$pid]) ? [
+                'id' => (int) $productosPorId[$pid]['id'],
+                'name' => (string) $productosPorId[$pid]['name'],
+                'category' => (string) ($productosPorId[$pid]['category'] ?? ''),
+                'description' => (string) ($productosPorId[$pid]['description'] ?? ''),
+                'price' => (float) ($productosPorId[$pid]['price'] ?? 0),
+                'image' => $productosPorId[$pid]['image'] ?? null,
+                'image_url' => $productosPorId[$pid]['image_url'] ?? ($productosPorId[$pid]['image'] ?? null),
+                'can_order' => (bool) ($productosPorId[$pid]['can_order'] ?? true),
+            ] : null,
+            $favoriteIds,
+        )));
+
+        $frecuentesRows = DB::table('detalles_pedido as dp')
+            ->join('pedidos as p', 'p.id', '=', 'dp.pedido_id')
+            ->where('p.cliente_id', $cliente->id)
+            ->whereNotIn('p.estado', [EstadoPedido::Cancelado->value, EstadoPedido::Rechazado->value])
+            ->groupBy('dp.variante_id')
+            ->selectRaw('dp.variante_id, COUNT(DISTINCT dp.pedido_id) as times_ordered, SUM(dp.cantidad) as total_quantity')
+            ->orderByDesc('total_quantity')
+            ->limit(6)
+            ->get();
+
+        $frequentProducts = [];
+        foreach ($frecuentesRows as $row) {
+            $vid = (int) $row->variante_id;
+            if (! isset($productosPorId[$vid])) {
+                continue;
+            }
+            $base = $productosPorId[$vid];
+            $frequentProducts[] = [
+                'id' => $vid,
+                'name' => (string) $base['name'],
+                'description' => (string) ($base['description'] ?? ''),
+                'price' => (float) ($base['price'] ?? 0),
+                'image' => $base['image'] ?? null,
+                'image_url' => $base['image_url'] ?? ($base['image'] ?? null),
+                'can_order' => (bool) ($base['can_order'] ?? true),
+                'times_ordered' => (int) $row->times_ordered,
+                'total_quantity' => (int) $row->total_quantity,
+            ];
+        }
+
+        $stats = [
+            'orders_count' => DB::table('pedidos')->where('cliente_id', $cliente->id)->count(),
+            'total_spent' => $this->importePagado((int) $cliente->id),
+            'active_reservations' => DB::table('reservas')
+                ->where('cliente_id', $cliente->id)
+                ->whereIn('estado', ['retenida', 'confirmada'])
+                ->count(),
+            'favorites_count' => count($favoriteIds),
+        ];
+
+        $loyalty = $this->construirFidelizacion((int) $cliente->id, $preferencias);
+        $tickets = $this->construirTicketsSoporte($cliente, $preferencias);
+
         return [
             'customer' => [
                 'id' => (int) $cliente->id,
@@ -223,28 +326,29 @@ class CuentaClienteService
                 'birth_date' => $preferencias['birth_date'] ?? null,
                 'avatar_url' => $preferencias['avatar_url'] ?? null,
                 'canal_contacto_preferido' => $cliente->canal_contacto_preferido,
+                'email_verified_at' => $preferencias['email_verified_at'] ?? null,
+                'phone_verified_at' => $preferencias['phone_verified_at'] ?? null,
             ],
-            'stats' => [
-                'orders_count' => DB::table('pedidos')->where('cliente_id', $cliente->id)->count(),
-                'total_spent' => $this->importePagado((int) $cliente->id),
-                'active_reservations' => DB::table('reservas')
-                    ->where('cliente_id', $cliente->id)
-                    ->whereIn('estado', ['retenida', 'confirmada'])
-                    ->count(),
-            ],
+            'stats' => $stats,
+            'orderStats' => $stats,
+            'activeReservationsCount' => $stats['active_reservations'],
             'orders' => $orders,
             'addresses' => $this->direcciones($cliente),
             'reservations' => $reservas,
-            'frequent_products' => [],
-            'favorites' => [],
-            'reviews' => [],
-            'tickets' => [],
-            'loyalty' => ['points_balance' => 0, 'lifetime_earned' => 0, 'lifetime_redeemed' => 0, 'tier' => '', 'points_to_next_tier' => 0, 'rewards' => [], 'redemptions' => [], 'transactions' => []],
+            'frequent_products' => $frequentProducts,
+            'favorite_ids' => $favoriteIds,
+            'favorites' => $favorites,
+            'reviews' => $resenasGuardadas,
+            'tickets' => $tickets,
+            'loyalty' => $loyalty,
+            'rewards' => $loyalty['rewards'],
+            'redemptions' => $loyalty['redemptions'],
+            'transactions' => $loyalty['transactions'],
             'consentimientos' => $consentimientos,
             'solicitudes_privacidad' => $solicitudesPrivacidad,
             'payment_methods' => array_values($preferencias['payment_methods'] ?? []),
             'niubiz_available' => $niubizDisponible,
-            'payment_method_options' => app(CatalogoService::class)->opcionesMetodosPago($niubizDisponible),
+            'payment_method_options' => $this->opcionesMetodosPagoCuenta($niubizDisponible),
             'preferences' => array_merge([
                 'show_notification_badge' => true,
                 'desktop_notifications' => false,
@@ -636,14 +740,19 @@ class CuentaClienteService
 
     /**
      * @param  array<string, mixed>  $input
-     * @return array{ok: bool, message: string}
+     * @return array{ok: bool, id: string, message: string}
      */
     public function guardarMetodoPago(array $input): array
     {
         $datos = Validator::make($input, [
             'id' => ['nullable', 'uuid'],
-            'type' => ['required', 'in:cash,card_pickup,card_delivery,cash_change,niubiz,yape'],
+            'type' => ['required', 'in:cash,cash_change,yape,plin,card,card_pickup,card_delivery,niubiz'],
             'label' => ['nullable', 'string', 'max:80'],
+            'holder_name' => ['nullable', 'string', 'max:100'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'brand' => ['nullable', 'string', 'max:30'],
+            'last4' => ['nullable', 'digits:4'],
+            'expiry' => ['nullable', 'string', 'max:10'],
             'notes' => ['nullable', 'string', 'max:160'],
             'change_amount' => ['nullable', 'numeric', 'min:0', 'max:500'],
             'is_default' => ['sometimes', 'boolean'],
@@ -665,17 +774,437 @@ class CuentaClienteService
         }
         $codigos = [
             'cash' => 'Pago en efectivo',
+            'cash_change' => 'Efectivo con vuelto',
+            'yape' => 'Yape / Plin',
+            'plin' => 'Yape / Plin',
+            'card' => 'Tarjeta guardada',
             'card_pickup' => 'Tarjeta al recoger',
             'card_delivery' => 'Tarjeta al repartidor',
-            'cash_change' => 'Efectivo con vuelto',
             'niubiz' => 'Niubiz',
-            'yape' => 'Yape / Plin',
         ];
-        $metodos[$id] = [...$datos, 'id' => $id, 'code' => $codigos[$datos['type']], 'is_default' => $predeterminado];
+        $etiquetasDefecto = [
+            'cash' => 'Efectivo exacto',
+            'cash_change' => isset($datos['change_amount']) && (float) $datos['change_amount'] > 0
+                ? 'Efectivo (vuelto de S/ '.(int) round((float) $datos['change_amount']).')'
+                : 'Efectivo con vuelto',
+            'yape' => 'Yape'.(! empty($datos['phone']) ? ' · '.$datos['phone'] : ''),
+            'plin' => 'Plin'.(! empty($datos['phone']) ? ' · '.$datos['phone'] : ''),
+            'card' => (! empty($datos['brand']) ? $datos['brand'] : 'Tarjeta').(! empty($datos['last4']) ? ' •••• '.$datos['last4'] : ''),
+            'card_pickup' => 'Tarjeta en local (POS)',
+            'card_delivery' => 'Tarjeta en delivery (POS)',
+            'niubiz' => 'Tarjeta online (Niubiz)',
+        ];
+        $etiquetaFinal = isset($datos['label']) && trim((string) $datos['label']) !== ''
+            ? trim((string) $datos['label'])
+            : $etiquetasDefecto[$datos['type']];
+
+        $metodos[$id] = [
+            ...$datos,
+            'id' => $id,
+            'label' => $etiquetaFinal,
+            'code' => $codigos[$datos['type']],
+            'is_default' => $predeterminado,
+        ];
         $preferencias['payment_methods'] = $metodos;
         $this->guardarMetadatos($cliente, $preferencias);
 
-        return ['ok' => true, 'message' => 'Preferencia de pago guardada.'];
+        return ['ok' => true, 'id' => $id, 'message' => 'Preferencia de pago guardada.'];
+    }
+
+    /**
+     * Alterna o fija un plato favorito sincronizado en la cuenta del cliente.
+     *
+     * @return array{ok: bool, favorited: bool, favorite_ids: list<int>, message: string}
+     */
+    public function alternarFavorito(int $productoId, ?bool $forzar = null): array
+    {
+        abort_if($productoId < 1, 422, 'Identificador de plato inválido.');
+        $existeVariante = DB::table('variantes_producto')->where('id', $productoId)->exists()
+            || DB::table('productos')->where('id', $productoId)->exists();
+        abort_unless($existeVariante, 404, 'El plato seleccionado no existe.');
+
+        $cliente = $this->cliente();
+        $preferencias = $this->preferencias($cliente);
+        $actuales = array_values(array_unique(array_map('intval', (array) ($preferencias['favorite_ids'] ?? []))));
+        $estaba = in_array($productoId, $actuales, true);
+        $debeQuedar = $forzar !== null ? $forzar : ! $estaba;
+
+        if ($debeQuedar && ! $estaba) {
+            $actuales[] = $productoId;
+        } elseif (! $debeQuedar && $estaba) {
+            $actuales = array_values(array_filter($actuales, static fn (int $id): bool => $id !== $productoId));
+        }
+
+        $preferencias['favorite_ids'] = $actuales;
+        $this->guardarMetadatos($cliente, $preferencias);
+
+        return [
+            'ok' => true,
+            'favorited' => $debeQuedar,
+            'favorite_ids' => $actuales,
+            'message' => $debeQuedar ? 'Plato guardado en tus favoritos.' : 'Plato retirado de tus favoritos.',
+        ];
+    }
+
+    /**
+     * Fusiona una lista de IDs favoritos locales con los favoritos de la cuenta en servidor.
+     *
+     * @param  array<int, mixed>  $ids
+     * @return array{ok: bool, favorite_ids: list<int>}
+     */
+    public function sincronizarFavoritos(array $ids): array
+    {
+        $cliente = $this->cliente();
+        $preferencias = $this->preferencias($cliente);
+        $entrantes = array_values(array_filter(
+            array_map('intval', $ids),
+            static fn (int $id): bool => $id > 0,
+        ));
+
+        if ($entrantes !== []) {
+            $validos = DB::table('variantes_producto')
+                ->whereIn('id', $entrantes)
+                ->pluck('id')
+                ->map(static fn (mixed $v): int => (int) $v)
+                ->all();
+            $combinados = array_values(array_unique([
+                ...array_map('intval', (array) ($preferencias['favorite_ids'] ?? [])),
+                ...$validos,
+            ]));
+            $preferencias['favorite_ids'] = $combinados;
+            $this->guardarMetadatos($cliente, $preferencias);
+        }
+
+        return [
+            'ok' => true,
+            'favorite_ids' => array_values(array_unique(array_map('intval', (array) ($preferencias['favorite_ids'] ?? [])))),
+        ];
+    }
+
+    /**
+     * Canjea una recompensa del Club DeSego descontando puntos acumulados.
+     *
+     * @return array{ok: bool, code: string, points_balance: int, message: string}
+     */
+    public function canjearRecompensa(int $rewardId): array
+    {
+        $cliente = $this->cliente();
+        $preferencias = $this->preferencias($cliente);
+        $fidelizacion = $this->construirFidelizacion((int) $cliente->id, $preferencias);
+        $recompensa = collect($fidelizacion['rewards'])->firstWhere('id', $rewardId);
+        abort_unless(is_array($recompensa), 404, 'La recompensa seleccionada no existe.');
+
+        $costo = (int) $recompensa['points_cost'];
+        if ((int) $fidelizacion['points_balance'] < $costo) {
+            throw ValidationException::withMessages([
+                'reward_id' => 'Aún no cuentas con suficientes puntos para canjear esta recompensa.',
+            ]);
+        }
+
+        $canjes = is_array($preferencias['loyalty_redemptions'] ?? null) ? $preferencias['loyalty_redemptions'] : [];
+        $codigo = 'CLUB-'.strtoupper(Str::random(6));
+        $nuevoId = count($canjes) + 1;
+        $canjes[] = [
+            'id' => $nuevoId,
+            'reward_id' => (int) $recompensa['id'],
+            'redemption_code' => $codigo,
+            'reward_name' => (string) $recompensa['name'],
+            'points_spent' => $costo,
+            'status' => 'Disponible',
+            'issued_at' => CarbonImmutable::now('UTC')->toIso8601String(),
+        ];
+
+        $preferencias['loyalty_redemptions'] = $canjes;
+        $this->guardarMetadatos($cliente, $preferencias);
+
+        return [
+            'ok' => true,
+            'code' => $codigo,
+            'points_balance' => (int) $fidelizacion['points_balance'] - $costo,
+            'message' => '¡Recompensa canjeada! Tu código es '.$codigo.'.',
+        ];
+    }
+
+    /**
+     * Registra la calificación y reseña de un plato pedido por el cliente.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{ok: bool, id: int, message: string}
+     */
+    public function guardarResena(array $input): array
+    {
+        $cliente = $this->cliente();
+        $datos = Validator::make($input, [
+            'order_id' => ['required', 'integer', 'min:1'],
+            'product_id' => ['required', 'integer', 'min:1'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['required', 'string', 'min:4', 'max:500'],
+        ])->validate();
+
+        $pedido = DB::table('pedidos')
+            ->where('id', (int) $datos['order_id'])
+            ->where('cliente_id', $cliente->id)
+            ->first();
+        abort_unless($pedido !== null, 404, 'El pedido indicado no pertenece a tu cuenta.');
+
+        $nombrePlato = (string) (DB::table('detalles_pedido')
+            ->where('pedido_id', $pedido->id)
+            ->where('variante_id', (int) $datos['product_id'])
+            ->value('descripcion_snapshot')
+            ?? DB::table('productos as p')
+                ->join('variantes_producto as vp', 'vp.producto_id', '=', 'p.id')
+                ->where('vp.id', (int) $datos['product_id'])
+                ->value('p.nombre')
+            ?? 'Plato DeSego');
+
+        $preferencias = $this->preferencias($cliente);
+        $resenas = $this->resenasNormalizadas($preferencias);
+        $nuevoId = ($resenas !== [] ? max(array_column($resenas, 'id')) : 0) + 1;
+
+        array_unshift($resenas, [
+            'id' => $nuevoId,
+            'order_id' => (int) $datos['order_id'],
+            'product_id' => (int) $datos['product_id'],
+            'product_name' => $nombrePlato,
+            'rating' => (int) $datos['rating'],
+            'comment' => trim((string) $datos['comment']),
+            'status' => 'Publicada',
+            'created_at' => CarbonImmutable::now('UTC')->toIso8601String(),
+        ]);
+
+        $preferencias['reviews'] = array_slice($resenas, 0, 100);
+        $this->guardarMetadatos($cliente, $preferencias);
+
+        return ['ok' => true, 'id' => $nuevoId, 'message' => '¡Gracias por compartir tu reseña!'];
+    }
+
+    /**
+     * Crea un ticket de soporte vinculado a una conversación de atención humana para seguimiento en Web, App y Admin.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{ok: bool, id: int, ticket_number: string, message: string}
+     */
+    public function crearTicketSoporte(array $input, string $canalOrigen = 'web'): array
+    {
+        $cliente = $this->cliente();
+        $datos = Validator::make($input, [
+            'subject' => ['required', 'string', 'min:4', 'max:180'],
+            'category' => ['required', 'in:orders,reservations,loyalty,billing,access,other'],
+            'priority' => ['nullable', 'in:low,normal,high'],
+            'message' => ['required', 'string', 'min:5', 'max:2000'],
+        ])->validate();
+
+        $ahoraUtc = CarbonImmutable::now('UTC');
+        $canal = $canalOrigen === 'app' ? Canal::App->value : Canal::Web->value;
+
+        $conversacionId = DB::transaction(function () use ($cliente, $datos, $ahoraUtc, $canal): int {
+            $cid = (int) DB::table('conversaciones')->insertGetId([
+                'cliente_id' => $cliente->id,
+                'canal' => $canal,
+                'estado' => EstadoConversacion::Derivada->value,
+                'asignado_a' => null,
+                'iniciada_en' => $ahoraUtc,
+            ]);
+
+            DB::table('mensajes')->insert([
+                'conversacion_id' => $cid,
+                'autor_tipo' => AutorMensaje::Cliente->value,
+                'contenido' => '['.strtoupper((string) $datos['category']).'] '.trim((string) $datos['subject']).":\n".trim((string) $datos['message']),
+                'autor_usuario_id' => $cliente->usuario_id ? (int) $cliente->usuario_id : null,
+                'id_externo' => null,
+                'enviado_en' => $ahoraUtc,
+            ]);
+
+            return $cid;
+        });
+
+        $preferencias = $this->preferencias($cliente);
+        $tickets = is_array($preferencias['support_tickets'] ?? null) ? $preferencias['support_tickets'] : [];
+        $numero = 'SOP-'.str_pad((string) $conversacionId, 5, '0', STR_PAD_LEFT);
+        array_unshift($tickets, [
+            'id' => $conversacionId,
+            'conversacion_id' => $conversacionId,
+            'ticket_number' => $numero,
+            'subject' => trim((string) $datos['subject']),
+            'category' => (string) $datos['category'],
+            'priority' => (string) ($datos['priority'] ?? 'normal'),
+            'created_at' => $ahoraUtc->toIso8601String(),
+        ]);
+        $preferencias['support_tickets'] = array_slice($tickets, 0, 50);
+        $this->guardarMetadatos($cliente, $preferencias);
+
+        return [
+            'ok' => true,
+            'id' => $conversacionId,
+            'ticket_number' => $numero,
+            'message' => 'Solicitud de soporte registrada correctamente.',
+        ];
+    }
+
+    /**
+     * Agrega una respuesta del cliente a un ticket de soporte existente.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{ok: bool, message: string}
+     */
+    public function responderTicketSoporte(int $ticketId, array $input): array
+    {
+        $cliente = $this->cliente();
+        $datos = Validator::make($input, [
+            'message' => ['required', 'string', 'min:2', 'max:2000'],
+        ])->validate();
+
+        $conv = DB::table('conversaciones')
+            ->where('id', $ticketId)
+            ->where('cliente_id', $cliente->id)
+            ->first();
+        abort_unless($conv !== null, 404, 'Solicitud de soporte no encontrada.');
+
+        DB::transaction(function () use ($conv, $cliente, $datos): void {
+            if ($conv->estado === EstadoConversacion::Cerrada->value || $conv->estado === EstadoConversacion::Bot->value) {
+                DB::table('conversaciones')->where('id', $conv->id)->update([
+                    'estado' => EstadoConversacion::Derivada->value,
+                ]);
+            }
+
+            DB::table('mensajes')->insert([
+                'conversacion_id' => $conv->id,
+                'autor_tipo' => AutorMensaje::Cliente->value,
+                'contenido' => trim((string) $datos['message']),
+                'autor_usuario_id' => $cliente->usuario_id ? (int) $cliente->usuario_id : null,
+                'id_externo' => null,
+                'enviado_en' => CarbonImmutable::now('UTC'),
+            ]);
+        });
+
+        return ['ok' => true, 'message' => 'Respuesta enviada al equipo de soporte.'];
+    }
+
+    /**
+     * Permite al cliente actualizar notas o dirección de entrega de un pedido aún pendiente.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array{ok: bool, message: string}
+     */
+    public function modificarPedidoPendiente(int $pedidoId, array $input): array
+    {
+        $cliente = $this->cliente();
+        $datos = Validator::make($input, [
+            'notes' => ['nullable', 'string', 'max:300'],
+            'recipient_phone' => ['nullable', 'string', 'max:30'],
+            'address_line' => ['nullable', 'string', 'min:5', 'max:255'],
+            'district' => ['nullable', 'string', 'max:100'],
+        ])->validate();
+
+        $pedido = DB::table('pedidos')
+            ->where('id', $pedidoId)
+            ->where('cliente_id', $cliente->id)
+            ->first();
+        abort_unless($pedido !== null, 404, 'Pedido no encontrado.');
+        abort_unless(
+            in_array((string) $pedido->estado, [EstadoPedido::Borrador->value, EstadoPedido::PendienteConfirmacion->value], true),
+            409,
+            'Solo puedes modificar pedidos que aún no entraron a cocina.',
+        );
+
+        $preferencias = $this->preferencias($cliente);
+        if (array_key_exists('notes', $datos)) {
+            $nota = trim((string) ($datos['notes'] ?? ''));
+            $preferencias['order_notes'][$pedidoId] = $nota;
+            $primerDetalleId = DB::table('detalles_pedido')->where('pedido_id', $pedidoId)->orderBy('id')->value('id');
+            if ($primerDetalleId !== null) {
+                DB::table('detalles_pedido')->where('id', $primerDetalleId)->update([
+                    'observacion' => $nota !== '' ? $nota : null,
+                ]);
+            }
+        }
+
+        if (! empty($datos['recipient_phone'])) {
+            $preferencias['order_phones'][$pedidoId] = trim((string) $datos['recipient_phone']);
+        }
+
+        if ($pedido->modalidad === ModalidadPedido::Delivery->value && ! empty($datos['address_line'])) {
+            $direccionCompleta = trim((string) $datos['address_line']);
+            if (! empty($datos['district']) && ! str_contains(mb_strtolower($direccionCompleta), mb_strtolower((string) $datos['district']))) {
+                $direccionCompleta .= ', '.trim((string) $datos['district']);
+            }
+            DB::table('despachos')->where('pedido_id', $pedidoId)->update([
+                'direccion_snapshot' => mb_substr($direccionCompleta, 0, 250),
+            ]);
+        }
+
+        $this->guardarMetadatos($cliente, $preferencias);
+
+        return ['ok' => true, 'message' => 'Datos del pedido actualizados correctamente.'];
+    }
+
+    /**
+     * Genera y envía un código OTP de verificación de contacto (correo o teléfono) para la cuenta del cliente.
+     *
+     * @return array{ok: bool, message: string, dev_code: ?string}
+     */
+    public function enviarVerificacionContacto(string $canal = 'email'): array
+    {
+        $cliente = $this->cliente();
+        $canalLimpio = $canal === 'phone' ? 'phone' : 'email';
+        $destino = $canalLimpio === 'phone' ? trim((string) ($cliente->telefono ?? '')) : trim((string) ($cliente->correo ?? ''));
+        abort_if($destino === '', 422, 'Primero guarda un '.($canalLimpio === 'phone' ? 'teléfono' : 'correo').' válido en tu perfil.');
+
+        $codigo = (string) random_int(100000, 999999);
+        Cache::put(
+            "desego:verify:{$canalLimpio}:{$cliente->id}",
+            ['hash' => Hash::make($codigo), 'attempts' => 0],
+            now()->addMinutes(15),
+        );
+
+        if ($canalLimpio === 'email' && ! app()->environment('testing')) {
+            try {
+                Mail::raw(
+                    "Tu código de verificación de cuenta DESEGO Cevichería es: {$codigo}. Vence en 15 minutos.",
+                    static function ($mail) use ($destino): void {
+                        $mail->to($destino)->subject('Código de verificación · DESEGO Cevichería');
+                    },
+                );
+            } catch (Throwable) {
+                // En entorno local sin SMTP alcanzable se permite continuar con dev_code.
+            }
+        }
+
+        return [
+            'ok' => true,
+            'message' => 'Código de verificación enviado.',
+            'dev_code' => app()->environment('local', 'testing') ? $codigo : null,
+        ];
+    }
+
+    /**
+     * Confirma el código OTP de verificación de correo o teléfono del cliente.
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public function confirmarVerificacionContacto(string $canal, string $codigo): array
+    {
+        $cliente = $this->cliente();
+        $canalLimpio = $canal === 'phone' ? 'phone' : 'email';
+        $cacheKey = "desego:verify:{$canalLimpio}:{$cliente->id}";
+        $registro = Cache::get($cacheKey);
+
+        if (! is_array($registro) || ! isset($registro['hash']) || ! Hash::check(trim($codigo), (string) $registro['hash'])) {
+            throw ValidationException::withMessages([
+                'code' => 'El código ingresado no es válido o ha expirado.',
+            ]);
+        }
+
+        Cache::forget($cacheKey);
+        $preferencias = $this->preferencias($cliente);
+        $campo = $canalLimpio === 'phone' ? 'phone_verified_at' : 'email_verified_at';
+        $preferencias[$campo] = CarbonImmutable::now('UTC')->toIso8601String();
+        $this->guardarMetadatos($cliente, $preferencias);
+
+        return [
+            'ok' => true,
+            'message' => $canalLimpio === 'phone' ? 'Teléfono verificado correctamente.' : 'Correo electrónico verificado correctamente.',
+        ];
     }
 
     /**
@@ -1066,5 +1595,348 @@ class CuentaClienteService
         $preferencias = json_decode((string) ($cliente->preferencias_declaradas ?? ''), true);
 
         return is_array($preferencias) ? $preferencias : [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $preferencias
+     * @param  array<int, array<string, mixed>>  $productosPorId
+     * @return list<int>
+     */
+    private function favoritosIds(array $preferencias, array $productosPorId): array
+    {
+        $ids = array_values(array_unique(array_map('intval', (array) ($preferencias['favorite_ids'] ?? []))));
+
+        return array_values(array_filter(
+            $ids,
+            static fn (int $id): bool => $id > 0 && ($productosPorId === [] || isset($productosPorId[$id])),
+        ));
+    }
+
+    /**
+     * @param  array<string, mixed>  $preferencias
+     * @return list<array<string, mixed>>
+     */
+    private function resenasNormalizadas(array $preferencias): array
+    {
+        $raw = $preferencias['reviews'] ?? [];
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        return array_values(array_filter($raw, static fn (mixed $r): bool => is_array($r) && isset($r['id'])));
+    }
+
+    /**
+     * @param  array<string, mixed>  $preferencias
+     * @return array<string, mixed>
+     */
+    private function construirFidelizacion(int $clienteId, array $preferencias): array
+    {
+        $catalogoRecompensas = [
+            [
+                'id' => 1,
+                'reward_code' => 'CHICHA30',
+                'name' => 'Vaso de Chicha Morada',
+                'description' => 'Chicha morada artesanal de maíz morado con limón fresco.',
+                'reward_type' => 'product',
+                'points_cost' => 30,
+                'discount_amount' => 8.0,
+            ],
+            [
+                'id' => 2,
+                'reward_code' => 'DESC10',
+                'name' => 'Vale de S/ 10.00 en carta',
+                'description' => 'Descuento directo aplicable en tu próximo pedido web o en salón.',
+                'reward_type' => 'discount',
+                'points_cost' => 50,
+                'discount_amount' => 10.0,
+            ],
+            [
+                'id' => 3,
+                'reward_code' => 'TIGRE80',
+                'name' => 'Leche de Tigre Clásica',
+                'description' => 'Concentrado marino al limón recién exprimido con cancha y choclo.',
+                'reward_type' => 'product',
+                'points_cost' => 80,
+                'discount_amount' => 18.0,
+            ],
+            [
+                'id' => 4,
+                'reward_code' => 'DESC25',
+                'name' => 'Vale de S/ 25.00 Marina',
+                'description' => 'Ideal para rondas, dúos o tríos marinos en familia.',
+                'reward_type' => 'discount',
+                'points_cost' => 120,
+                'discount_amount' => 25.0,
+            ],
+        ];
+
+        $pagosRows = DB::table('pagos as pg')
+            ->join('cuentas as cu', 'cu.id', '=', 'pg.cuenta_id')
+            ->where('cu.cliente_id', $clienteId)
+            ->where('pg.estado', EstadoPago::Aprobado->value)
+            ->orderBy('pg.id')
+            ->get(['pg.id', 'pg.monto', 'pg.creado_en', 'pg.pedido_id']);
+
+        $eventos = [];
+        foreach ($pagosRows as $pg) {
+            $pts = (int) floor(((float) $pg->monto) / 10);
+            if ($pts <= 0) {
+                continue;
+            }
+            $eventos[] = [
+                'type' => 'earn',
+                'delta' => $pts,
+                'description' => $pg->pedido_id
+                    ? 'Consumo en pedido '.PedidoService::formatearNumero((int) $pg->pedido_id)
+                    : 'Consumo pagado en DESEGO',
+                'created_at' => ApiRespuesta::fechaIso((string) $pg->creado_en) ?? (string) $pg->creado_en,
+            ];
+        }
+
+        $canjesGuardados = is_array($preferencias['loyalty_redemptions'] ?? null) ? $preferencias['loyalty_redemptions'] : [];
+        $redemptions = [];
+        foreach ($canjesGuardados as $idx => $c) {
+            if (! is_array($c)) {
+                continue;
+            }
+            $gasto = max(0, (int) ($c['points_spent'] ?? 0));
+            $emitido = (string) ($c['issued_at'] ?? CarbonImmutable::now('UTC')->toIso8601String());
+            $redemptions[] = [
+                'id' => (int) ($c['id'] ?? ($idx + 1)),
+                'redemption_code' => (string) ($c['redemption_code'] ?? ''),
+                'points_spent' => $gasto,
+                'status' => (string) ($c['status'] ?? 'Disponible'),
+                'reward_name' => (string) ($c['reward_name'] ?? 'Recompensa Club'),
+                'issued_at' => $emitido,
+                'used_at' => $c['used_at'] ?? null,
+            ];
+            if ($gasto > 0) {
+                $eventos[] = [
+                    'type' => 'redeem',
+                    'delta' => -$gasto,
+                    'description' => 'Canje: '.($c['reward_name'] ?? 'Recompensa').' ('.($c['redemption_code'] ?? '').')',
+                    'created_at' => $emitido,
+                ];
+            }
+        }
+
+        usort($eventos, static fn (array $a, array $b): int => strcmp((string) $a['created_at'], (string) $b['created_at']));
+
+        $saldo = 0;
+        $ganados = 0;
+        $canjeados = 0;
+        $transacciones = [];
+        foreach ($eventos as $i => $ev) {
+            $delta = (int) $ev['delta'];
+            if ($delta > 0) {
+                $ganados += $delta;
+            } else {
+                $canjeados += abs($delta);
+            }
+            $saldo = max(0, $saldo + $delta);
+            $transacciones[] = [
+                'id' => $i + 1,
+                'transaction_type' => (string) $ev['type'],
+                'points_delta' => $delta,
+                'balance_after' => $saldo,
+                'description' => (string) $ev['description'],
+                'created_at' => (string) $ev['created_at'],
+            ];
+        }
+
+        $transacciones = array_reverse($transacciones);
+        $redemptions = array_reverse($redemptions);
+
+        if ($ganados >= 150) {
+            $tier = 'Oro';
+            $nextTier = null;
+            $pointsToNext = 0;
+        } elseif ($ganados >= 50) {
+            $tier = 'Plata';
+            $nextTier = 'Oro';
+            $pointsToNext = 150 - $ganados;
+        } else {
+            $tier = 'Bronce';
+            $nextTier = 'Plata';
+            $pointsToNext = 50 - $ganados;
+        }
+
+        return [
+            'points_balance' => $saldo,
+            'lifetime_earned' => $ganados,
+            'lifetime_redeemed' => $canjeados,
+            'tier' => $tier,
+            'next_tier' => $nextTier,
+            'points_to_next_tier' => $pointsToNext,
+            'points_to_next' => $pointsToNext,
+            'rewards' => $catalogoRecompensas,
+            'redemptions' => $redemptions,
+            'transactions' => $transacciones,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $preferencias
+     * @return list<array<string, mixed>>
+     */
+    private function construirTicketsSoporte(object $cliente, array $preferencias): array
+    {
+        $guardados = is_array($preferencias['support_tickets'] ?? null) ? $preferencias['support_tickets'] : [];
+        if ($guardados === []) {
+            return [];
+        }
+
+        $salida = [];
+        foreach ($guardados as $t) {
+            if (! is_array($t) || empty($t['conversacion_id'])) {
+                continue;
+            }
+            $cid = (int) $t['conversacion_id'];
+            $conv = DB::table('conversaciones')->where('id', $cid)->where('cliente_id', $cliente->id)->first();
+            if ($conv === null) {
+                continue;
+            }
+
+            $mensajesRows = DB::table('mensajes')
+                ->where('conversacion_id', $cid)
+                ->orderBy('id')
+                ->limit(50)
+                ->get();
+
+            $mensajes = $mensajesRows->map(static fn (object $m): array => [
+                'id' => (int) $m->id,
+                'author_name' => $m->autor_tipo === AutorMensaje::Cliente->value
+                    ? (string) $cliente->nombre
+                    : ($m->autor_tipo === AutorMensaje::Agente->value ? 'Asesor DESEGO' : 'Atención DESEGO'),
+                'message' => (string) $m->contenido,
+                'is_customer_message' => $m->autor_tipo === AutorMensaje::Cliente->value,
+                'created_at' => ApiRespuesta::fechaIso((string) $m->enviado_en),
+            ])->all();
+
+            $estadoTicket = match ((string) $conv->estado) {
+                EstadoConversacion::Cerrada->value => 'Cerrado',
+                EstadoConversacion::AtencionHumana->value => 'En atención',
+                default => 'Abierto',
+            };
+
+            $salida[] = [
+                'id' => $cid,
+                'ticket_number' => (string) ($t['ticket_number'] ?? ('SOP-'.str_pad((string) $cid, 5, '0', STR_PAD_LEFT))),
+                'subject' => (string) ($t['subject'] ?? 'Consulta de soporte'),
+                'category' => (string) ($t['category'] ?? 'other'),
+                'priority' => (string) ($t['priority'] ?? 'normal'),
+                'status' => $estadoTicket,
+                'created_at' => (string) ($t['created_at'] ?? ApiRespuesta::fechaIso((string) $conv->iniciada_en)),
+                'messages' => $mensajes,
+            ];
+        }
+
+        return $salida;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function opcionesMetodosPagoCuenta(bool $niubizDisponible): array
+    {
+        return [
+            [
+                'type' => 'cash',
+                'code' => 'Pago en efectivo',
+                'title' => 'Efectivo exacto',
+                'label' => 'Efectivo exacto',
+                'scope_label' => 'Al recibir o en caja',
+                'description' => 'Pago en soles sin necesidad de vuelto al recibir o recoger tu pedido.',
+                'modalities' => ['delivery', 'recojo'],
+                'requires_change_amount' => false,
+                'available' => true,
+                'online' => false,
+            ],
+            [
+                'type' => 'cash_change',
+                'code' => 'Efectivo con vuelto',
+                'title' => 'Efectivo con vuelto',
+                'label' => 'Efectivo con vuelto',
+                'scope_label' => 'Entrega a domicilio',
+                'description' => 'Llevamos tu vuelto exacto indicando con qué billete pagarás.',
+                'modalities' => ['delivery'],
+                'requires_change_amount' => true,
+                'available' => true,
+                'online' => false,
+            ],
+            [
+                'type' => 'yape',
+                'code' => 'Yape / Plin',
+                'title' => 'Yape',
+                'label' => 'Yape',
+                'scope_label' => 'Billetera móvil',
+                'description' => 'Pago rápido desde tu celular afiliado a Yape.',
+                'modalities' => ['delivery', 'recojo'],
+                'requires_change_amount' => false,
+                'available' => true,
+                'online' => false,
+            ],
+            [
+                'type' => 'plin',
+                'code' => 'Yape / Plin',
+                'title' => 'Plin',
+                'label' => 'Plin',
+                'scope_label' => 'Billetera móvil',
+                'description' => 'Pago rápido desde tu celular afiliado a Plin.',
+                'modalities' => ['delivery', 'recojo'],
+                'requires_change_amount' => false,
+                'available' => true,
+                'online' => false,
+            ],
+            [
+                'type' => 'card',
+                'code' => 'Tarjeta guardada',
+                'title' => 'Referencia de tarjeta',
+                'label' => 'Tarjeta (últimos 4 dígitos)',
+                'scope_label' => 'Preferencia rápida',
+                'description' => 'Guarda solo marca, titular y últimos 4 dígitos para identificar tu medio preferido.',
+                'modalities' => ['delivery', 'recojo'],
+                'requires_change_amount' => false,
+                'available' => true,
+                'online' => false,
+            ],
+            [
+                'type' => 'card_delivery',
+                'code' => 'Tarjeta al repartidor',
+                'title' => 'Tarjeta con POS (Delivery)',
+                'label' => 'POS a domicilio',
+                'scope_label' => 'POS inalámbrico',
+                'description' => 'El repartidor lleva un terminal POS para cobrar en tu puerta.',
+                'modalities' => ['delivery'],
+                'requires_change_amount' => false,
+                'available' => true,
+                'online' => false,
+            ],
+            [
+                'type' => 'card_pickup',
+                'code' => 'Tarjeta al recoger',
+                'title' => 'Tarjeta en local (Recojo)',
+                'label' => 'POS en caja',
+                'scope_label' => 'POS en local',
+                'description' => 'Paga con tarjeta de débito o crédito directamente en caja.',
+                'modalities' => ['recojo'],
+                'requires_change_amount' => false,
+                'available' => true,
+                'online' => false,
+            ],
+            [
+                'type' => 'niubiz',
+                'code' => 'Niubiz',
+                'title' => 'Tarjeta en línea (Niubiz)',
+                'label' => 'Pasarela online Niubiz',
+                'scope_label' => 'Pago web seguro 3DS',
+                'description' => 'Pago en línea con tarjeta Visa o Mastercard validado al instante.',
+                'modalities' => ['delivery', 'recojo'],
+                'requires_change_amount' => false,
+                'available' => $niubizDisponible,
+                'online' => true,
+            ],
+        ];
     }
 }
