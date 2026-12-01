@@ -7,7 +7,7 @@ import React, {
     useState,
 } from "react";
 import type { ReactNode } from "react";
-import { Head, Link, usePage } from "@inertiajs/react";
+import { Head, Link, router, usePage } from "@inertiajs/react";
 import {
     ArrowUpRight,
     ArrowRight,
@@ -89,13 +89,15 @@ type StoreCatalog = {
         min_subtotal?: number | string;
     }>;
     is_open_now?: boolean;
+    favorite_ids?: number[];
     customer_profile?: {
+        id?: number;
         name?: string;
         email?: string;
         phone?: string;
         preferred_payment?: string;
         saved_payment_methods?: Array<{
-            id: number;
+            id: number | string;
             code: string;
             is_default?: boolean;
             change_amount?: number | string;
@@ -249,6 +251,7 @@ export default function Store({
         business_hours: businessHours = [],
         promotions = [],
         is_open_now: isOpenNow = true,
+        favorite_ids: serverFavoriteIds,
         customer_profile: customerProfile = null,
         customer_addresses: customerAddresses = [],
         payment_methods: paymentMethods = [
@@ -258,6 +261,9 @@ export default function Store({
         ],
         services = {},
     } = catalog || {};
+    const isCustomerLoggedIn = Boolean(
+        customerProfile?.id || auth?.user?.cliente_id,
+    );
 
     const cart = useCart(products);
     const [cartOpen, setCartOpen] = useState(false);
@@ -286,7 +292,10 @@ export default function Store({
                 "1",
     );
     const [query, setQuery] = useState("");
-    const [favorites, setFavorites] = useState(() => {
+    const [favorites, setFavorites] = useState<number[]>(() => {
+        if (Array.isArray(serverFavoriteIds)) {
+            return serverFavoriteIds.map(Number).filter((n) => n > 0);
+        }
         try {
             const raw = JSON.parse(
                 localStorage.getItem("desego.favorites.v1") || "[]",
@@ -296,6 +305,107 @@ export default function Store({
             return [];
         }
     });
+    const guestFavoritesMergedRef = useRef(false);
+    const lastStoreSyncAtRef = useRef(0);
+
+    useEffect(() => {
+        if (!isCustomerLoggedIn || !Array.isArray(serverFavoriteIds)) {
+            return;
+        }
+        const normalizedServer = serverFavoriteIds
+            .map(Number)
+            .filter((n) => Number.isInteger(n) && n > 0);
+
+        if (!guestFavoritesMergedRef.current) {
+            guestFavoritesMergedRef.current = true;
+            let localIds: number[] = [];
+            try {
+                const raw = JSON.parse(
+                    localStorage.getItem("desego.favorites.v1") || "[]",
+                );
+                if (Array.isArray(raw)) {
+                    localIds = raw
+                        .map(Number)
+                        .filter((n) => Number.isInteger(n) && n > 0);
+                }
+            } catch {}
+
+            const unsyncedLocal = localIds.filter(
+                (id) => !normalizedServer.includes(id),
+            );
+            if (unsyncedLocal.length > 0) {
+                const merged = [
+                    ...new Set([...normalizedServer, ...unsyncedLocal]),
+                ];
+                setFavorites(merged);
+                try {
+                    localStorage.setItem(
+                        "desego.favorites.v1",
+                        JSON.stringify(merged),
+                    );
+                } catch {}
+                const csrfToken =
+                    document.querySelector<HTMLMetaElement>(
+                        'meta[name="csrf-token"]',
+                    )?.content || "";
+                void fetch("/cuenta/favoritos/sincronizar", {
+                    method: "POST",
+                    headers: {
+                        Accept: "application/json",
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": csrfToken,
+                    },
+                    body: JSON.stringify({ favorite_ids: merged }),
+                })
+                    .then((res) => (res.ok ? res.json() : null))
+                    .then((data) => {
+                        if (Array.isArray(data?.favorite_ids)) {
+                            const synced = data.favorite_ids.map(Number);
+                            setFavorites(synced);
+                            try {
+                                localStorage.setItem(
+                                    "desego.favorites.v1",
+                                    JSON.stringify(synced),
+                                );
+                            } catch {}
+                        }
+                    })
+                    .catch(() => {});
+                return;
+            }
+        }
+
+        setFavorites(normalizedServer);
+        try {
+            localStorage.setItem(
+                "desego.favorites.v1",
+                JSON.stringify(normalizedServer),
+            );
+        } catch {}
+    }, [isCustomerLoggedIn, serverFavoriteIds]);
+
+    useEffect(() => {
+        if (!isCustomerLoggedIn) {
+            return;
+        }
+        const syncFromServer = () => {
+            if (document.visibilityState !== "visible") {
+                return;
+            }
+            const now = Date.now();
+            if (now - lastStoreSyncAtRef.current < 6000) {
+                return;
+            }
+            lastStoreSyncAtRef.current = now;
+            router.reload({ only: ["catalog"] });
+        };
+        window.addEventListener("focus", syncFromServer);
+        document.addEventListener("visibilitychange", syncFromServer);
+        return () => {
+            window.removeEventListener("focus", syncFromServer);
+            document.removeEventListener("visibilitychange", syncFromServer);
+        };
+    }, [isCustomerLoggedIn]);
 
     const [selectedProduct, setSelectedProduct] = useState<StoreProduct | null>(
         null,
@@ -631,10 +741,51 @@ export default function Store({
         try {
             localStorage.setItem("desego.favorites.v1", JSON.stringify(next));
         } catch {
-            showToast("Tu navegador no permitió guardar este favorito.");
-            return;
+            if (!isCustomerLoggedIn) {
+                showToast("Tu navegador no permitió guardar este favorito.");
+                return;
+            }
         }
         setFavorites(next);
+
+        if (isCustomerLoggedIn) {
+            showToast(
+                `${product.name} ${
+                    exists
+                        ? "se quitó de tus favoritos."
+                        : "se guardó en tus favoritos."
+                }`,
+            );
+            const csrfToken =
+                document.querySelector<HTMLMetaElement>(
+                    'meta[name="csrf-token"]',
+                )?.content || "";
+            void fetch(`/cuenta/favoritos/${pid}`, {
+                method: "PUT",
+                headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": csrfToken,
+                },
+                body: JSON.stringify({ favorited: !exists }),
+            })
+                .then((res) => (res.ok ? res.json() : null))
+                .then((data) => {
+                    if (Array.isArray(data?.favorite_ids)) {
+                        const synced = data.favorite_ids.map(Number);
+                        setFavorites(synced);
+                        try {
+                            localStorage.setItem(
+                                "desego.favorites.v1",
+                                JSON.stringify(synced),
+                            );
+                        } catch {}
+                    }
+                })
+                .catch(() => {});
+            return;
+        }
+
         showToast(
             `${product.name} ${
                 exists

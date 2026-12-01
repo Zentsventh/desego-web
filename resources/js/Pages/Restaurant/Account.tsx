@@ -26,6 +26,12 @@ import {
     Sparkles,
     Truck,
     Receipt,
+    Gift,
+    Star,
+    CircleHelp,
+    Send,
+    Copy,
+    Mail,
 } from "../../Components/Restaurant/Icons";
 import {
     Pencil,
@@ -55,6 +61,12 @@ const ACCOUNT_SECTIONS = [
         "Historial, seguimiento en vivo y constancias",
     ],
     [
+        "loyalty",
+        "Club DeSego",
+        Award,
+        "Puntos acumulados, nivel y canje de recompensas",
+    ],
+    [
         "reservations",
         "Mis reservas",
         CalendarDays,
@@ -73,10 +85,28 @@ const ACCOUNT_SECTIONS = [
         "Tarjetas, billeteras Yape / Plin y medio preferido",
     ],
     [
+        "favorites",
+        "Favoritos",
+        Heart,
+        "Tus platos preferidos sincronizados en web y app",
+    ],
+    [
+        "reviews",
+        "Mis reseñas",
+        Star,
+        "Califica tus pedidos y consulta tus opiniones",
+    ],
+    [
+        "support",
+        "Ayuda y soporte",
+        CircleHelp,
+        "Consultas directas y atención personalizada",
+    ],
+    [
         "profile",
         "Mi perfil",
         UserRound,
-        "Datos personales, seguridad y privacidad",
+        "Datos personales, DNI/RUC, seguridad y privacidad",
     ],
 ] as const;
 
@@ -114,7 +144,17 @@ const ORDER_STEPS_LOCAL = ["Pendiente", "Preparando", "Listo", "Entregado"];
 
 export default function Account({ account }: AccountPageProps) {
     const { flash, auth } = usePage<AccountPageProps>().props;
-    const [tab, setTab] = useState<string>("orders");
+    const [tab, setTab] = useState<string>(() => {
+        if (typeof window === "undefined") {
+            return "orders";
+        }
+        const fromUrl = new URLSearchParams(window.location.search)
+            .get("seccion")
+            ?.trim();
+        return ACCOUNT_SECTIONS.some(([k]) => k === fromUrl)
+            ? (fromUrl as string)
+            : "orders";
+    });
     const [navigationOpen, setNavigationOpen] = useState(false);
     const mobileMenuRef = useRef<HTMLDialogElement>(null);
     const pillRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -238,6 +278,43 @@ export default function Account({ account }: AccountPageProps) {
         notes: "",
     });
 
+    // Modify Pending Order Modal (synced with desego-app)
+    const [modifyOrderModal, setModifyOrderModal] =
+        useState<AccountOrder | null>(null);
+    const modifyOrderForm = useForm({
+        notes: "",
+        recipient_phone: "",
+        address_line: "",
+        district: "Ate",
+    });
+
+    const openModifyOrder = (order: AccountOrder): void => {
+        modifyOrderForm.clearErrors();
+        modifyOrderForm.setData({
+            notes: order.notes || "",
+            recipient_phone:
+                order.delivery?.recipient_phone ||
+                (account.customer.phone || "").replace(/\D/g, "").slice(0, 9),
+            address_line: order.delivery?.address_line || "",
+            district: order.delivery?.zone || "Ate",
+        });
+        setModifyOrderModal(order);
+    };
+
+    const submitModifyOrder = (e: React.FormEvent<HTMLFormElement>): void => {
+        e.preventDefault();
+        if (!modifyOrderModal) {
+            return;
+        }
+        modifyOrderForm.post(
+            `/cuenta/pedidos/${modifyOrderModal.id}/modificar`,
+            {
+                preserveScroll: true,
+                onSuccess: () => setModifyOrderModal(null),
+            },
+        );
+    };
+
     // Profile Form
     const profile = useForm<{
         name: string;
@@ -245,6 +322,7 @@ export default function Account({ account }: AccountPageProps) {
         document_type: string;
         document_number: string;
         birth_date: string;
+        canal_contacto_preferido: string;
         avatar: File | null;
     }>({
         name: account.customer.full_name || "",
@@ -258,8 +336,49 @@ export default function Account({ account }: AccountPageProps) {
         birth_date: account.customer.birth_date
             ? account.customer.birth_date.substring(0, 10)
             : "",
+        canal_contacto_preferido:
+            account.customer.canal_contacto_preferido || "web",
         avatar: null,
     });
+    const [docLookupBusy, setDocLookupBusy] = useState(false);
+    const [docLookupNotice, setDocLookupNotice] = useState<string | null>(null);
+
+    const lookupCustomerDocument = async (): Promise<void> => {
+        const docType = profile.data.document_type;
+        const docNum = profile.data.document_number.trim();
+        if (
+            docLookupBusy ||
+            (docType === "DNI" && docNum.length !== 8) ||
+            (docType === "RUC" && docNum.length !== 11)
+        ) {
+            return;
+        }
+        setDocLookupBusy(true);
+        setDocLookupNotice(null);
+        try {
+            const response = await fetch(
+                `/consulta-documento?type=${encodeURIComponent(docType)}&number=${encodeURIComponent(docNum)}`,
+                { headers: { Accept: "application/json" } },
+            );
+            const result = await response.json();
+            if (!response.ok || !result?.name) {
+                throw new Error(
+                    result?.message ||
+                        "No se encontró información para este documento.",
+                );
+            }
+            profile.setData("name", String(result.name));
+            setDocLookupNotice(`Datos verificados: ${result.name}`);
+        } catch (cause) {
+            setDocLookupNotice(
+                cause instanceof Error
+                    ? cause.message
+                    : "No se pudo consultar el documento.",
+            );
+        } finally {
+            setDocLookupBusy(false);
+        }
+    };
     const [profileAvatarPreview, setProfileAvatarPreview] = useState<
         string | null
     >(null);
@@ -358,6 +477,11 @@ export default function Account({ account }: AccountPageProps) {
         id: string | number;
         type: string;
         label: string;
+        holder_name: string;
+        phone: string;
+        brand: string;
+        last4: string;
+        expiry: string;
         change_amount: string;
         notes: string;
         is_default: boolean;
@@ -365,10 +489,138 @@ export default function Account({ account }: AccountPageProps) {
         id: "",
         type: "cash",
         label: "Pago en efectivo",
+        holder_name: "",
+        phone: "",
+        brand: "Visa",
+        last4: "",
+        expiry: "",
         change_amount: "100",
         notes: "",
         is_default: true,
     });
+
+    // Loyalty, Reviews, Support & Email Verification State
+    const redeemForm = useForm<{ reward_id: number }>({ reward_id: 0 });
+    const deliveredOrdersForReview = useMemo(
+        () =>
+            (account.orders || []).filter((o) =>
+                ["Listo", "Entregado"].includes(o.status),
+            ),
+        [account.orders],
+    );
+    const reviewForm = useForm<{
+        order_id: number;
+        product_id: number;
+        rating: number;
+        comment: string;
+    }>({
+        order_id: deliveredOrdersForReview[0]?.id || 0,
+        product_id: deliveredOrdersForReview[0]?.items?.[0]?.product_id || 0,
+        rating: 5,
+        comment: "",
+    });
+    const supportForm = useForm({
+        subject: "",
+        category: "Pedido",
+        priority: "normal",
+        message: "",
+    });
+    const [supportReplyDrafts, setSupportReplyDrafts] = useState<
+        Record<number, string>
+    >({});
+    const [replyingTicketId, setReplyingTicketId] = useState<number | null>(
+        null,
+    );
+    const [favoriteBusyId, setFavoriteBusyId] = useState<number | null>(null);
+    const [copiedCouponCode, setCopiedCouponCode] = useState<string | null>(
+        null,
+    );
+    const [verificationCodeSent, setVerificationCodeSent] = useState(false);
+    const [verificationNotice, setVerificationNotice] = useState<string | null>(
+        null,
+    );
+    const [verificationSending, setVerificationSending] = useState(false);
+    const verifyCodeForm = useForm({
+        channel: "email",
+        code: "",
+    });
+
+    const sendEmailVerificationCode = async (): Promise<void> => {
+        if (verificationSending) {
+            return;
+        }
+        setVerificationSending(true);
+        setVerificationNotice(null);
+        try {
+            const csrfToken =
+                document.querySelector<HTMLMetaElement>(
+                    'meta[name="csrf-token"]',
+                )?.content || "";
+            const response = await fetch("/cuenta/verificacion/enviar", {
+                method: "POST",
+                headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": csrfToken,
+                },
+                body: JSON.stringify({ channel: "email" }),
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(
+                    result?.message || "No se pudo enviar el código.",
+                );
+            }
+            setVerificationCodeSent(true);
+            setVerificationNotice(
+                result?.dev_code
+                    ? `${result.message || "Código enviado."} (Código de prueba: ${result.dev_code})`
+                    : result?.message || "Código enviado a tu correo.",
+            );
+        } catch (cause) {
+            setVerificationNotice(
+                cause instanceof Error
+                    ? cause.message
+                    : "No se pudo enviar el código de verificación.",
+            );
+        } finally {
+            setVerificationSending(false);
+        }
+    };
+
+    const toggleAccountFavorite = async (productId: number): Promise<void> => {
+        if (favoriteBusyId !== null) {
+            return;
+        }
+        setFavoriteBusyId(productId);
+        try {
+            const csrfToken =
+                document.querySelector<HTMLMetaElement>(
+                    'meta[name="csrf-token"]',
+                )?.content || "";
+            const response = await fetch(`/cuenta/favoritos/${productId}`, {
+                method: "PUT",
+                headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": csrfToken,
+                },
+                body: JSON.stringify({ favorited: false }),
+            });
+            const data = await response.json().catch(() => null);
+            if (Array.isArray(data?.favorite_ids)) {
+                try {
+                    localStorage.setItem(
+                        "desego.favorites.v1",
+                        JSON.stringify(data.favorite_ids),
+                    );
+                } catch {}
+            }
+            router.reload({ only: ["account"] });
+        } finally {
+            setFavoriteBusyId(null);
+        }
+    };
 
     // Deactivate & Delete Account Forms
     const [showDeactivate, setShowDeactivate] = useState(false);
@@ -428,39 +680,105 @@ export default function Account({ account }: AccountPageProps) {
                 return account.payment_methods?.length
                     ? `${account.payment_methods.length}`
                     : null;
+            case "favorites":
+                return account.favorites?.length
+                    ? `${account.favorites.length}`
+                    : null;
+            case "reviews":
+                return account.reviews?.length
+                    ? `${account.reviews.length}`
+                    : null;
+            case "support": {
+                const openCount = (account.tickets || []).filter(
+                    (t) => !["Cerrado", "Resuelto"].includes(t.status),
+                ).length;
+                return openCount > 0
+                    ? `${openCount} abierto${openCount > 1 ? "s" : ""}`
+                    : account.tickets?.length
+                      ? `${account.tickets.length}`
+                      : null;
+            }
 
             default:
                 return null;
         }
     };
 
-    const hasActiveOrders = useMemo(
-        () =>
-            (account.orders || []).some((o) =>
-                [
-                    "Pendiente",
-                    "Preparando",
-                    "Listo",
-                    "En reparto",
-                    "En camino",
-                ].includes(o.status),
-            ),
-        [account.orders],
-    );
+    const lastAccountSyncRef = useRef(0);
 
     useEffect(() => {
-        if (!hasActiveOrders) {
-            return;
-        }
-        const timer = setInterval(() => {
-            router.visit(window.location.href, {
-                only: ["account"],
-                preserveScroll: true,
-                preserveState: true,
+        const ids = Array.isArray(account.favorite_ids)
+            ? account.favorite_ids
+            : (account.favorites || []).map((f) => Number(f.id));
+        try {
+            localStorage.setItem("desego.favorites.v1", JSON.stringify(ids));
+        } catch {}
+    }, [account.favorite_ids, account.favorites]);
+
+    useEffect(() => {
+        if (!profile.isDirty) {
+            profile.setData({
+                name: account.customer.full_name || "",
+                phone: (account.customer.phone || "")
+                    .replace(/\D/g, "")
+                    .slice(0, 9),
+                document_type:
+                    account.customer.document_type &&
+                    account.customer.document_type !== "SIN_DOCUMENTO"
+                        ? account.customer.document_type
+                        : "DNI",
+                document_number: account.customer.document_number || "",
+                birth_date: account.customer.birth_date
+                    ? account.customer.birth_date.substring(0, 10)
+                    : "",
+                canal_contacto_preferido:
+                    account.customer.canal_contacto_preferido || "web",
+                avatar: null,
             });
-        }, 15000);
-        return () => clearInterval(timer);
-    }, [hasActiveOrders]);
+        }
+    }, [
+        account.customer.full_name,
+        account.customer.phone,
+        account.customer.document_type,
+        account.customer.document_number,
+        account.customer.birth_date,
+        account.customer.canal_contacto_preferido,
+    ]);
+
+    useEffect(() => {
+        const syncAccount = () => {
+            if (
+                document.visibilityState !== "visible" ||
+                rescheduleModal !== null ||
+                modifyOrderModal !== null ||
+                accountConfirmation !== null
+            ) {
+                return;
+            }
+            const now = Date.now();
+            if (now - lastAccountSyncRef.current < 5000) {
+                return;
+            }
+            lastAccountSyncRef.current = now;
+            router.reload({ only: ["account"] });
+        };
+
+        window.addEventListener("focus", syncAccount);
+        document.addEventListener("visibilitychange", syncAccount);
+        const intervalMs = hasActiveOrders ? 12000 : 20000;
+        const timer = setInterval(syncAccount, intervalMs);
+
+        return () => {
+            window.removeEventListener("focus", syncAccount);
+            document.removeEventListener("visibilitychange", syncAccount);
+            clearInterval(timer);
+        };
+    }, [
+        hasActiveOrders,
+        rescheduleModal,
+        modifyOrderModal,
+        accountConfirmation,
+    ]);
 
     const filteredOrders = useMemo(() => {
         const q = orderSearch.trim().toLowerCase();

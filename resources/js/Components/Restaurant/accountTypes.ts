@@ -48,6 +48,7 @@ export type AccountProduct = {
     id: number;
     code?: string;
     name: string;
+    category?: string;
     slug?: string;
     description?: string;
     price: number | string;
@@ -70,11 +71,12 @@ export type AccountReservation = {
     notes?: string | null;
     advance_amount?: number | string;
     payment_status?: string;
-    tables?: Array<{ label: string; zone?: string | null }>;
+    tables?: Array<{ label: string; zone?: string | null } | string>;
     seating?: { label?: string; [key: string]: unknown };
 };
 export type AccountData = {
     customer: {
+        id?: number;
         full_name: string;
         phone?: string | null;
         document_type?: string | null;
@@ -83,6 +85,7 @@ export type AccountData = {
         avatar_url?: string | null;
         customer_code?: string | null;
         email?: string | null;
+        canal_contacto_preferido?: string | null;
         email_verified_at?: string | null;
         phone_verified_at?: string | null;
     };
@@ -117,6 +120,11 @@ export type AccountData = {
         type: string;
         code: string;
         label?: string;
+        holder_name?: string;
+        phone?: string;
+        brand?: string;
+        last4?: string;
+        expiry?: string;
         notes?: string;
         scope_label?: string;
         is_default?: boolean;
@@ -157,7 +165,22 @@ export type AccountData = {
             created_at: string;
         }>;
     };
+    favorite_ids?: number[];
     favorites: AccountProduct[];
+    consentimientos?: Array<{
+        id: number;
+        finalidad: string;
+        concedido: boolean;
+        registrado_en?: string | null;
+        revocado_en?: string | null;
+    }>;
+    solicitudes_privacidad?: Array<{
+        id: number;
+        tipo: string;
+        estado: string;
+        solicitada_en?: string | null;
+        atendida_en?: string | null;
+    }>;
     reviews: Array<{
         id: number;
         order_id: number;
