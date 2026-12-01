@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 /**
@@ -388,6 +389,7 @@ class PagoService implements PagosContrato
      *
      * @param  array<string, scalar>  $antifraude
      * @param  array<string, scalar>  $datosMapa
+     * @param  array<string, mixed>  $datosFacturacion
      * @return array{attempt: object, sessionKey: string, merchant: string, sandbox: bool, script: string, callback: string}
      */
     public function datosCheckout(
@@ -395,8 +397,7 @@ class PagoService implements PagosContrato
         string $nombreRutaRetorno,
         string $ipCliente = '127.0.0.1',
         bool $firmaRelativa = false,
-        array $antifraude = [],
-        array $datosMapa = [],
+        array $datosFacturacion = [],
     ): array {
         abort_unless($this->pasarela->disponible(), 503, 'La pasarela Niubiz no está disponible.');
 
@@ -421,12 +422,25 @@ class PagoService implements PagosContrato
             'Este intento de pago ya fue procesado o no está disponible.',
         );
 
+        $validacion = Validator::make($datosFacturacion, NiubizBillingData::validationRules());
+        $facturacion = NiubizBillingData::normalize($validacion->validate());
+        $cliente = $this->clienteParaIntento($intento);
+        $antiguedadDias = $cliente !== null
+            ? max(0, (int) CarbonImmutable::parse((string) $cliente->creado_en, 'UTC')->diffInDays(CarbonImmutable::now('UTC')))
+            : 0;
+        $antifraude = [
+            'MDD4' => $facturacion['email'],
+            'MDD32' => (string) ($cliente->id ?? hash('sha256', $facturacion['email'])),
+            'MDD75' => $cliente?->usuario_id !== null ? 'Registrado' : 'Invitado',
+            'MDD77' => (string) $antiguedadDias,
+        ];
+
         try {
             $sesion = $this->pasarela->crearSesionCheckout(
                 (string) $intento->monto_solicitado,
                 $ipCliente,
                 $antifraude,
-                $datosMapa,
+                NiubizBillingData::dataMap($facturacion),
             );
         } catch (\Throwable $excepcion) {
             Log::warning('No se pudo iniciar el checkout de Niubiz.', [
@@ -448,6 +462,21 @@ class PagoService implements PagosContrato
             'script' => $sesion['script_url'],
             'callback' => $callback,
         ];
+    }
+
+    private function clienteParaIntento(object $intento): ?object
+    {
+        $clienteId = $intento->cuenta_id !== null
+            ? DB::table('cuentas')->where('id', (int) $intento->cuenta_id)->value('cliente_id')
+            : null;
+
+        if ($clienteId === null && $intento->reserva_id !== null) {
+            $clienteId = DB::table('reservas')->where('id', (int) $intento->reserva_id)->value('cliente_id');
+        }
+
+        return $clienteId !== null
+            ? DB::table('clientes')->where('id', (int) $clienteId)->first(['id', 'usuario_id', 'creado_en'])
+            : null;
     }
 
     /**

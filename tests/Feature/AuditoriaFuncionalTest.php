@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Services\Compartido\IdentidadService;
+use App\Services\Pagos\NiubizBillingData;
 use App\Services\Pagos\NiubizGateway;
 use App\Services\Reservas\ReservaService;
 use App\Support\Desego\DatabaseIntegrityAudit;
 use App\Support\Desego\Domain\Rol;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -235,9 +237,32 @@ class AuditoriaFuncionalTest extends TestCase
         $gateway = Mockery::mock(NiubizGateway::class);
         $gateway->shouldReceive('disponible')->andReturn(true);
         $gateway->shouldReceive('merchantId')->andReturn('comercio-pruebas');
-        $gateway->shouldReceive('crearSesionCheckout')->once()->andReturn([
-            'session_key' => 'sesion-pruebas', 'merchant_id' => 'comercio-pruebas', 'script_url' => 'https://example.test/checkout.js', 'sandbox' => true,
-        ]);
+        $gateway->shouldReceive('crearSesionCheckout')->once()->andReturnUsing(function (
+            string $monto,
+            string $ip,
+            array $antifraude,
+            array $datosMapa,
+        ): array {
+            $this->assertSame('pago@example.test', $antifraude['MDD4']);
+            $this->assertSame('Invitado', $antifraude['MDD75']);
+            $this->assertArrayHasKey('MDD32', $antifraude);
+            $this->assertArrayHasKey('MDD77', $antifraude);
+            $this->assertSame([
+                'cardholderCity' => 'Ate',
+                'cardholderCountry' => 'PE',
+                'cardholderAddress' => 'Calle de prueba 123',
+                'cardholderPostalCode' => '15003',
+                'cardholderState' => 'Lima',
+                'cardholderPhoneNumber' => '988123456',
+            ], $datosMapa);
+
+            return [
+                'session_key' => 'sesion-pruebas',
+                'merchant_id' => 'comercio-pruebas',
+                'script_url' => 'https://example.test/checkout.js',
+                'sandbox' => true,
+            ];
+        });
         $gateway->shouldReceive('autorizarTransaccion')->once()->andReturnUsing(static fn (string $referencia, string $monto): array => [
             'resultado' => 'aprobado', 'codigo_accion' => '000', 'transaccion_id' => 'transaccion-pruebas',
             'monto_autorizado' => $monto, 'moneda' => 'PEN', 'referencia' => $referencia, 'merchant_id' => 'comercio-pruebas',
@@ -258,7 +283,23 @@ class AuditoriaFuncionalTest extends TestCase
         $this->assertSame(1, DB::table('pagos')->count());
         $this->assertSame(1, DB::table('intentos_pasarela')->count());
 
-        $this->get($respuesta->headers->get('Location'))->assertOk()->assertSee('sesion-pruebas');
+        $checkoutUrl = $respuesta->headers->get('Location');
+        $this->get($checkoutUrl)->assertOk()->assertSee('Datos de facturación');
+        $formAction = URL::temporarySignedRoute(
+            'customer.payment.checkout',
+            now()->addMinutes(15),
+            ['attempt' => $idIntentoExistente],
+        );
+        $this->post($formAction, [
+            'email' => 'pago@example.test',
+            'phone' => '(988) 123-456',
+            'address' => 'Calle de prueba 123',
+            'city' => 'Ate',
+            'state' => 'Lima',
+            'postal_code' => '15003',
+        ])->assertRedirect();
+        $this->get($formAction)->assertOk()->assertSee('sesion-pruebas');
+        $this->assertFalse($this->app['session.store']->has(NiubizBillingData::sessionKey($idIntentoExistente)));
         $id = DB::table('intentos_pasarela')->value('id');
         $callback = URL::temporarySignedRoute('customer.payment.return', now()->addMinutes(15), ['attempt' => $id]);
         $this->post($callback, ['transactionToken' => 'token-pruebas'])->assertOk()->assertSee('Pago confirmado');
@@ -267,6 +308,47 @@ class AuditoriaFuncionalTest extends TestCase
         $this->assertSame('aprobado', DB::table('pagos')->value('estado'));
         $this->assertSame('confirmado', DB::table('pedidos')->value('estado'));
         $this->assertSame(1, DB::table('preparaciones')->count());
+    }
+
+    public function test_gateway_envia_metadatos_requeridos_en_la_solicitud_de_sesion_niubiz(): void
+    {
+        config([
+            'services.niubiz.env' => 'sandbox',
+            'services.niubiz.user' => 'usuario-pruebas',
+            'services.niubiz.password' => 'clave-pruebas',
+            'services.niubiz.merchant_id' => '123456789',
+        ]);
+        Http::fake([
+            'https://apisandbox.vnforappstest.com/api.security/v1/security' => Http::response('token-pruebas', 200),
+            'https://apisandbox.vnforappstest.com/api.ecommerce/v2/ecommerce/token/session/*' => Http::response([
+                'sessionKey' => 'sesion-niubiz-pruebas',
+            ], 201),
+        ]);
+
+        $sesion = app(NiubizGateway::class)->crearSesionCheckout('32.00', '192.0.2.10', [
+            'MDD4' => 'cliente@example.test',
+            'MDD32' => '42',
+            'MDD75' => 'Registrado',
+            'MDD77' => '30',
+        ], [
+            'cardholderCity' => 'Lima',
+            'cardholderCountry' => 'PE',
+            'cardholderAddress' => 'Av. de prueba 100',
+            'cardholderPostalCode' => '15001',
+            'cardholderState' => 'Lima',
+            'cardholderPhoneNumber' => '988123456',
+        ]);
+
+        $this->assertSame('sesion-niubiz-pruebas', $sesion['session_key']);
+        Http::assertSent(function (Request $request): bool {
+            return $request->method() === 'POST'
+                && $request->url() === 'https://apisandbox.vnforappstest.com/api.ecommerce/v2/ecommerce/token/session/123456789'
+                && $request['antifraud']['merchantDefineData']['MDD4'] === 'cliente@example.test'
+                && $request['antifraud']['merchantDefineData']['MDD32'] === '42'
+                && $request['dataMap']['cardholderPostalCode'] === '15001'
+                && $request['dataMap']['cardholderPhoneNumber'] === '988123456';
+        });
+        Http::assertSentCount(2);
     }
 
     public function test_cambiar_la_clave_invalida_las_sesiones_web_anteriores(): void

@@ -136,12 +136,12 @@ Route::prefix('api/admin')->group(function (): void {
     Route::put('/reservas/configuracion', [AdminReservationController::class, 'actualizarConfiguracion']);
 });
 
-Route::get('/dining/payments/{attempt}', [DiningPaymentController::class, 'checkout'])->middleware('signed')->name('dining.payment.checkout');
+Route::match(['get', 'post'], '/dining/payments/{attempt}', [DiningPaymentController::class, 'checkout'])->middleware('signed')->name('dining.payment.checkout');
 Route::post('/dining/payments/{attempt}/return', [DiningPaymentController::class, 'complete'])->middleware(['signed', 'throttle:10,1'])->name('dining.payment.return');
-Route::get('/reservas/pagos/niubiz/{attempt}', [ReservationPaymentController::class, 'checkout'])->middleware('signed:relative')->name('reservation.payment.checkout');
+Route::match(['get', 'post'], '/reservas/pagos/niubiz/{attempt}', [ReservationPaymentController::class, 'checkout'])->middleware('signed:relative')->name('reservation.payment.checkout');
 Route::post('/reservas/pagos/niubiz/{attempt}/return', [ReservationPaymentController::class, 'complete'])->middleware(['signed:relative', 'throttle:10,1'])->name('reservation.payment.return');
 Route::get('/consulta-documento', [DocumentLookupController::class, 'show'])->middleware('throttle:10,1')->name('document.lookup');
-Route::get('/pagos/niubiz/{attempt}', [OrderPaymentController::class, 'checkout'])->middleware('signed')->name('customer.payment.checkout');
+Route::match(['get', 'post'], '/pagos/niubiz/{attempt}', [OrderPaymentController::class, 'checkout'])->middleware('signed')->name('customer.payment.checkout');
 Route::post('/pagos/niubiz/{attempt}/retorno', [OrderPaymentController::class, 'complete'])->middleware(['signed', 'throttle:10,1'])->name('customer.payment.return');
 Route::get('/pagos/niubiz/{attempt}/estado', [OrderPaymentController::class, 'status'])->middleware(['signed', 'throttle:10,1'])->name('customer.payment.status');
 

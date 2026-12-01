@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Restaurant;
 
 use App\Http\Controllers\Controller;
 use App\Services\Compartido\IdentidadService;
+use App\Services\Pagos\NiubizBillingData;
 use App\Services\Pagos\PagoService;
 use App\Services\Pedidos\PedidoService;
 use App\Support\Desego\Domain\EstadoIntentoPasarela;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class OrderPaymentController extends Controller
@@ -78,10 +80,33 @@ class OrderPaymentController extends Controller
             : ($request->header('X-Inertia') ? Inertia::location($url) : redirect()->to($url));
     }
 
-    public function checkout(string $attempt, PagoService $pagos): View
+    public function checkout(Request $request, string $attempt, PagoService $pagos): View|RedirectResponse
     {
         abort_unless(ctype_digit($attempt), 404);
-        $datos = $pagos->datosCheckout((int) $attempt, 'customer.payment.return', (string) request()->ip());
+        $intentoId = (int) $attempt;
+        $sessionKey = NiubizBillingData::sessionKey($intentoId);
+        $formAction = URL::temporarySignedRoute('customer.payment.checkout', now()->addMinutes(15), ['attempt' => $intentoId]);
+
+        if ($request->isMethod('post')) {
+            $facturacion = $request->validate(NiubizBillingData::validationRules());
+            $request->session()->put($sessionKey, NiubizBillingData::normalize($facturacion));
+
+            return redirect()->to($formAction);
+        }
+
+        $facturacion = $request->session()->get($sessionKey);
+        if (! is_array($facturacion)) {
+            return view('desego.niubiz-billing', ['formAction' => $formAction]);
+        }
+
+        $datos = $pagos->datosCheckout(
+            $intentoId,
+            'customer.payment.return',
+            (string) $request->ip(),
+            false,
+            $facturacion,
+        );
+        $request->session()->forget($sessionKey);
         $datos['attempt']->amount_cents = (int) round((float) $datos['attempt']->monto_solicitado * 100);
         $datos['attempt']->purchase_number = $datos['attempt']->referencia;
 

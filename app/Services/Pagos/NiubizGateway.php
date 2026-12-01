@@ -114,6 +114,7 @@ class NiubizGateway
         array $datosMapa = [],
     ): array {
         $this->asegurarSinTransaccionSql();
+        $this->validarDatosCheckout($datosAntifraude, $datosMapa);
         $tokenSeguridad = $this->obtenerTokenSeguridad();
 
         $cuerpo = [
@@ -123,10 +124,8 @@ class NiubizGateway
                 'clientIp' => $ipCliente !== '' ? $ipCliente : '127.0.0.1',
                 'merchantDefineData' => $datosAntifraude,
             ],
+            'dataMap' => $datosMapa,
         ];
-        if ($datosMapa !== []) {
-            $cuerpo['dataMap'] = $datosMapa;
-        }
 
         $respuesta = Http::connectTimeout($this->connectTimeout())
             ->timeout($this->readTimeout())
@@ -167,6 +166,32 @@ class NiubizGateway
             'script_url' => $this->scriptUrl(),
             'sandbox' => $this->esSandbox(),
         ];
+    }
+
+    /**
+     * @param  array<string, scalar>  $datosAntifraude
+     * @param  array<string, scalar>  $datosMapa
+     */
+    private function validarDatosCheckout(array $datosAntifraude, array $datosMapa): void
+    {
+        foreach (['MDD4', 'MDD32', 'MDD75', 'MDD77'] as $campo) {
+            if (! isset($datosAntifraude[$campo]) || trim((string) $datosAntifraude[$campo]) === '') {
+                throw new LogicException('Falta un dato antifraude obligatorio para crear el checkout de Niubiz.');
+            }
+        }
+
+        foreach ([
+            'cardholderCity',
+            'cardholderCountry',
+            'cardholderAddress',
+            'cardholderPostalCode',
+            'cardholderState',
+            'cardholderPhoneNumber',
+        ] as $campo) {
+            if (! isset($datosMapa[$campo]) || trim((string) $datosMapa[$campo]) === '') {
+                throw new LogicException('Falta un dato de facturación obligatorio para crear el checkout de Niubiz.');
+            }
+        }
     }
 
     /**
