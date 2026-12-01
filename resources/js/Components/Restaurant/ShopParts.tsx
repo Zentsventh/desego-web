@@ -104,7 +104,7 @@ type CustomerProfile = {
     phone?: string;
     preferred_payment?: string;
     saved_payment_methods?: Array<{
-        id: number;
+        id: number | string;
         code: string;
         is_default?: boolean;
         change_amount?: number | string;

@@ -2943,3 +2943,210 @@
         max-width: 520px;
     }
 }
+
+/* --- CUSTOMER ACCOUNT: REFINED SAAS DASHBOARD --- */
+.dg-account {
+    --account-primary: #004797;
+    --account-text: #1e293b;
+    --account-muted: #64748b;
+    --account-border: #e6ebf2;
+    background:
+        radial-gradient(ellipse at 82% 0, rgba(219, 234, 254, 0.42), transparent 34%),
+        #f7f9fc;
+    color: var(--account-text);
+}
+
+.dg-account-header {
+    border-bottom-color: var(--account-border);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.035);
+}
+
+.dg-account .dg-container {
+    width: min(1440px, calc(100% - 56px));
+}
+
+.dg-account-layout {
+    grid-template-columns: 252px minmax(0, 1fr);
+    gap: 28px;
+    margin-top: 18px;
+}
+
+.dg-account-sidebar {
+    border-color: var(--account-border);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.045);
+}
+
+.dg-account-sidebar-person {
+    padding: 24px 16px 20px;
+}
+
+.dg-account-sidebar-person .dg-user-avatar-circle {
+    box-shadow: 0 0 0 4px #f1f6fc;
+}
+
+.dg-account-tabs button {
+    min-height: 42px;
+    transition:
+        color 0.2s ease,
+        background-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.dg-account-tabs button:hover:not(.active) {
+    background: #f5f8fc;
+    transform: translateX(2px);
+}
+
+.dg-account-tabs button.active {
+    box-shadow: inset 2px 0 0 var(--account-primary);
+}
+
+.dg-account-club-preview {
+    border-color: var(--account-border);
+    background: #f8fafc;
+}
+
+.dg-account-hero {
+    padding: 20px 22px;
+    margin-bottom: 18px;
+    border: 1px solid var(--account-border);
+    border-radius: 14px;
+    background: linear-gradient(135deg, #ffffff 0%, #f9fbfe 100%);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.035);
+}
+
+.dg-account-hero-title {
+    color: var(--account-text);
+    font-size: clamp(24px, 2vw, 29px);
+    letter-spacing: -0.035em;
+}
+
+.dg-account-hero-subtitle {
+    color: var(--account-muted);
+}
+
+.dg-account-section {
+    border-color: var(--account-border);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+}
+
+.dg-account-section-head {
+    border-bottom-color: #edf1f6;
+}
+
+.dg-account-section-head h2 {
+    color: var(--account-text);
+    letter-spacing: -0.025em;
+}
+
+.dg-account-view-payments .dg-account-section {
+    gap: 28px;
+    padding: clamp(20px, 2.4vw, 30px);
+}
+
+.dg-account-view-payments .dg-account-section-head {
+    margin-bottom: 12px !important;
+    padding-bottom: 12px;
+}
+
+.dg-account-view-payments .dg-account-section-head h2 {
+    font-size: 19px;
+}
+
+.dg-account-view-payments .account-payment-method-option {
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025);
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.dg-account-view-payments .account-payment-method-option:hover {
+    border-color: #a9bfd9 !important;
+    box-shadow: 0 8px 18px rgba(15, 55, 100, 0.075);
+    transform: translateY(-1px);
+}
+
+.dg-account-view-payments .account-payment-method-option:has(input:checked) {
+    box-shadow: 0 0 0 3px rgba(0, 71, 151, 0.08);
+}
+
+.dg-account-view-payments .account-payment-method-option:focus-within {
+    outline-color: #7aa9dc;
+}
+
+.dg-account-view-payments .dg-account-form,
+.dg-account-view-payments .dg-form {
+    gap: 16px;
+}
+
+.dg-account-view-payments :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    border-color: #d7e0eb;
+    border-radius: 10px;
+    background-color: #ffffff;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.dg-account-view-payments :is(input, select, textarea):hover:not(:focus) {
+    border-color: #aebed0;
+}
+
+.dg-account :is(button, a, input, select, textarea):focus-visible {
+    outline: 3px solid rgba(0, 71, 151, 0.28);
+    outline-offset: 3px;
+}
+
+@media (min-width: 769px) and (max-width: 1180px) {
+    .dg-account .dg-container {
+        width: min(1120px, calc(100% - 40px));
+    }
+
+    .dg-account-layout {
+        grid-template-columns: 224px minmax(0, 1fr);
+        gap: 22px;
+    }
+}
+
+@media (max-width: 768px) {
+    .dg-account .dg-container {
+        width: calc(100% - 28px);
+    }
+
+    .dg-account-layout {
+        gap: 16px;
+        margin-top: 12px;
+    }
+
+    .dg-account-hero {
+        padding: 16px;
+        margin-bottom: 14px;
+        border-radius: 12px;
+    }
+
+    .dg-account-view-payments .dg-account-section {
+        gap: 20px;
+        padding: 18px 16px;
+        border-radius: 12px;
+    }
+
+    .dg-account-view-payments .account-payment-method-option {
+        padding: 12px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dg-account *,
+    .dg-account *::before,
+    .dg-account *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

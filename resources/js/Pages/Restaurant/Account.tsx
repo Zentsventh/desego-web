@@ -54,60 +54,15 @@ import "../../../css/restaurant-mobile.css";
 import "../../../css/restaurant-account.css";
 
 const ACCOUNT_SECTIONS = [
-    [
-        "orders",
-        "Mis pedidos",
-        ShoppingBag,
-        "Historial, seguimiento en vivo y constancias",
-    ],
-    [
-        "loyalty",
-        "Club DeSego",
-        Award,
-        "Puntos acumulados, nivel y canje de recompensas",
-    ],
-    [
-        "reservations",
-        "Mis reservas",
-        CalendarDays,
-        "Reserva de mesas en salón Huaycán",
-    ],
-    [
-        "addresses",
-        "Mis direcciones",
-        MapPin,
-        "Ubicaciones guardadas para delivery rápido",
-    ],
-    [
-        "payments",
-        "Métodos de pago",
-        CreditCard,
-        "Tarjetas, billeteras Yape / Plin y medio preferido",
-    ],
-    [
-        "favorites",
-        "Favoritos",
-        Heart,
-        "Tus platos preferidos sincronizados en web y app",
-    ],
-    [
-        "reviews",
-        "Mis reseñas",
-        Star,
-        "Califica tus pedidos y consulta tus opiniones",
-    ],
-    [
-        "support",
-        "Ayuda y soporte",
-        CircleHelp,
-        "Consultas directas y atención personalizada",
-    ],
-    [
-        "profile",
-        "Mi perfil",
-        UserRound,
-        "Datos personales, DNI/RUC, seguridad y privacidad",
-    ],
+    ["orders", "Mis pedidos", ShoppingBag, "Historial y seguimiento"],
+    ["loyalty", "Club DeSego", Award, "Puntos y recompensas"],
+    ["reservations", "Mis reservas", CalendarDays, "Reserva de mesa"],
+    ["addresses", "Mis direcciones", MapPin, "Direcciones para delivery"],
+    ["payments", "Métodos de pago", CreditCard, "Formas de pago"],
+    ["favorites", "Favoritos", Heart, "Tus platos guardados"],
+    ["reviews", "Mis reseñas", Star, "Opiniones sobre tus pedidos"],
+    ["support", "Ayuda y soporte", CircleHelp, "Estamos para ayudarte"],
+    ["profile", "Mi perfil", UserRound, "Datos y seguridad"],
 ] as const;
 
 const MOBILE_PRIMARY_TABS = [
@@ -521,7 +476,7 @@ export default function Account({ account }: AccountPageProps) {
     });
     const supportForm = useForm({
         subject: "",
-        category: "Pedido",
+        category: "orders",
         priority: "normal",
         message: "",
     });
@@ -743,6 +698,8 @@ export default function Account({ account }: AccountPageProps) {
         account.customer.document_number,
         account.customer.birth_date,
         account.customer.canal_contacto_preferido,
+        profile.isDirty,
+        profile,
     ]);
 
     useEffect(() => {
@@ -765,7 +722,7 @@ export default function Account({ account }: AccountPageProps) {
 
         window.addEventListener("focus", syncAccount);
         document.addEventListener("visibilitychange", syncAccount);
-        const intervalMs = hasActiveOrders ? 12000 : 20000;
+        const intervalMs = 15000;
         const timer = setInterval(syncAccount, intervalMs);
 
         return () => {
@@ -773,12 +730,7 @@ export default function Account({ account }: AccountPageProps) {
             document.removeEventListener("visibilitychange", syncAccount);
             clearInterval(timer);
         };
-    }, [
-        hasActiveOrders,
-        rescheduleModal,
-        modifyOrderModal,
-        accountConfirmation,
-    ]);
+    }, [rescheduleModal, modifyOrderModal, accountConfirmation]);
 
     const filteredOrders = useMemo(() => {
         const q = orderSearch.trim().toLowerCase();
@@ -1006,7 +958,7 @@ export default function Account({ account }: AccountPageProps) {
                         <button
                             type="button"
                             className="dg-account-club-preview"
-                            onClick={() => selectSection("orders")}
+                            onClick={() => selectSection("loyalty")}
                         >
                             <span className="dg-account-club-icon">
                                 <Award size={18} />
@@ -1085,7 +1037,7 @@ export default function Account({ account }: AccountPageProps) {
                                                 type="button"
                                                 className="dg-account-hero-points-badge"
                                                 onClick={() =>
-                                                    selectSection("orders")
+                                                    selectSection("loyalty")
                                                 }
                                                 title="Ver Club DeSego y Puntos"
                                             >
@@ -1192,7 +1144,7 @@ export default function Account({ account }: AccountPageProps) {
                                 <button
                                     type="button"
                                     className="dg-stat-card"
-                                    onClick={() => selectSection("orders")}
+                                    onClick={() => selectSection("loyalty")}
                                 >
                                     <div className="dg-stat-icon-wrap dg-stat-icon-gold">
                                         <Award size={20} />
@@ -1236,21 +1188,24 @@ export default function Account({ account }: AccountPageProps) {
                                     </div>
                                 </button>
 
-                                <Link
-                                    href="/carta?favoritos=1"
+                                <button
+                                    type="button"
                                     className="dg-stat-card"
+                                    onClick={() => selectSection("favorites")}
                                 >
                                     <div className="dg-stat-icon-wrap dg-stat-icon-rose">
                                         <Heart size={20} />
                                     </div>
                                     <div className="dg-stat-card-body">
                                         <span>Favoritos</span>
+                                        <strong>
+                                            {account.favorites?.length ?? 0}
+                                        </strong>
                                         <small>
-                                            Ver platos guardados en este
-                                            dispositivo
+                                            Sincronizados en Web y App
                                         </small>
                                     </div>
-                                </Link>
+                                </button>
                             </section>
                         )}
 
@@ -1258,10 +1213,10 @@ export default function Account({ account }: AccountPageProps) {
 
                         {/* FLASH FEEDBACK MESSAGE */}
                         {flash?.success && (
-                            <div className="dg-confirmation" role="status">
+                            <output className="dg-confirmation">
                                 <Check size={18} />
                                 <span>{flash.success}</span>
-                            </div>
+                            </output>
                         )}
 
                         {/* ============================================================ */}
@@ -1956,6 +1911,25 @@ export default function Account({ account }: AccountPageProps) {
                                                         </button>
 
                                                         {order.status ===
+                                                            "Pendiente" && (
+                                                            <button
+                                                                type="button"
+                                                                className="dg-btn-outline"
+                                                                onClick={() =>
+                                                                    openModifyOrder(
+                                                                        order,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Pencil
+                                                                    size={13}
+                                                                />{" "}
+                                                                Editar entrega /
+                                                                nota
+                                                            </button>
+                                                        )}
+
+                                                        {order.status ===
                                                             "Pendiente" &&
                                                             order.payment_status ===
                                                                 "Pendiente" && (
@@ -2032,6 +2006,512 @@ export default function Account({ account }: AccountPageProps) {
                                             <ArrowUpRight size={16} />
                                         </Link>
                                     </div>
+                                )}
+                            </section>
+                        )}
+
+                        {/* ============================================================ */}
+                        {/* TAB 2: CLUB DESEGO (PUNTOS, NIVELES Y RECOMPENSAS)           */}
+                        {/* ============================================================ */}
+                        {tab === "loyalty" && (
+                            <section className="dg-account-section">
+                                <div
+                                    style={{
+                                        background:
+                                            "linear-gradient(135deg, #0f172a 0%, #004797 100%)",
+                                        color: "#ffffff",
+                                        borderRadius: "20px",
+                                        padding: "24px",
+                                        marginBottom: "22px",
+                                        boxShadow:
+                                            "0 14px 32px rgba(0, 71, 151, 0.18)",
+                                    }}
+                                >
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            justifyContent: "space-between",
+                                            alignItems: "flex-start",
+                                            gap: "16px",
+                                            flexWrap: "wrap",
+                                        }}
+                                    >
+                                        <div>
+                                            <span
+                                                style={{
+                                                    display: "inline-flex",
+                                                    alignItems: "center",
+                                                    gap: "6px",
+                                                    background:
+                                                        "rgba(255,255,255,0.14)",
+                                                    padding: "4px 12px",
+                                                    borderRadius: "999px",
+                                                    fontSize: "12px",
+                                                    fontWeight: 700,
+                                                }}
+                                            >
+                                                <Award size={14} /> Nivel{" "}
+                                                {account.loyalty?.tier ||
+                                                    "Bronce"}
+                                            </span>
+                                            <div
+                                                style={{
+                                                    fontSize: "34px",
+                                                    fontWeight: 800,
+                                                    marginTop: "10px",
+                                                    lineHeight: 1.1,
+                                                }}
+                                            >
+                                                {account.loyalty
+                                                    ?.points_balance ?? 0}{" "}
+                                                <span
+                                                    style={{
+                                                        fontSize: "16px",
+                                                        fontWeight: 600,
+                                                        opacity: 0.85,
+                                                    }}
+                                                >
+                                                    puntos disponibles
+                                                </span>
+                                            </div>
+                                            <p
+                                                style={{
+                                                    margin: "8px 0 0",
+                                                    fontSize: "13px",
+                                                    opacity: 0.9,
+                                                }}
+                                            >
+                                                Acumulas{" "}
+                                                <strong>1 punto</strong> por
+                                                cada <strong>S/ 10.00</strong>{" "}
+                                                pagados en tus pedidos web, app
+                                                o salón.
+                                            </p>
+                                        </div>
+                                        <div
+                                            style={{
+                                                background:
+                                                    "rgba(255,255,255,0.1)",
+                                                borderRadius: "14px",
+                                                padding: "12px 16px",
+                                                minWidth: "210px",
+                                            }}
+                                        >
+                                            <div
+                                                style={{
+                                                    fontSize: "12px",
+                                                    opacity: 0.85,
+                                                }}
+                                            >
+                                                Histórico acumulado:{" "}
+                                                <strong>
+                                                    {account.loyalty
+                                                        ?.lifetime_earned ??
+                                                        0}{" "}
+                                                    pts
+                                                </strong>
+                                            </div>
+                                            <div
+                                                style={{
+                                                    fontSize: "12px",
+                                                    opacity: 0.85,
+                                                    marginTop: "4px",
+                                                }}
+                                            >
+                                                Puntos canjeados:{" "}
+                                                <strong>
+                                                    {account.loyalty
+                                                        ?.lifetime_redeemed ??
+                                                        0}{" "}
+                                                    pts
+                                                </strong>
+                                            </div>
+                                            {account.loyalty?.next_tier ? (
+                                                <div
+                                                    style={{
+                                                        fontSize: "12px",
+                                                        marginTop: "8px",
+                                                        fontWeight: 700,
+                                                        color: "#fde68a",
+                                                    }}
+                                                >
+                                                    Faltan{" "}
+                                                    {
+                                                        account.loyalty
+                                                            .points_to_next_tier
+                                                    }{" "}
+                                                    pts para Nivel{" "}
+                                                    {account.loyalty.next_tier}
+                                                </div>
+                                            ) : (
+                                                <div
+                                                    style={{
+                                                        fontSize: "12px",
+                                                        marginTop: "8px",
+                                                        fontWeight: 700,
+                                                        color: "#fde68a",
+                                                    }}
+                                                >
+                                                    ¡Alcanzaste el nivel máximo!
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="dg-account-section-head">
+                                    <h2>Recompensas para canjear</h2>
+                                    <button
+                                        type="button"
+                                        className="dg-btn-outline"
+                                        onClick={() =>
+                                            router.reload({ only: ["account"] })
+                                        }
+                                    >
+                                        <RefreshCw size={14} /> Sincronizar
+                                    </button>
+                                </div>
+                                <ErrorList errors={redeemForm.errors} />
+
+                                <div
+                                    style={{
+                                        display: "grid",
+                                        gridTemplateColumns:
+                                            "repeat(auto-fill, minmax(260px, 1fr))",
+                                        gap: "14px",
+                                        marginBottom: "24px",
+                                    }}
+                                >
+                                    {(account.loyalty?.rewards || []).map(
+                                        (reward) => {
+                                            const canRedeem =
+                                                (account.loyalty
+                                                    ?.points_balance ?? 0) >=
+                                                reward.points_cost;
+                                            return (
+                                                <article
+                                                    key={reward.id}
+                                                    style={{
+                                                        background: "#ffffff",
+                                                        border: "1px solid #e2e8f0",
+                                                        borderRadius: "16px",
+                                                        padding: "16px",
+                                                        display: "flex",
+                                                        flexDirection: "column",
+                                                        justifyContent:
+                                                            "space-between",
+                                                        gap: "12px",
+                                                        boxShadow:
+                                                            "0 4px 12px rgba(15, 23, 42, 0.04)",
+                                                    }}
+                                                >
+                                                    <div>
+                                                        <div
+                                                            style={{
+                                                                display: "flex",
+                                                                justifyContent:
+                                                                    "space-between",
+                                                                alignItems:
+                                                                    "center",
+                                                                gap: "8px",
+                                                            }}
+                                                        >
+                                                            <span
+                                                                style={{
+                                                                    display:
+                                                                        "inline-flex",
+                                                                    alignItems:
+                                                                        "center",
+                                                                    gap: "5px",
+                                                                    fontSize:
+                                                                        "12px",
+                                                                    fontWeight: 700,
+                                                                    color: "#004797",
+                                                                    background:
+                                                                        "#eff6ff",
+                                                                    padding:
+                                                                        "3px 10px",
+                                                                    borderRadius:
+                                                                        "999px",
+                                                                }}
+                                                            >
+                                                                <Gift
+                                                                    size={13}
+                                                                />{" "}
+                                                                {
+                                                                    reward.points_cost
+                                                                }{" "}
+                                                                pts
+                                                            </span>
+                                                            {Number(
+                                                                reward.discount_amount ||
+                                                                    0,
+                                                            ) > 0 && (
+                                                                <span
+                                                                    style={{
+                                                                        fontSize:
+                                                                            "12px",
+                                                                        fontWeight: 700,
+                                                                        color: "#15803d",
+                                                                    }}
+                                                                >
+                                                                    Valor{" "}
+                                                                    {money(
+                                                                        reward.discount_amount ||
+                                                                            0,
+                                                                    )}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <h3
+                                                            style={{
+                                                                fontSize:
+                                                                    "15px",
+                                                                fontWeight: 700,
+                                                                color: "#1e293b",
+                                                                margin: "10px 0 4px",
+                                                            }}
+                                                        >
+                                                            {reward.name}
+                                                        </h3>
+                                                        <p
+                                                            style={{
+                                                                fontSize:
+                                                                    "12px",
+                                                                color: "#64748b",
+                                                                margin: 0,
+                                                                lineHeight: 1.45,
+                                                            }}
+                                                        >
+                                                            {reward.description}
+                                                        </p>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        className="dg-button"
+                                                        disabled={
+                                                            !canRedeem ||
+                                                            redeemForm.processing
+                                                        }
+                                                        style={{
+                                                            width: "100%",
+                                                            background:
+                                                                canRedeem
+                                                                    ? "#004797"
+                                                                    : "#94a3b8",
+                                                        }}
+                                                        onClick={() => {
+                                                            redeemForm.transform(
+                                                                () => ({
+                                                                    reward_id:
+                                                                        reward.id,
+                                                                }),
+                                                            );
+                                                            redeemForm.post(
+                                                                "/cuenta/fidelizacion/canjear",
+                                                                {
+                                                                    preserveScroll: true,
+                                                                },
+                                                            );
+                                                        }}
+                                                    >
+                                                        {canRedeem
+                                                            ? "Canjear ahora"
+                                                            : `Te faltan ${reward.points_cost - (account.loyalty?.points_balance ?? 0)} pts`}
+                                                    </button>
+                                                </article>
+                                            );
+                                        },
+                                    )}
+                                </div>
+
+                                {(account.loyalty?.redemptions?.length ?? 0) >
+                                    0 && (
+                                    <div style={{ marginBottom: "24px" }}>
+                                        <h3
+                                            style={{
+                                                fontSize: "16px",
+                                                fontWeight: 700,
+                                                color: "#1e293b",
+                                                marginBottom: "10px",
+                                            }}
+                                        >
+                                            Mis cupones canjeados
+                                        </h3>
+                                        <div
+                                            style={{
+                                                display: "grid",
+                                                gap: "10px",
+                                            }}
+                                        >
+                                            {account.loyalty.redemptions.map(
+                                                (red) => (
+                                                    <div
+                                                        key={red.id}
+                                                        className="dg-address-card"
+                                                        style={{
+                                                            alignItems:
+                                                                "center",
+                                                        }}
+                                                    >
+                                                        <div
+                                                            style={{ flex: 1 }}
+                                                        >
+                                                            <strong
+                                                                style={{
+                                                                    color: "#1e293b",
+                                                                    fontSize:
+                                                                        "14px",
+                                                                }}
+                                                            >
+                                                                {
+                                                                    red.reward_name
+                                                                }
+                                                            </strong>
+                                                            <div
+                                                                style={{
+                                                                    fontSize:
+                                                                        "12px",
+                                                                    color: "#64748b",
+                                                                    marginTop:
+                                                                        "2px",
+                                                                }}
+                                                            >
+                                                                Código:{" "}
+                                                                <code
+                                                                    style={{
+                                                                        background:
+                                                                            "#f1f5f9",
+                                                                        padding:
+                                                                            "2px 6px",
+                                                                        borderRadius:
+                                                                            "6px",
+                                                                        color: "#004797",
+                                                                        fontWeight: 700,
+                                                                    }}
+                                                                >
+                                                                    {
+                                                                        red.redemption_code
+                                                                    }
+                                                                </code>{" "}
+                                                                ·{" "}
+                                                                {
+                                                                    red.points_spent
+                                                                }{" "}
+                                                                pts ·{" "}
+                                                                {red.status}
+                                                            </div>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            className="dg-btn-outline"
+                                                            onClick={() => {
+                                                                void navigator.clipboard?.writeText(
+                                                                    red.redemption_code,
+                                                                );
+                                                                setCopiedCouponCode(
+                                                                    red.redemption_code,
+                                                                );
+                                                            }}
+                                                        >
+                                                            <Copy size={14} />{" "}
+                                                            {copiedCouponCode ===
+                                                            red.redemption_code
+                                                                ? "Copiado"
+                                                                : "Copiar"}
+                                                        </button>
+                                                    </div>
+                                                ),
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+
+                                <h3
+                                    style={{
+                                        fontSize: "16px",
+                                        fontWeight: 700,
+                                        color: "#1e293b",
+                                        marginBottom: "10px",
+                                    }}
+                                >
+                                    Movimientos de puntos
+                                </h3>
+                                {(account.loyalty?.transactions?.length ?? 0) >
+                                0 ? (
+                                    <div
+                                        style={{ display: "grid", gap: "8px" }}
+                                    >
+                                        {account.loyalty.transactions.map(
+                                            (tx) => (
+                                                <div
+                                                    key={tx.id}
+                                                    style={{
+                                                        background: "#ffffff",
+                                                        border: "1px solid #e2e8f0",
+                                                        borderRadius: "12px",
+                                                        padding: "12px 16px",
+                                                        display: "flex",
+                                                        justifyContent:
+                                                            "space-between",
+                                                        alignItems: "center",
+                                                        gap: "10px",
+                                                    }}
+                                                >
+                                                    <div>
+                                                        <strong
+                                                            style={{
+                                                                fontSize:
+                                                                    "13px",
+                                                                color: "#1e293b",
+                                                            }}
+                                                        >
+                                                            {tx.description ||
+                                                                "Movimiento Club DeSego"}
+                                                        </strong>
+                                                        <small
+                                                            style={{
+                                                                display:
+                                                                    "block",
+                                                                color: "#64748b",
+                                                            }}
+                                                        >
+                                                            Saldo resultante:{" "}
+                                                            {tx.balance_after}{" "}
+                                                            pts
+                                                        </small>
+                                                    </div>
+                                                    <span
+                                                        style={{
+                                                            fontWeight: 800,
+                                                            fontSize: "14px",
+                                                            color:
+                                                                tx.points_delta >=
+                                                                0
+                                                                    ? "#15803d"
+                                                                    : "#b91c1c",
+                                                        }}
+                                                    >
+                                                        {tx.points_delta >= 0
+                                                            ? `+${tx.points_delta}`
+                                                            : tx.points_delta}{" "}
+                                                        pts
+                                                    </span>
+                                                </div>
+                                            ),
+                                        )}
+                                    </div>
+                                ) : (
+                                    <p
+                                        style={{
+                                            fontSize: "13px",
+                                            color: "#64748b",
+                                        }}
+                                    >
+                                        Aún no registras movimientos de puntos.
+                                        Realiza tu primer pedido para empezar a
+                                        acumular.
+                                    </p>
                                 )}
                             </section>
                         )}
@@ -2177,7 +2657,10 @@ export default function Account({ account }: AccountPageProps) {
                                                             {item.tables
                                                                 ?.map(
                                                                     (table) =>
-                                                                        `${table.label}${table.zone ? ` · ${table.zone}` : ""}`,
+                                                                        typeof table ===
+                                                                        "string"
+                                                                            ? table
+                                                                            : `${table.label}${table.zone ? ` · ${table.zone}` : ""}`,
                                                                 )
                                                                 .join(" + ") ||
                                                                 "Mesa por asignar"}
@@ -2782,10 +3265,8 @@ export default function Account({ account }: AccountPageProps) {
                                             lineHeight: 1.5,
                                         }}
                                     >
-                                        Selecciona y guarda tu forma de pago
-                                        preferida según la modalidad de tu
-                                        pedido (<strong>Recoger</strong> o{" "}
-                                        <strong>Entrega a domicilio</strong>).
+                                        Elige cómo prefieres pagar. Puedes
+                                        cambiarlo al hacer tu pedido.
                                     </p>
 
                                     {/* CATÁLOGO ORDENADO DE LOS 5 MÉTODOS OFICIALES */}
@@ -2805,7 +3286,7 @@ export default function Account({ account }: AccountPageProps) {
                                                     scope_label:
                                                         "Al recibir o en caja",
                                                     description:
-                                                        "Pago en soles sin necesidad de cambio al recibir o retirar tu pedido.",
+                                                        "Paga al recoger o recibir tu pedido.",
                                                 },
                                                 {
                                                     type: "cash_change",
@@ -2814,7 +3295,7 @@ export default function Account({ account }: AccountPageProps) {
                                                     scope_label:
                                                         "Entrega a domicilio",
                                                     description:
-                                                        "Llevamos tu vuelto exacto. Solo indica con qué billete pagarás.",
+                                                        "Indica el billete y llevaremos tu vuelto.",
                                                 },
                                                 {
                                                     type: "card_delivery",
@@ -2823,7 +3304,7 @@ export default function Account({ account }: AccountPageProps) {
                                                     scope_label:
                                                         "POS a domicilio",
                                                     description:
-                                                        "El repartidor lleva un terminal POS inalámbrico para pagar con tarjeta.",
+                                                        "Paga con tarjeta al recibir tu pedido.",
                                                 },
                                                 {
                                                     type: "card_pickup",
@@ -2831,7 +3312,7 @@ export default function Account({ account }: AccountPageProps) {
                                                     title: "Tarjeta en local (Recojo)",
                                                     scope_label: "POS en caja",
                                                     description:
-                                                        "Paga con tarjeta de débito o crédito directamente en la caja del restaurante.",
+                                                        "Paga con tarjeta al recoger tu pedido.",
                                                 },
                                                 {
                                                     type: "yape",
@@ -2840,7 +3321,7 @@ export default function Account({ account }: AccountPageProps) {
                                                     scope_label:
                                                         "Billetera digital",
                                                     description:
-                                                        "Pago rápido por transferencia móvil o código QR con validación en caja.",
+                                                        "Paga con Yape o Plin; confirmaremos el pago.",
                                                 },
                                                 {
                                                     type: "niubiz",
@@ -2849,7 +3330,7 @@ export default function Account({ account }: AccountPageProps) {
                                                     scope_label:
                                                         "Pasarela web 3DS",
                                                     description:
-                                                        "Pago en línea 100% seguro con tarjeta Visa / Mastercard en pasarela oficial.",
+                                                        "Paga en línea con tarjeta en el checkout de Niubiz.",
                                                 },
                                             ]
                                         ).map((opt) => {
@@ -2876,7 +3357,7 @@ export default function Account({ account }: AccountPageProps) {
                                                             "flex-start",
                                                         gap: "12px",
                                                         padding: "14px 16px",
-                                                        borderRadius: "16px",
+                                                        borderRadius: "12px",
                                                         border: isSelectedInForm
                                                             ? "2px solid #004797"
                                                             : savedMatch?.is_default
@@ -2912,6 +3393,21 @@ export default function Account({ account }: AccountPageProps) {
                                                                         "cash_change"
                                                                             ? `Efectivo (Necesito vuelto de S/ ${savedMatch?.change_amount || paymentMethodForm.data.change_amount || "100"})`
                                                                             : opt.title,
+                                                                    holder_name:
+                                                                        savedMatch?.holder_name ||
+                                                                        "",
+                                                                    phone:
+                                                                        savedMatch?.phone ||
+                                                                        "",
+                                                                    brand:
+                                                                        savedMatch?.brand ||
+                                                                        "Visa",
+                                                                    last4:
+                                                                        savedMatch?.last4 ||
+                                                                        "",
+                                                                    expiry:
+                                                                        savedMatch?.expiry ||
+                                                                        "",
                                                                     change_amount:
                                                                         savedMatch?.change_amount
                                                                             ? String(
@@ -3291,6 +3787,21 @@ export default function Account({ account }: AccountPageProps) {
                                                                             label:
                                                                                 pm.label ||
                                                                                 "Pago en efectivo",
+                                                                            holder_name:
+                                                                                pm.holder_name ||
+                                                                                "",
+                                                                            phone:
+                                                                                pm.phone ||
+                                                                                "",
+                                                                            brand:
+                                                                                pm.brand ||
+                                                                                "Visa",
+                                                                            last4:
+                                                                                pm.last4 ||
+                                                                                "",
+                                                                            expiry:
+                                                                                pm.expiry ||
+                                                                                "",
                                                                             change_amount:
                                                                                 pm.change_amount
                                                                                     ? String(
@@ -3394,6 +3905,11 @@ export default function Account({ account }: AccountPageProps) {
                                                         id: "",
                                                         type: "cash",
                                                         label: "Pago en efectivo",
+                                                        holder_name: "",
+                                                        phone: "",
+                                                        brand: "Visa",
+                                                        last4: "",
+                                                        expiry: "",
                                                         change_amount: "100",
                                                         notes: "",
                                                         is_default: true,
@@ -3424,7 +3940,9 @@ export default function Account({ account }: AccountPageProps) {
                                                         "Tarjeta con POS (Delivery)",
                                                     card_pickup:
                                                         "Tarjeta en local (Recojo)",
-                                                    yape: "Yape / Plin",
+                                                    yape: "Yape",
+                                                    plin: "Plin",
+                                                    card: "Tarjeta personal",
                                                     niubiz: "Tarjeta online (Niubiz)",
                                                 };
                                                 paymentMethodForm.setData({
@@ -3444,14 +3962,20 @@ export default function Account({ account }: AccountPageProps) {
                                             <option value="cash_change">
                                                 Efectivo con vuelto (Delivery)
                                             </option>
+                                            <option value="yape">
+                                                Yape (Billetera digital)
+                                            </option>
+                                            <option value="plin">
+                                                Plin (Billetera digital)
+                                            </option>
+                                            <option value="card">
+                                                Tarjeta guardada (Referencia)
+                                            </option>
                                             <option value="card_delivery">
                                                 Tarjeta con POS (Delivery)
                                             </option>
                                             <option value="card_pickup">
                                                 Tarjeta en local (Recojo)
-                                            </option>
-                                            <option value="yape">
-                                                Yape / Plin (Billetera digital)
                                             </option>
                                             <option value="niubiz">
                                                 Tarjeta online (Niubiz web 3DS)
@@ -3483,8 +4007,7 @@ export default function Account({ account }: AccountPageProps) {
                                                     Disponible en: Recoger y
                                                     Delivery
                                                 </strong>
-                                                Pagas en soles sin cambio al
-                                                momento de recibir o retirar tu
+                                                Paga al recoger o recibir tu
                                                 pedido.
                                             </>
                                         )}
@@ -3500,9 +4023,8 @@ export default function Account({ account }: AccountPageProps) {
                                                 >
                                                     Disponible en: Delivery
                                                 </strong>
-                                                El repartidor llevará tu vuelto
-                                                exacto preparado desde la caja
-                                                del restaurante.
+                                                Indica el billete y llevaremos
+                                                tu vuelto.
                                             </>
                                         )}
                                         {paymentMethodForm.data.type ===
@@ -3517,9 +4039,8 @@ export default function Account({ account }: AccountPageProps) {
                                                 >
                                                     Disponible en: Delivery
                                                 </strong>
-                                                El repartidor llevará un POS
-                                                móvil inalámbrico a tu
-                                                domicilio.
+                                                Paga con tarjeta al recibir tu
+                                                pedido.
                                             </>
                                         )}
                                         {paymentMethodForm.data.type ===
@@ -3535,9 +4056,8 @@ export default function Account({ account }: AccountPageProps) {
                                                     Disponible en: Recojo en
                                                     local
                                                 </strong>
-                                                Pagas con tarjeta física en el
-                                                punto de cobro de caja al
-                                                retirar tu pedido.
+                                                Paga con tarjeta al recoger tu
+                                                pedido.
                                             </>
                                         )}
                                         {paymentMethodForm.data.type ===
@@ -3553,9 +4073,8 @@ export default function Account({ account }: AccountPageProps) {
                                                     Disponible en: Recoger y
                                                     Delivery
                                                 </strong>
-                                                Transferencia rápida mediante QR
-                                                o número celular con
-                                                confirmación en caja.
+                                                Paga con Yape o Plin;
+                                                confirmaremos el pago.
                                             </>
                                         )}
                                         {paymentMethodForm.data.type ===
@@ -3571,9 +4090,8 @@ export default function Account({ account }: AccountPageProps) {
                                                     Disponible en: Web y App
                                                     oficial
                                                 </strong>
-                                                Pago en línea desatendido y
-                                                seguro con autenticación
-                                                bancaria 3DS.
+                                                Paga en línea con tarjeta en el
+                                                checkout seguro de Niubiz.
                                             </>
                                         )}
                                     </div>
@@ -3682,6 +4200,157 @@ export default function Account({ account }: AccountPageProps) {
                                         </div>
                                     )}
 
+                                    {(paymentMethodForm.data.type === "yape" ||
+                                        paymentMethodForm.data.type ===
+                                            "plin") && (
+                                        <div className="dg-form-grid">
+                                            <label>
+                                                Celular afiliado (9 dígitos)
+                                                <input
+                                                    type="tel"
+                                                    inputMode="numeric"
+                                                    maxLength={9}
+                                                    placeholder="Ej. 987654321"
+                                                    value={
+                                                        paymentMethodForm.data
+                                                            .phone
+                                                    }
+                                                    onChange={(e) =>
+                                                        paymentMethodForm.setData(
+                                                            "phone",
+                                                            e.target.value
+                                                                .replace(
+                                                                    /\D/g,
+                                                                    "",
+                                                                )
+                                                                .slice(0, 9),
+                                                        )
+                                                    }
+                                                />
+                                            </label>
+                                            <label>
+                                                Titular (opcional)
+                                                <input
+                                                    maxLength={80}
+                                                    placeholder="Nombre del titular"
+                                                    value={
+                                                        paymentMethodForm.data
+                                                            .holder_name
+                                                    }
+                                                    onChange={(e) =>
+                                                        paymentMethodForm.setData(
+                                                            "holder_name",
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                />
+                                            </label>
+                                        </div>
+                                    )}
+
+                                    {paymentMethodForm.data.type === "card" && (
+                                        <div
+                                            style={{
+                                                display: "grid",
+                                                gap: "10px",
+                                            }}
+                                        >
+                                            <div className="dg-form-grid">
+                                                <label>
+                                                    Marca de tarjeta
+                                                    <select
+                                                        value={
+                                                            paymentMethodForm
+                                                                .data.brand
+                                                        }
+                                                        onChange={(e) =>
+                                                            paymentMethodForm.setData(
+                                                                "brand",
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                    >
+                                                        <option value="Visa">
+                                                            Visa
+                                                        </option>
+                                                        <option value="Mastercard">
+                                                            Mastercard
+                                                        </option>
+                                                        <option value="Amex">
+                                                            American Express
+                                                        </option>
+                                                        <option value="Diners">
+                                                            Diners Club
+                                                        </option>
+                                                    </select>
+                                                </label>
+                                                <label>
+                                                    Últimos 4 dígitos
+                                                    <input
+                                                        inputMode="numeric"
+                                                        maxLength={4}
+                                                        placeholder="4242"
+                                                        value={
+                                                            paymentMethodForm
+                                                                .data.last4
+                                                        }
+                                                        onChange={(e) =>
+                                                            paymentMethodForm.setData(
+                                                                "last4",
+                                                                e.target.value
+                                                                    .replace(
+                                                                        /\D/g,
+                                                                        "",
+                                                                    )
+                                                                    .slice(
+                                                                        0,
+                                                                        4,
+                                                                    ),
+                                                            )
+                                                        }
+                                                    />
+                                                </label>
+                                            </div>
+                                            <div className="dg-form-grid">
+                                                <label>
+                                                    Titular de la tarjeta
+                                                    <input
+                                                        maxLength={80}
+                                                        placeholder="Como aparece en la tarjeta"
+                                                        value={
+                                                            paymentMethodForm
+                                                                .data
+                                                                .holder_name
+                                                        }
+                                                        onChange={(e) =>
+                                                            paymentMethodForm.setData(
+                                                                "holder_name",
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                    />
+                                                </label>
+                                                <label>
+                                                    Vencimiento (MM/AA)
+                                                    <input
+                                                        maxLength={5}
+                                                        placeholder="12/28"
+                                                        value={
+                                                            paymentMethodForm
+                                                                .data.expiry
+                                                        }
+                                                        onChange={(e) =>
+                                                            paymentMethodForm.setData(
+                                                                "expiry",
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                    />
+                                                </label>
+                                            </div>
+                                        </div>
+                                    )}
+
                                     <label>
                                         Indicaciones adicionales (opcional)
                                         <input
@@ -3769,11 +4438,710 @@ export default function Account({ account }: AccountPageProps) {
 
                         {/* ============================================================ */}
 
+                        {tab === "favorites" && (
+                            <section className="dg-account-section">
+                                <div className="dg-account-section-head">
+                                    <div>
+                                        <h2>Mis favoritos</h2>
+                                        <p>
+                                            Tus platos preferidos quedan
+                                            sincronizados con tu cuenta.
+                                        </p>
+                                    </div>
+                                    <span>
+                                        {account.favorites.length} platos
+                                    </span>
+                                </div>
+                                {account.favorites.length === 0 ? (
+                                    <div className="dg-account-empty">
+                                        <Heart size={24} />
+                                        <h3>Aún no guardaste favoritos</h3>
+                                        <p>
+                                            Marca el corazón en la carta para
+                                            encontrar tus platos aquí.
+                                        </p>
+                                        <Link
+                                            href="/carta"
+                                            className="dg-button"
+                                        >
+                                            Ver la carta{" "}
+                                            <ArrowUpRight size={16} />
+                                        </Link>
+                                    </div>
+                                ) : (
+                                    <div
+                                        style={{
+                                            display: "grid",
+                                            gridTemplateColumns:
+                                                "repeat(auto-fill, minmax(220px, 1fr))",
+                                            gap: "14px",
+                                        }}
+                                    >
+                                        {account.favorites.map((product) => (
+                                            <article
+                                                key={product.id}
+                                                style={{
+                                                    background: "#fff",
+                                                    border: "1px solid #e2e8f0",
+                                                    borderRadius: "16px",
+                                                    overflow: "hidden",
+                                                }}
+                                            >
+                                                {product.image_url ||
+                                                product.image ? (
+                                                    <img
+                                                        src={
+                                                            product.image_url ||
+                                                            product.image ||
+                                                            ""
+                                                        }
+                                                        alt={product.name}
+                                                        loading="lazy"
+                                                        style={{
+                                                            width: "100%",
+                                                            height: "150px",
+                                                            objectFit: "cover",
+                                                        }}
+                                                    />
+                                                ) : null}
+                                                <div
+                                                    style={{ padding: "14px" }}
+                                                >
+                                                    <h3
+                                                        style={{
+                                                            margin: "0 0 6px",
+                                                        }}
+                                                    >
+                                                        {product.name}
+                                                    </h3>
+                                                    <p
+                                                        style={{
+                                                            color: "#64748b",
+                                                            margin: "0 0 12px",
+                                                        }}
+                                                    >
+                                                        {product.category ||
+                                                            "Carta DESEGO"}
+                                                    </p>
+                                                    <strong>
+                                                        S/{" "}
+                                                        {Number(
+                                                            product.price,
+                                                        ).toFixed(2)}
+                                                    </strong>
+                                                    <button
+                                                        type="button"
+                                                        className="dg-btn-outline"
+                                                        aria-label={`Quitar ${product.name} de favoritos`}
+                                                        disabled={
+                                                            favoriteBusyId ===
+                                                            product.id
+                                                        }
+                                                        onClick={() =>
+                                                            void toggleAccountFavorite(
+                                                                product.id,
+                                                            )
+                                                        }
+                                                        style={{
+                                                            width: "100%",
+                                                            marginTop: "12px",
+                                                        }}
+                                                    >
+                                                        <Heart size={15} />{" "}
+                                                        Quitar de favoritos
+                                                    </button>
+                                                </div>
+                                            </article>
+                                        ))}
+                                    </div>
+                                )}
+                            </section>
+                        )}
+
+                        {tab === "reviews" && (
+                            <section className="dg-account-section">
+                                <div className="dg-account-section-head">
+                                    <div>
+                                        <h2>Mis reseñas</h2>
+                                        <p>
+                                            Cuéntanos cómo estuvo tu
+                                            experiencia.
+                                        </p>
+                                    </div>
+                                </div>
+                                {deliveredOrdersForReview.length > 0 && (
+                                    <form
+                                        className="dg-form dg-account-form"
+                                        onSubmit={(event) => {
+                                            event.preventDefault();
+                                            reviewForm.post("/cuenta/resenas", {
+                                                preserveScroll: true,
+                                                onSuccess: () => {
+                                                    reviewForm.reset("comment");
+                                                    router.reload({
+                                                        only: ["account"],
+                                                    });
+                                                },
+                                            });
+                                        }}
+                                        style={{ marginBottom: "22px" }}
+                                    >
+                                        <h3>Calificar un pedido entregado</h3>
+                                        <ErrorList errors={reviewForm.errors} />
+                                        <label>
+                                            Pedido
+                                            <select
+                                                value={reviewForm.data.order_id}
+                                                onChange={(event) => {
+                                                    const orderId = Number(
+                                                        event.target.value,
+                                                    );
+                                                    const order =
+                                                        deliveredOrdersForReview.find(
+                                                            (item) =>
+                                                                item.id ===
+                                                                orderId,
+                                                        );
+                                                    const productId =
+                                                        order?.items?.find(
+                                                            (item) =>
+                                                                !(
+                                                                    order.reviewed_product_ids ||
+                                                                    []
+                                                                ).includes(
+                                                                    item.product_id,
+                                                                ),
+                                                        )?.product_id || 0;
+                                                    reviewForm.setData({
+                                                        ...reviewForm.data,
+                                                        order_id: orderId,
+                                                        product_id: productId,
+                                                    });
+                                                }}
+                                            >
+                                                {deliveredOrdersForReview.map(
+                                                    (order) => (
+                                                        <option
+                                                            key={order.id}
+                                                            value={order.id}
+                                                        >
+                                                            {order.order_number}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </select>
+                                        </label>
+                                        <label>
+                                            Plato
+                                            <select
+                                                value={
+                                                    reviewForm.data.product_id
+                                                }
+                                                onChange={(event) =>
+                                                    reviewForm.setData(
+                                                        "product_id",
+                                                        Number(
+                                                            event.target.value,
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                {(
+                                                    deliveredOrdersForReview.find(
+                                                        (order) =>
+                                                            order.id ===
+                                                            reviewForm.data
+                                                                .order_id,
+                                                    )?.items || []
+                                                ).map((item) => (
+                                                    <option
+                                                        key={item.product_id}
+                                                        value={item.product_id}
+                                                    >
+                                                        {item.product_name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                        <label>
+                                            Calificación
+                                            <select
+                                                value={reviewForm.data.rating}
+                                                onChange={(event) =>
+                                                    reviewForm.setData(
+                                                        "rating",
+                                                        Number(
+                                                            event.target.value,
+                                                        ),
+                                                    )
+                                                }
+                                            >
+                                                {[5, 4, 3, 2, 1].map(
+                                                    (rating) => (
+                                                        <option
+                                                            key={rating}
+                                                            value={rating}
+                                                        >
+                                                            {"★".repeat(rating)}{" "}
+                                                            ({rating}/5)
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </select>
+                                        </label>
+                                        <label>
+                                            Tu comentario
+                                            <textarea
+                                                required
+                                                minLength={4}
+                                                maxLength={500}
+                                                value={reviewForm.data.comment}
+                                                onChange={(event) =>
+                                                    reviewForm.setData(
+                                                        "comment",
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </label>
+                                        <button
+                                            className="dg-button"
+                                            disabled={reviewForm.processing}
+                                        >
+                                            <Star size={16} /> Enviar reseña
+                                        </button>
+                                    </form>
+                                )}
+                                {(account.reviews || []).length === 0 ? (
+                                    <p className="dg-account-empty">
+                                        Aún no tienes reseñas. Podrás calificar
+                                        tus pedidos entregados aquí.
+                                    </p>
+                                ) : (
+                                    <div
+                                        style={{ display: "grid", gap: "12px" }}
+                                    >
+                                        {account.reviews.map((review) => (
+                                            <article
+                                                key={review.id}
+                                                className="dg-account-card"
+                                            >
+                                                <div
+                                                    style={{
+                                                        display: "flex",
+                                                        justifyContent:
+                                                            "space-between",
+                                                        gap: "12px",
+                                                    }}
+                                                >
+                                                    <strong>
+                                                        {review.product_name ||
+                                                            "Plato DESEGO"}
+                                                    </strong>
+                                                    <span
+                                                        aria-label={`${review.rating} de 5 estrellas`}
+                                                    >
+                                                        {"★".repeat(
+                                                            review.rating,
+                                                        )}
+                                                    </span>
+                                                </div>
+                                                <p>{review.comment}</p>
+                                                <small>
+                                                    {review.status ||
+                                                        "Publicada"}
+                                                </small>
+                                            </article>
+                                        ))}
+                                    </div>
+                                )}
+                            </section>
+                        )}
+
+                        {tab === "support" && (
+                            <section className="dg-account-section">
+                                <div className="dg-account-section-head">
+                                    <div>
+                                        <h2>Ayuda y soporte</h2>
+                                        <p>
+                                            Escríbenos y continúa la
+                                            conversación desde aquí.
+                                        </p>
+                                    </div>
+                                </div>
+                                <form
+                                    className="dg-form dg-account-form"
+                                    onSubmit={(event) => {
+                                        event.preventDefault();
+                                        supportForm.post("/cuenta/soporte", {
+                                            preserveScroll: true,
+                                            onSuccess: () => {
+                                                supportForm.reset();
+                                                router.reload({
+                                                    only: ["account"],
+                                                });
+                                            },
+                                        });
+                                    }}
+                                    style={{ marginBottom: "22px" }}
+                                >
+                                    <h3>Nueva solicitud</h3>
+                                    <ErrorList errors={supportForm.errors} />
+                                    <label>
+                                        Asunto
+                                        <input
+                                            required
+                                            minLength={4}
+                                            maxLength={180}
+                                            value={supportForm.data.subject}
+                                            onChange={(event) =>
+                                                supportForm.setData(
+                                                    "subject",
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                    </label>
+                                    <div className="dg-form-grid">
+                                        <label>
+                                            Categoría
+                                            <select
+                                                value={
+                                                    supportForm.data.category
+                                                }
+                                                onChange={(event) =>
+                                                    supportForm.setData(
+                                                        "category",
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="orders">
+                                                    Pedidos
+                                                </option>
+                                                <option value="reservations">
+                                                    Reservas
+                                                </option>
+                                                <option value="loyalty">
+                                                    Club DESEGO
+                                                </option>
+                                                <option value="billing">
+                                                    Pagos y comprobantes
+                                                </option>
+                                                <option value="access">
+                                                    Acceso a la cuenta
+                                                </option>
+                                                <option value="other">
+                                                    Otro
+                                                </option>
+                                            </select>
+                                        </label>
+                                        <label>
+                                            Prioridad
+                                            <select
+                                                value={
+                                                    supportForm.data.priority
+                                                }
+                                                onChange={(event) =>
+                                                    supportForm.setData(
+                                                        "priority",
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="low">
+                                                    Baja
+                                                </option>
+                                                <option value="normal">
+                                                    Normal
+                                                </option>
+                                                <option value="high">
+                                                    Alta
+                                                </option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                    <label>
+                                        Mensaje
+                                        <textarea
+                                            required
+                                            minLength={5}
+                                            maxLength={2000}
+                                            value={supportForm.data.message}
+                                            onChange={(event) =>
+                                                supportForm.setData(
+                                                    "message",
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                    </label>
+                                    <button
+                                        className="dg-button"
+                                        disabled={supportForm.processing}
+                                    >
+                                        <CircleHelp size={16} /> Enviar
+                                        solicitud
+                                    </button>
+                                </form>
+                                <div style={{ display: "grid", gap: "14px" }}>
+                                    {(account.tickets || []).map((ticket) => (
+                                        <article
+                                            key={ticket.id}
+                                            className="dg-account-card"
+                                        >
+                                            <div
+                                                style={{
+                                                    display: "flex",
+                                                    justifyContent:
+                                                        "space-between",
+                                                    gap: "12px",
+                                                    flexWrap: "wrap",
+                                                }}
+                                            >
+                                                <strong>
+                                                    {ticket.ticket_number} ·{" "}
+                                                    {ticket.subject}
+                                                </strong>
+                                                <span>{ticket.status}</span>
+                                            </div>
+                                            <div
+                                                style={{
+                                                    display: "grid",
+                                                    gap: "8px",
+                                                    margin: "12px 0",
+                                                }}
+                                            >
+                                                {(ticket.messages || []).map(
+                                                    (message) => (
+                                                        <p key={message.id}>
+                                                            <strong>
+                                                                {
+                                                                    message.author_name
+                                                                }
+                                                                :{" "}
+                                                            </strong>
+                                                            {message.message}
+                                                        </p>
+                                                    ),
+                                                )}
+                                            </div>
+                                            {replyingTicketId === ticket.id ? (
+                                                <form
+                                                    onSubmit={(event) => {
+                                                        event.preventDefault();
+                                                        const message = (
+                                                            supportReplyDrafts[
+                                                                ticket.id
+                                                            ] || ""
+                                                        ).trim();
+                                                        if (!message) return;
+                                                        router.post(
+                                                            `/cuenta/soporte/${ticket.id}/responder`,
+                                                            { message },
+                                                            {
+                                                                preserveScroll: true,
+                                                                onSuccess:
+                                                                    () => {
+                                                                        setSupportReplyDrafts(
+                                                                            (
+                                                                                current,
+                                                                            ) => ({
+                                                                                ...current,
+                                                                                [ticket.id]:
+                                                                                    "",
+                                                                            }),
+                                                                        );
+                                                                        setReplyingTicketId(
+                                                                            null,
+                                                                        );
+                                                                        router.reload(
+                                                                            {
+                                                                                only: [
+                                                                                    "account",
+                                                                                ],
+                                                                            },
+                                                                        );
+                                                                    },
+                                                            },
+                                                        );
+                                                    }}
+                                                >
+                                                    <label>
+                                                        Respuesta
+                                                        <textarea
+                                                            required
+                                                            minLength={2}
+                                                            maxLength={2000}
+                                                            value={
+                                                                supportReplyDrafts[
+                                                                    ticket.id
+                                                                ] || ""
+                                                            }
+                                                            onChange={(event) =>
+                                                                setSupportReplyDrafts(
+                                                                    (
+                                                                        current,
+                                                                    ) => ({
+                                                                        ...current,
+                                                                        [ticket.id]:
+                                                                            event
+                                                                                .target
+                                                                                .value,
+                                                                    }),
+                                                                )
+                                                            }
+                                                        />
+                                                    </label>
+                                                    <button className="dg-button">
+                                                        <Send size={15} />{" "}
+                                                        Enviar respuesta
+                                                    </button>
+                                                </form>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    className="dg-btn-outline"
+                                                    onClick={() =>
+                                                        setReplyingTicketId(
+                                                            ticket.id,
+                                                        )
+                                                    }
+                                                >
+                                                    <Send size={15} /> Responder
+                                                </button>
+                                            )}
+                                        </article>
+                                    ))}
+                                </div>
+                            </section>
+                        )}
+
                         {/* ============================================================ */}
                         {/* MI PERFIL, SEGURIDAD Y AJUSTES                              */}
                         {/* ============================================================ */}
                         {tab === "profile" && (
                             <section className="dg-account-section">
+                                <div
+                                    className="dg-account-card"
+                                    style={{ marginBottom: "18px" }}
+                                >
+                                    <h2>
+                                        <Mail size={18} /> Verificación de
+                                        correo
+                                    </h2>
+                                    <p>
+                                        {account.customer.email ||
+                                            auth?.user?.email ||
+                                            "No hay un correo asociado a tu cuenta."}
+                                    </p>
+                                    {account.customer.email_verified_at ? (
+                                        <output>Correo verificado</output>
+                                    ) : (
+                                        <>
+                                            <button
+                                                type="button"
+                                                className="dg-btn-outline"
+                                                disabled={verificationSending}
+                                                onClick={() =>
+                                                    void sendEmailVerificationCode()
+                                                }
+                                            >
+                                                <Mail size={15} />
+                                                {verificationSending
+                                                    ? "Enviando código…"
+                                                    : "Enviar código de verificación"}
+                                            </button>
+                                            {verificationNotice && (
+                                                <output
+                                                    style={{
+                                                        display: "block",
+                                                        marginTop: "8px",
+                                                    }}
+                                                >
+                                                    {verificationNotice}
+                                                </output>
+                                            )}
+                                            {verificationCodeSent && (
+                                                <form
+                                                    className="dg-form"
+                                                    onSubmit={(event) => {
+                                                        event.preventDefault();
+                                                        verifyCodeForm.transform(
+                                                            (data) => ({
+                                                                ...data,
+                                                                channel:
+                                                                    "email",
+                                                            }),
+                                                        );
+                                                        verifyCodeForm.post(
+                                                            "/cuenta/verificacion/confirmar",
+                                                            {
+                                                                preserveScroll: true,
+                                                                onSuccess:
+                                                                    () => {
+                                                                        verifyCodeForm.reset(
+                                                                            "code",
+                                                                        );
+                                                                        setVerificationCodeSent(
+                                                                            false,
+                                                                        );
+                                                                        setVerificationNotice(
+                                                                            "Correo verificado correctamente.",
+                                                                        );
+                                                                        router.reload(
+                                                                            {
+                                                                                only: [
+                                                                                    "account",
+                                                                                ],
+                                                                            },
+                                                                        );
+                                                                    },
+                                                            },
+                                                        );
+                                                    }}
+                                                    style={{
+                                                        marginTop: "12px",
+                                                    }}
+                                                >
+                                                    <ErrorList
+                                                        errors={
+                                                            verifyCodeForm.errors
+                                                        }
+                                                    />
+                                                    <label>
+                                                        Código de verificación
+                                                        <input
+                                                            required
+                                                            minLength={4}
+                                                            maxLength={12}
+                                                            autoComplete="one-time-code"
+                                                            value={
+                                                                verifyCodeForm
+                                                                    .data.code
+                                                            }
+                                                            onChange={(event) =>
+                                                                verifyCodeForm.setData(
+                                                                    "code",
+                                                                    event.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                        />
+                                                    </label>
+                                                    <button
+                                                        className="dg-button"
+                                                        disabled={
+                                                            verifyCodeForm.processing
+                                                        }
+                                                    >
+                                                        Confirmar correo
+                                                    </button>
+                                                </form>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
                                 <div className="dg-account-columns">
                                     {/* COLUMNA 1: DATOS PERSONALES Y PREFERENCIAS */}
                                     <div>
@@ -4134,6 +5502,37 @@ export default function Account({ account }: AccountPageProps) {
                                                     </div>
                                                 </label>
                                             </div>
+                                            {["DNI", "RUC"].includes(
+                                                profile.data.document_type,
+                                            ) && (
+                                                <div
+                                                    style={{
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        gap: "10px",
+                                                        flexWrap: "wrap",
+                                                        margin: "8px 0 14px",
+                                                    }}
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        className="dg-btn-outline"
+                                                        disabled={docLookupBusy}
+                                                        onClick={() =>
+                                                            void lookupCustomerDocument()
+                                                        }
+                                                    >
+                                                        {docLookupBusy
+                                                            ? "Consultando documento…"
+                                                            : "Consultar documento"}
+                                                    </button>
+                                                    {docLookupNotice && (
+                                                        <output>
+                                                            {docLookupNotice}
+                                                        </output>
+                                                    )}
+                                                </div>
+                                            )}
                                             <label>
                                                 {profile.data.document_type ===
                                                 "RUC"
@@ -4566,6 +5965,229 @@ export default function Account({ account }: AccountPageProps) {
                                                 <ShieldCheck size={16} />
                                             </button>
                                         </form>
+
+                                        {/* VERIFICACIÓN DE CORREO (PARIDAD CON APP) */}
+                                        <div
+                                            className="dg-form dg-account-form"
+                                            style={{ marginTop: "18px" }}
+                                        >
+                                            <h2>Verificación de correo</h2>
+                                            {account.customer
+                                                .email_verified_at ? (
+                                                <div
+                                                    style={{
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        gap: "8px",
+                                                        color: "#15803d",
+                                                        fontWeight: 700,
+                                                        fontSize: "13px",
+                                                    }}
+                                                >
+                                                    <Check size={16} /> Correo
+                                                    electrónico verificado (
+                                                    {account.customer.email})
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    <p
+                                                        style={{
+                                                            fontSize: "13px",
+                                                            color: "#64748b",
+                                                            margin: "0 0 10px",
+                                                        }}
+                                                    >
+                                                        Verifica tu correo para
+                                                        proteger tu cuenta y
+                                                        sincronizar tus puntos
+                                                        Club DeSego.
+                                                    </p>
+                                                    {verificationNotice && (
+                                                        <div
+                                                            style={{
+                                                                fontSize:
+                                                                    "12px",
+                                                                color: "#004797",
+                                                                background:
+                                                                    "#eff6ff",
+                                                                padding:
+                                                                    "8px 12px",
+                                                                borderRadius:
+                                                                    "10px",
+                                                                marginBottom:
+                                                                    "10px",
+                                                            }}
+                                                        >
+                                                            {verificationNotice}
+                                                        </div>
+                                                    )}
+                                                    <ErrorList
+                                                        errors={
+                                                            verifyCodeForm.errors
+                                                        }
+                                                    />
+                                                    {verificationCodeSent ? (
+                                                        <form
+                                                            onSubmit={(e) => {
+                                                                e.preventDefault();
+                                                                verifyCodeForm.post(
+                                                                    "/cuenta/verificacion/confirmar",
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                    },
+                                                                );
+                                                            }}
+                                                            style={{
+                                                                display: "flex",
+                                                                gap: "8px",
+                                                            }}
+                                                        >
+                                                            <input
+                                                                inputMode="numeric"
+                                                                maxLength={8}
+                                                                required
+                                                                placeholder="Código de 6 dígitos"
+                                                                value={
+                                                                    verifyCodeForm
+                                                                        .data
+                                                                        .code
+                                                                }
+                                                                onChange={(e) =>
+                                                                    verifyCodeForm.setData(
+                                                                        "code",
+                                                                        e.target.value
+                                                                            .replace(
+                                                                                /\D/g,
+                                                                                "",
+                                                                            )
+                                                                            .slice(
+                                                                                0,
+                                                                                8,
+                                                                            ),
+                                                                    )
+                                                                }
+                                                                style={{
+                                                                    flex: 1,
+                                                                }}
+                                                            />
+                                                            <button
+                                                                className="dg-button"
+                                                                disabled={
+                                                                    verifyCodeForm.processing
+                                                                }
+                                                                style={{
+                                                                    background:
+                                                                        "#004797",
+                                                                }}
+                                                            >
+                                                                Confirmar
+                                                            </button>
+                                                        </form>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            className="dg-btn-outline"
+                                                            disabled={
+                                                                verificationSending
+                                                            }
+                                                            onClick={() =>
+                                                                void sendEmailVerificationCode()
+                                                            }
+                                                        >
+                                                            <Mail size={14} />{" "}
+                                                            {verificationSending
+                                                                ? "Enviando…"
+                                                                : "Enviar código de verificación"}
+                                                        </button>
+                                                    )}
+                                                </>
+                                            )}
+                                        </div>
+
+                                        {/* DERECHOS ARCO — LEY N.º 29733 */}
+                                        <div
+                                            className="dg-form dg-account-form"
+                                            style={{ marginTop: "18px" }}
+                                        >
+                                            <h2>
+                                                Protección de Datos (Ley N.º
+                                                29733)
+                                            </h2>
+                                            <p
+                                                style={{
+                                                    fontSize: "12px",
+                                                    color: "#64748b",
+                                                    margin: "0 0 10px",
+                                                    lineHeight: 1.5,
+                                                }}
+                                            >
+                                                Ejerce tus derechos ARCO
+                                                (Acceso, Rectificación,
+                                                Cancelación u Oposición) en
+                                                cualquier momento.
+                                            </p>
+                                            <div
+                                                style={{
+                                                    display: "flex",
+                                                    gap: "8px",
+                                                    flexWrap: "wrap",
+                                                }}
+                                            >
+                                                {[
+                                                    [
+                                                        "acceso",
+                                                        "Solicitar acceso",
+                                                    ],
+                                                    [
+                                                        "rectificacion",
+                                                        "Rectificación",
+                                                    ],
+                                                    [
+                                                        "oposicion",
+                                                        "Oposición comercial",
+                                                    ],
+                                                ].map(([tipo, label]) => (
+                                                    <button
+                                                        key={tipo}
+                                                        type="button"
+                                                        className="dg-btn-outline"
+                                                        style={{
+                                                            fontSize: "12px",
+                                                        }}
+                                                        onClick={() =>
+                                                            router.post(
+                                                                "/cuenta/privacidad",
+                                                                { tipo },
+                                                                {
+                                                                    preserveScroll: true,
+                                                                },
+                                                            )
+                                                        }
+                                                    >
+                                                        {label}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                            {(account.solicitudes_privacidad
+                                                ?.length ?? 0) > 0 && (
+                                                <div
+                                                    style={{
+                                                        marginTop: "10px",
+                                                        fontSize: "12px",
+                                                        color: "#475569",
+                                                    }}
+                                                >
+                                                    Solicitudes registradas:{" "}
+                                                    <strong>
+                                                        {
+                                                            account
+                                                                .solicitudes_privacidad
+                                                                ?.length
+                                                        }
+                                                    </strong>
+                                                </div>
+                                            )}
+                                        </div>
 
                                         {/* ZONA DE PELIGRO: DESACTIVAR O ELIMINAR CUENTA */}
                                         <div className="dg-danger-zone">
@@ -5101,6 +6723,131 @@ export default function Account({ account }: AccountPageProps) {
             {/* ============================================================ */}
 
             {/* ============================================================ */}
+            {modifyOrderModal && (
+                <dialog
+                    open
+                    aria-modal="true"
+                    aria-labelledby="modify-order-title"
+                    style={{
+                        position: "fixed",
+                        inset: 0,
+                        zIndex: 1200,
+                        display: "grid",
+                        placeItems: "center",
+                        padding: "18px",
+                        width: "100%",
+                        maxWidth: "none",
+                        height: "100%",
+                        maxHeight: "none",
+                        margin: 0,
+                        border: 0,
+                        background: "rgba(2, 26, 56, 0.65)",
+                    }}
+                >
+                    <form
+                        className="dg-form dg-account-form"
+                        onSubmit={submitModifyOrder}
+                        style={{
+                            width: "min(100%, 520px)",
+                            maxHeight: "90vh",
+                            overflow: "auto",
+                            background: "#fff",
+                            borderRadius: "18px",
+                            padding: "22px",
+                        }}
+                    >
+                        <div
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: "12px",
+                            }}
+                        >
+                            <h2 id="modify-order-title">
+                                Editar pedido {modifyOrderModal.order_number}
+                            </h2>
+                            <button
+                                type="button"
+                                className="dg-btn-outline"
+                                onClick={() => setModifyOrderModal(null)}
+                                aria-label="Cerrar edición del pedido"
+                            >
+                                ×
+                            </button>
+                        </div>
+                        <ErrorList errors={modifyOrderForm.errors} />
+                        <label>
+                            Notas para cocina
+                            <textarea
+                                maxLength={300}
+                                value={modifyOrderForm.data.notes}
+                                onChange={(event) =>
+                                    modifyOrderForm.setData(
+                                        "notes",
+                                        event.target.value,
+                                    )
+                                }
+                            />
+                        </label>
+                        {modifyOrderModal.order_type === "Delivery" && (
+                            <>
+                                <label>
+                                    Teléfono de contacto
+                                    <input
+                                        maxLength={30}
+                                        value={
+                                            modifyOrderForm.data.recipient_phone
+                                        }
+                                        onChange={(event) =>
+                                            modifyOrderForm.setData(
+                                                "recipient_phone",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label>
+                                    Dirección de entrega
+                                    <input
+                                        minLength={5}
+                                        maxLength={255}
+                                        value={
+                                            modifyOrderForm.data.address_line
+                                        }
+                                        onChange={(event) =>
+                                            modifyOrderForm.setData(
+                                                "address_line",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label>
+                                    Distrito
+                                    <input
+                                        maxLength={100}
+                                        value={modifyOrderForm.data.district}
+                                        onChange={(event) =>
+                                            modifyOrderForm.setData(
+                                                "district",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                            </>
+                        )}
+                        <button
+                            className="dg-button"
+                            disabled={modifyOrderForm.processing}
+                        >
+                            Guardar cambios
+                        </button>
+                    </form>
+                </dialog>
+            )}
+
             {/* MODAL: REPROGRAMAR RESERVA DE MESA                           */}
             {/* ============================================================ */}
             {rescheduleModal && (
@@ -5230,6 +6977,129 @@ export default function Account({ account }: AccountPageProps) {
                                 type="button"
                                 className="dg-btn-outline"
                                 onClick={() => setRescheduleModal(null)}
+                            >
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
+
+            {modifyOrderModal && (
+                <div
+                    style={{
+                        position: "fixed",
+                        inset: 0,
+                        background: "rgba(2, 26, 56, 0.65)",
+                        backdropFilter: "blur(8px)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        zIndex: 9999,
+                        padding: "20px",
+                    }}
+                >
+                    <form
+                        className="dg-form dg-account-form"
+                        style={{
+                            maxWidth: "460px",
+                            width: "100%",
+                            borderRadius: "24px",
+                        }}
+                        onSubmit={submitModifyOrder}
+                    >
+                        <h3>
+                            Editar pedido pendiente #
+                            {modifyOrderModal.order_number}
+                        </h3>
+                        <ErrorList errors={modifyOrderForm.errors} />
+                        {modifyOrderModal.order_type === "Delivery" && (
+                            <>
+                                <label>
+                                    Dirección de entrega
+                                    <input
+                                        required
+                                        maxLength={240}
+                                        value={
+                                            modifyOrderForm.data.address_line
+                                        }
+                                        onChange={(e) =>
+                                            modifyOrderForm.setData(
+                                                "address_line",
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <div className="dg-form-grid">
+                                    <label>
+                                        Distrito
+                                        <input
+                                            required
+                                            maxLength={90}
+                                            value={
+                                                modifyOrderForm.data.district
+                                            }
+                                            onChange={(e) =>
+                                                modifyOrderForm.setData(
+                                                    "district",
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </label>
+                                    <label>
+                                        Celular de recepción
+                                        <input
+                                            type="tel"
+                                            maxLength={20}
+                                            value={
+                                                modifyOrderForm.data
+                                                    .recipient_phone
+                                            }
+                                            onChange={(e) =>
+                                                modifyOrderForm.setData(
+                                                    "recipient_phone",
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </label>
+                                </div>
+                            </>
+                        )}
+                        <label>
+                            Nota o indicación para cocina / reparto
+                            <textarea
+                                rows={3}
+                                maxLength={300}
+                                value={modifyOrderForm.data.notes}
+                                onChange={(e) =>
+                                    modifyOrderForm.setData(
+                                        "notes",
+                                        e.target.value,
+                                    )
+                                }
+                            />
+                        </label>
+                        <div
+                            style={{
+                                display: "flex",
+                                gap: "12px",
+                                marginTop: "16px",
+                            }}
+                        >
+                            <button
+                                className="dg-button"
+                                disabled={modifyOrderForm.processing}
+                                style={{ flex: 1, background: "#004797" }}
+                            >
+                                Guardar cambios
+                            </button>
+                            <button
+                                type="button"
+                                className="dg-btn-outline"
+                                onClick={() => setModifyOrderModal(null)}
                             >
                                 Cancelar
                             </button>
