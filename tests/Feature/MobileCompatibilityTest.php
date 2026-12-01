@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Support\Desego\Domain\Rol;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesRestaurantDatabase;
 use Tests\TestCase;
@@ -81,6 +82,7 @@ class MobileCompatibilityTest extends TestCase
 
     public function test_sincronizacion_bidireccional_entre_app_movil_y_cuenta_web_en_todas_las_secciones(): void
     {
+        $this->withoutMiddleware(ThrottleRequests::class);
         $this->sembrarCatalogo();
         $this->crearUsuario(Rol::Cliente, 'sync@desego.test', 'Cliente Omnicanal');
 

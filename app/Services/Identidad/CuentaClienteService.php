@@ -16,6 +16,7 @@ use App\Support\Desego\Domain\Canal;
 use App\Support\Desego\Domain\EstadoConversacion;
 use App\Support\Desego\Domain\EstadoCuenta;
 use App\Support\Desego\Domain\EstadoDespacho;
+use App\Support\Desego\Domain\EstadoIntentoPasarela;
 use App\Support\Desego\Domain\EstadoPago;
 use App\Support\Desego\Domain\EstadoPedido;
 use App\Support\Desego\Domain\EstadoReserva;
@@ -105,7 +106,7 @@ class CuentaClienteService
             $pagado = $cuenta !== null && $cuenta->estado === EstadoCuenta::Pagada->value;
             $ultimoIntento = DB::table('pagos as pg')
                 ->join('intentos_pasarela as ip', 'ip.pago_id', '=', 'pg.id')
-                ->where('pg.cuenta_id', $pedido->cuenta_id)
+                ->where('pg.pedido_id', $pedido->id)
                 ->orderByDesc('ip.id')
                 ->value('ip.estado');
 
@@ -135,8 +136,8 @@ class CuentaClienteService
                 'has_dining_session' => $cuenta?->sesion_id !== null,
                 'payment_status' => $pagado ? 'Pagado' : 'Pendiente',
                 'payment_preference' => (string) ($preferencias['settings']['preferred_payment'] ?? 'Pago en efectivo'),
-                'online_payment_pending' => ! $pagado && $ultimoIntento === 'iniciado',
-                'online_payment_declined' => ! $pagado && $ultimoIntento === 'rechazado',
+                'online_payment_pending' => ! $pagado && $ultimoIntento === EstadoIntentoPasarela::Pendiente->value,
+                'online_payment_declined' => ! $pagado && $ultimoIntento === EstadoIntentoPasarela::Rechazado->value,
                 'latest_payment_attempt_status' => is_string($ultimoIntento) ? $ultimoIntento : null,
                 'created_at' => ApiRespuesta::fechaIso((string) $pedido->creado_en) ?? (string) $pedido->creado_en,
                 'subtotal' => round($items->sum('line_total'), 2),

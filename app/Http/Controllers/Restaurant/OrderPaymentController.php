@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Compartido\IdentidadService;
 use App\Services\Pagos\PagoService;
 use App\Services\Pedidos\PedidoService;
+use App\Support\Desego\Domain\EstadoIntentoPasarela;
 use App\Support\Desego\Domain\MedioPago;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -34,24 +35,43 @@ class OrderPaymentController extends Controller
 
         abort_unless($pagos->disponiblePasarela(), 503, 'El pago en línea no está disponible.');
 
-        $clave = $request->session()->get('pagos_pedido.'.$id);
-        if (is_string($clave) && $clave !== '') {
-            $intentoRechazado = DB::table('pagos as p')
-                ->join('intentos_pasarela as ip', 'ip.pago_id', '=', 'p.id')
-                ->where('p.clave_idempotencia', $clave)
-                ->where('ip.estado', 'rechazado')
-                ->exists();
-            if ($intentoRechazado) {
-                $clave = '';
+        $intentoPendiente = DB::table('pagos as p')
+            ->join('intentos_pasarela as ip', 'ip.pago_id', '=', 'p.id')
+            ->where('p.pedido_id', $id)
+            ->where('p.cuenta_id', (int) $detalle['cuenta_id'])
+            ->where('p.medio', MedioPago::TarjetaNiubiz->value)
+            ->where('p.estado', 'pendiente')
+            ->where('ip.proveedor', 'niubiz')
+            ->where('ip.estado', EstadoIntentoPasarela::Pendiente->value)
+            ->orderByDesc('ip.id')
+            ->select(['p.clave_idempotencia', 'ip.id as intento_id'])
+            ->first();
+
+        if ($intentoPendiente !== null) {
+            $clave = (string) $intentoPendiente->clave_idempotencia;
+            $intentoId = (int) $intentoPendiente->intento_id;
+        } else {
+            $clave = $request->session()->get('pagos_pedido.'.$id);
+            if (is_string($clave) && $clave !== '') {
+                $intentoRechazado = DB::table('pagos as p')
+                    ->join('intentos_pasarela as ip', 'ip.pago_id', '=', 'p.id')
+                    ->where('p.clave_idempotencia', $clave)
+                    ->where('ip.estado', EstadoIntentoPasarela::Rechazado->value)
+                    ->exists();
+                if ($intentoRechazado) {
+                    $clave = '';
+                }
             }
-        }
-        if (! is_string($clave) || $clave === '') {
-            $clave = (string) Str::uuid();
-            $request->session()->put('pagos_pedido.'.$id, $clave);
+            if (! is_string($clave) || $clave === '') {
+                $clave = (string) Str::uuid();
+            }
+
+            $pago = $pagos->iniciarPagoCuenta((int) $detalle['cuenta_id'], MedioPago::TarjetaNiubiz, $clave, $id, $actor);
+            $intentoId = (int) $pago['intento_id'];
         }
 
-        $pago = $pagos->iniciarPagoCuenta((int) $detalle['cuenta_id'], MedioPago::TarjetaNiubiz, $clave, $id, $actor);
-        $url = URL::temporarySignedRoute('customer.payment.checkout', now()->addMinutes(15), ['attempt' => $pago['intento_id']]);
+        $request->session()->put('pagos_pedido.'.$id, $clave);
+        $url = URL::temporarySignedRoute('customer.payment.checkout', now()->addMinutes(15), ['attempt' => $intentoId]);
 
         return $request->expectsJson()
             ? response()->json(['checkout_url' => $url])

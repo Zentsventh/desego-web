@@ -248,6 +248,16 @@ class AuditoriaFuncionalTest extends TestCase
             'phone' => '988123456', 'email' => 'pago@example.test', 'consent' => true, 'payment_preference' => 'Niubiz',
             'checkout_key' => (string) Str::uuid(), 'items' => [['product_id' => DB::table('variantes_producto')->value('id'), 'quantity' => 1]],
         ])->assertRedirect()->assertSessionHasNoErrors();
+        $pedidoId = (int) DB::table('pedidos')->value('id');
+        $idIntentoExistente = (int) DB::table('intentos_pasarela')->value('id');
+        $this->app['session.store']->forget('pagos_pedido.'.$pedidoId);
+        $urlReanudada = $this->postJson('/cuenta/pedidos/'.$pedidoId.'/pagar')
+            ->assertOk()
+            ->json('checkout_url');
+        $this->assertStringContainsString('/pagos/niubiz/'.$idIntentoExistente, $urlReanudada);
+        $this->assertSame(1, DB::table('pagos')->count());
+        $this->assertSame(1, DB::table('intentos_pasarela')->count());
+
         $this->get($respuesta->headers->get('Location'))->assertOk()->assertSee('sesion-pruebas');
         $id = DB::table('intentos_pasarela')->value('id');
         $callback = URL::temporarySignedRoute('customer.payment.return', now()->addMinutes(15), ['attempt' => $id]);
