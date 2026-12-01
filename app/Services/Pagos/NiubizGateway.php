@@ -184,7 +184,6 @@ class NiubizGateway
             'cardholderCity',
             'cardholderCountry',
             'cardholderAddress',
-            'cardholderPostalCode',
             'cardholderState',
             'cardholderPhoneNumber',
         ] as $campo) {

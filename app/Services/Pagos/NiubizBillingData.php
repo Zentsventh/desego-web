@@ -26,7 +26,6 @@ final class NiubizBillingData
             'address' => ['required', 'string', 'min:4', 'max:200'],
             'city' => ['required', 'string', 'max:100'],
             'state' => ['required', 'string', 'max:100'],
-            'postal_code' => ['required', 'digits:5'],
         ];
     }
 
@@ -37,7 +36,7 @@ final class NiubizBillingData
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{email: string, phone: string, address: string, city: string, state: string, postal_code: string}
+     * @return array{email: string, phone: string, address: string, city: string, state: string}
      */
     public static function normalize(array $data): array
     {
@@ -47,12 +46,11 @@ final class NiubizBillingData
             'address' => trim((string) $data['address']),
             'city' => trim((string) $data['city']),
             'state' => trim((string) $data['state']),
-            'postal_code' => trim((string) $data['postal_code']),
         ];
     }
 
     /**
-     * @param  array{email: string, phone: string, address: string, city: string, state: string, postal_code: string}  $data
+     * @param  array{email: string, phone: string, address: string, city: string, state: string}  $data
      * @return array<string, string>
      */
     public static function dataMap(array $data): array
@@ -61,7 +59,6 @@ final class NiubizBillingData
             'cardholderCity' => $data['city'],
             'cardholderCountry' => 'PE',
             'cardholderAddress' => $data['address'],
-            'cardholderPostalCode' => $data['postal_code'],
             'cardholderState' => $data['state'],
             'cardholderPhoneNumber' => $data['phone'],
         ];

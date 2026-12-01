@@ -96,27 +96,23 @@
         @csrf
         <label class="wide">
             Correo electrónico
-            <input name="email" type="email" autocomplete="email" maxlength="254" value="{{ old('email') }}" required>
+            <input name="email" type="email" autocomplete="email" maxlength="254" value="{{ old('email', $billingDefaults['email'] ?? '') }}" required>
         </label>
         <label>
             Celular
-            <input name="phone" type="tel" autocomplete="tel" maxlength="20" value="{{ old('phone') }}" required>
-        </label>
-        <label>
-            Código postal
-            <input name="postal_code" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5" value="{{ old('postal_code') }}" required>
+            <input name="phone" type="tel" autocomplete="tel" maxlength="20" value="{{ old('phone', $billingDefaults['phone'] ?? '') }}" required>
         </label>
         <label class="wide">
             Dirección
-            <input name="address" autocomplete="street-address" maxlength="200" value="{{ old('address') }}" required>
+            <input name="address" autocomplete="street-address" maxlength="200" value="{{ old('address', $billingDefaults['address'] ?? '') }}" required>
         </label>
         <label>
             Ciudad o distrito
-            <input name="city" autocomplete="address-level2" maxlength="100" value="{{ old('city') }}" required>
+            <input name="city" autocomplete="address-level2" maxlength="100" value="{{ old('city', $billingDefaults['city'] ?? '') }}" required>
         </label>
         <label>
             Departamento o región
-            <input name="state" autocomplete="address-level1" maxlength="100" value="{{ old('state', 'Lima') }}" required>
+            <input name="state" autocomplete="address-level1" maxlength="100" value="{{ old('state', $billingDefaults['state'] ?? 'Lima') }}" required>
         </label>
         <p class="privacy-note">Se usan solo para esta operación y se envían a Niubiz para validar el pago. No se guardan en tu perfil.</p>
         <div class="actions">

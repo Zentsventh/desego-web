@@ -464,6 +464,54 @@ class PagoService implements PagosContrato
         ];
     }
 
+    /**
+     * @return array{email: string, phone: string, address: string, city: string, state: string}
+     */
+    public function datosFacturacionPredeterminados(int $intentoId): array
+    {
+        $intento = DB::table('intentos_pasarela')
+            ->join('pagos', 'pagos.id', '=', 'intentos_pasarela.pago_id')
+            ->where('intentos_pasarela.id', $intentoId)
+            ->first([
+                'pagos.cuenta_id',
+                'pagos.reserva_id',
+            ]);
+
+        abort_if($intento === null, 404, 'Intento de pago no encontrado.');
+
+        $cliente = $this->clienteParaIntento($intento);
+        $valores = [
+            'email' => trim((string) ($cliente->correo ?? '')),
+            'phone' => trim((string) ($cliente->telefono ?? '')),
+            'address' => '',
+            'city' => '',
+            'state' => '',
+        ];
+
+        if ($cliente === null) {
+            return $valores;
+        }
+
+        $preferencias = json_decode((string) ($cliente->preferencias_declaradas ?? ''), true);
+        $direccionPredeterminada = is_array($preferencias) && is_numeric($preferencias['direccion_predeterminada'] ?? null)
+            ? (int) $preferencias['direccion_predeterminada']
+            : null;
+        $direcciones = DB::table('direcciones_cliente')
+            ->where('cliente_id', (int) $cliente->id)
+            ->where('activa', 1)
+            ->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$direccionPredeterminada ?? 0])
+            ->orderByDesc('id')
+            ->first(['direccion', 'distrito']);
+
+        if ($direcciones !== null) {
+            $valores['address'] = trim((string) $direcciones->direccion);
+            $valores['city'] = trim((string) $direcciones->distrito);
+            $valores['state'] = 'Lima';
+        }
+
+        return $valores;
+    }
+
     private function clienteParaIntento(object $intento): ?object
     {
         $clienteId = $intento->cuenta_id !== null
@@ -475,7 +523,9 @@ class PagoService implements PagosContrato
         }
 
         return $clienteId !== null
-            ? DB::table('clientes')->where('id', (int) $clienteId)->first(['id', 'usuario_id', 'creado_en'])
+            ? DB::table('clientes')
+                ->where('id', (int) $clienteId)
+                ->first(['id', 'usuario_id', 'creado_en', 'correo', 'telefono', 'preferencias_declaradas'])
             : null;
     }
 

@@ -67,7 +67,10 @@ class ReservationPaymentController extends Controller
 
         $facturacion = $request->session()->get($sessionKey);
         if (! is_array($facturacion)) {
-            return view('desego.niubiz-billing', ['formAction' => $formAction]);
+            return view('desego.niubiz-billing', [
+                'formAction' => $formAction,
+                'billingDefaults' => $pagos->datosFacturacionPredeterminados($intentoId),
+            ]);
         }
 
         $datos = $pagos->datosCheckout(

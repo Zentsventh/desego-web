@@ -3,20 +3,26 @@
 namespace Tests\Feature;
 
 use App\Services\Compartido\IdentidadService;
+use App\Services\Integraciones\NotificacionColaService;
 use App\Services\Pagos\NiubizBillingData;
 use App\Services\Pagos\NiubizGateway;
+use App\Services\Pedidos\PedidoService;
 use App\Services\Reservas\ReservaService;
 use App\Support\Desego\DatabaseIntegrityAudit;
 use App\Support\Desego\Domain\Rol;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Client\Request;
+use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
+use Symfony\Component\Mime\Email;
 use Tests\Concerns\CreatesRestaurantDatabase;
 use Tests\TestCase;
 
@@ -88,6 +94,34 @@ class AuditoriaFuncionalTest extends TestCase
         $this->from('/carta')->post('/pedido', $input)->assertRedirect('/carta')->assertSessionHasNoErrors();
         $this->assertSame(1, DB::table('pedidos')->count());
         $this->assertSame(1, DB::table('detalles_pedido')->count());
+        $this->assertSame(1, DB::table('notificaciones')
+            ->where('pedido_id', DB::table('pedidos')->value('id'))
+            ->where('canal', 'correo')
+            ->where('tipo', 'compra_cliente')
+            ->count());
+        $notificacion = DB::table('notificaciones')
+            ->where('pedido_id', DB::table('pedidos')->value('id'))
+            ->where('tipo', 'compra_cliente')
+            ->first();
+        $this->assertSame('auditoria@example.test', $notificacion->destinatario);
+        $this->assertSame('pendiente', $notificacion->estado);
+        $contenido = Cache::get('desego:notificacion:cuerpo:'.$notificacion->id);
+        $this->assertSame(
+            'Recibimos tu pedido '.PedidoService::formatearNumero((int) DB::table('pedidos')->value('id')).' · DESEGO',
+            $contenido['asunto'],
+        );
+        $this->assertStringContainsString('El pedido está pendiente de confirmación', $contenido['mensaje']);
+        config(['mail.default' => 'array']);
+        $procesamiento = app(NotificacionColaService::class)->procesarPendientes(10);
+        $this->assertSame(1, $procesamiento['enviadas']);
+        $this->assertSame('enviada', DB::table('notificaciones')->where('id', $notificacion->id)->value('estado'));
+        $transport = Mail::mailer('array')->getSymfonyTransport();
+        $this->assertInstanceOf(ArrayTransport::class, $transport);
+        $correoEnviado = $transport->messages()->first()->getOriginalMessage();
+        $this->assertInstanceOf(Email::class, $correoEnviado);
+        $this->assertSame('auditoria@example.test', $correoEnviado->getTo()[0]->getAddress());
+        $this->assertSame($contenido['asunto'], $correoEnviado->getSubject());
+        $this->assertStringContainsString('El pedido está pendiente de confirmación', $correoEnviado->getTextBody());
         $expected = DB::table('precios_variante')->where('variante_id', $variantId)->where('canal', 'web')->value('precio');
         $this->assertSame((string) $expected, DB::table('detalles_pedido')->value('precio_unitario'));
         $this->get('/carta')->assertOk()->assertInertia(fn (Assert $page) => $page->where('lastOrder.status', 'pendiente_confirmacion'));
@@ -251,10 +285,10 @@ class AuditoriaFuncionalTest extends TestCase
                 'cardholderCity' => 'Ate',
                 'cardholderCountry' => 'PE',
                 'cardholderAddress' => 'Calle de prueba 123',
-                'cardholderPostalCode' => '15003',
                 'cardholderState' => 'Lima',
                 'cardholderPhoneNumber' => '988123456',
             ], $datosMapa);
+            $this->assertArrayNotHasKey('cardholderPostalCode', $datosMapa);
 
             return [
                 'session_key' => 'sesion-pruebas',
@@ -284,7 +318,27 @@ class AuditoriaFuncionalTest extends TestCase
         $this->assertSame(1, DB::table('intentos_pasarela')->count());
 
         $checkoutUrl = $respuesta->headers->get('Location');
-        $this->get($checkoutUrl)->assertOk()->assertSee('Datos de facturación');
+        $customerId = (int) DB::table('pedidos')->value('cliente_id');
+        $addressId = (int) DB::table('direcciones_cliente')->insertGetId([
+            'cliente_id' => $customerId,
+            'etiqueta' => 'Casa',
+            'distrito' => 'Ate',
+            'direccion' => 'Calle de prueba 123',
+            'referencia' => null,
+            'activa' => 1,
+        ]);
+        DB::table('clientes')->where('id', $customerId)->update([
+            'preferencias_declaradas' => json_encode(['direccion_predeterminada' => $addressId], JSON_THROW_ON_ERROR),
+        ]);
+        $this->get($checkoutUrl)
+            ->assertOk()
+            ->assertSee('Datos de facturación')
+            ->assertSee('value="pago@example.test"', false)
+            ->assertSee('value="988123456"', false)
+            ->assertSee('value="Calle de prueba 123"', false)
+            ->assertSee('value="Ate"', false)
+            ->assertDontSee('postal_code', false)
+            ->assertDontSee('Código postal');
         $formAction = URL::temporarySignedRoute(
             'customer.payment.checkout',
             now()->addMinutes(15),
@@ -296,7 +350,6 @@ class AuditoriaFuncionalTest extends TestCase
             'address' => 'Calle de prueba 123',
             'city' => 'Ate',
             'state' => 'Lima',
-            'postal_code' => '15003',
         ])->assertRedirect();
         $this->get($formAction)->assertOk()->assertSee('sesion-pruebas');
         $this->assertFalse($this->app['session.store']->has(NiubizBillingData::sessionKey($idIntentoExistente)));
@@ -334,7 +387,6 @@ class AuditoriaFuncionalTest extends TestCase
             'cardholderCity' => 'Lima',
             'cardholderCountry' => 'PE',
             'cardholderAddress' => 'Av. de prueba 100',
-            'cardholderPostalCode' => '15001',
             'cardholderState' => 'Lima',
             'cardholderPhoneNumber' => '988123456',
         ]);
@@ -345,7 +397,7 @@ class AuditoriaFuncionalTest extends TestCase
                 && $request->url() === 'https://apisandbox.vnforappstest.com/api.ecommerce/v2/ecommerce/token/session/123456789'
                 && $request['antifraud']['merchantDefineData']['MDD4'] === 'cliente@example.test'
                 && $request['antifraud']['merchantDefineData']['MDD32'] === '42'
-                && $request['dataMap']['cardholderPostalCode'] === '15001'
+                && ! array_key_exists('cardholderPostalCode', $request['dataMap'])
                 && $request['dataMap']['cardholderPhoneNumber'] === '988123456';
         });
         Http::assertSentCount(2);

@@ -4,8 +4,7 @@ import { diningApi } from "../../lib/dining";
 import "../../../css/dining.css";
 
 type PaymentScope = "mine" | "all";
-type BillingField =
-    "email" | "phone" | "address" | "city" | "state" | "postal_code";
+type BillingField = "email" | "phone" | "address" | "city" | "state";
 
 interface BillingForm {
     scope: PaymentScope;
@@ -14,7 +13,6 @@ interface BillingForm {
     address: string;
     city: string;
     state: string;
-    postal_code: string;
 }
 
 const billingFields: Array<{
@@ -27,7 +25,6 @@ const billingFields: Array<{
     { field: "address", label: "Dirección de facturación", type: "text" },
     { field: "city", label: "Ciudad o distrito", type: "text" },
     { field: "state", label: "Departamento o región", type: "text" },
-    { field: "postal_code", label: "Código postal", type: "text" },
 ];
 
 const billingFieldMaxLengths: Record<BillingField, number> = {
@@ -36,7 +33,6 @@ const billingFieldMaxLengths: Record<BillingField, number> = {
     address: 200,
     city: 100,
     state: 100,
-    postal_code: 5,
 };
 
 export default function TablePayment() {
@@ -47,7 +43,6 @@ export default function TablePayment() {
         address: "",
         city: "Lima",
         state: "Lima",
-        postal_code: "",
     });
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);

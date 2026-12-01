@@ -9,6 +9,7 @@ use App\Services\Compartido\ApiRespuesta;
 use App\Services\Compartido\Auditoria;
 use App\Services\Compartido\Idempotencia;
 use App\Services\Compartido\ParametrosNegocio;
+use App\Services\Integraciones\NotificacionColaService;
 use App\Support\Desego\Actor;
 use App\Support\Desego\Domain\Canal;
 use App\Support\Desego\Domain\CanalComercial;
@@ -37,6 +38,7 @@ class PedidoService implements ComandasContrato
         private Idempotencia $idempotencia,
         private Auditoria $auditoria,
         private ParametrosNegocio $parametros,
+        private NotificacionColaService $notificaciones,
     ) {}
 
     /**
@@ -400,6 +402,26 @@ class PedidoService implements ComandasContrato
                     'modalidad' => $modalidad,
                     'total' => $cotizacion['total'],
                 ]);
+
+                $cliente = DB::table('clientes')
+                    ->where('id', $clienteId)
+                    ->first(['nombre', 'correo']);
+                $correoCliente = trim((string) ($cliente->correo ?? ''));
+                if ($correoCliente !== '' && filter_var($correoCliente, FILTER_VALIDATE_EMAIL) !== false) {
+                    $numeroPedido = self::formatearNumero($pedidoId);
+                    $this->notificaciones->encolar([
+                        'cliente_id' => $clienteId,
+                        'pedido_id' => $pedidoId,
+                        'canal' => 'correo',
+                        'tipo' => 'compra_cliente',
+                        'destinatario' => $correoCliente,
+                    ], sprintf(
+                        "Hola %s,\n\nRecibimos tu pedido %s por S/ %s. El pedido está pendiente de confirmación; te avisaremos cuando cambie su estado.\n\nGracias por elegir DESEGO.",
+                        trim((string) ($cliente->nombre ?? '')),
+                        $numeroPedido,
+                        $cotizacion['total'],
+                    ), 'Recibimos tu pedido '.$numeroPedido.' · DESEGO');
+                }
 
                 return [
                     'id' => $pedidoId,
