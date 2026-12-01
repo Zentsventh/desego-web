@@ -97,6 +97,44 @@ const ORDER_STEPS_DELIVERY = [
 ];
 const ORDER_STEPS_LOCAL = ["Pendiente", "Preparando", "Listo", "Entregado"];
 
+const PAYMENT_METHOD_COPY: Record<
+    string,
+    { title: string; description: string }
+> = {
+    cash: {
+        title: "Efectivo exacto",
+        description: "Paga al recoger o recibir tu pedido.",
+    },
+    cash_change: {
+        title: "Efectivo con vuelto",
+        description: "Indica el billete y llevaremos tu vuelto.",
+    },
+    yape: {
+        title: "Yape",
+        description: "Paga desde tu billetera móvil.",
+    },
+    plin: {
+        title: "Plin",
+        description: "Paga desde tu billetera móvil.",
+    },
+    card: {
+        title: "Tarjeta guardada",
+        description: "Elige la tarjeta que prefieres usar en tus pedidos.",
+    },
+    card_delivery: {
+        title: "Tarjeta con POS",
+        description: "Paga con tarjeta al recibir tu pedido.",
+    },
+    card_pickup: {
+        title: "Tarjeta en local",
+        description: "Paga con tarjeta al recoger tu pedido.",
+    },
+    niubiz: {
+        title: "Tarjeta online · Niubiz",
+        description: "Paga en línea mediante el checkout de Niubiz.",
+    },
+};
+
 export default function Account({ account }: AccountPageProps) {
     const { flash, auth } = usePage<AccountPageProps>().props;
     const [tab, setTab] = useState<string>(() => {
@@ -2264,6 +2302,7 @@ export default function Account({ account }: AccountPageProps) {
                                                             )}
                                                         </div>
                                                         <h3
+                                                            className="dg-payment-saved-heading"
                                                             style={{
                                                                 fontSize:
                                                                     "15px",
@@ -2801,7 +2840,7 @@ export default function Account({ account }: AccountPageProps) {
 
                                     {account.addresses.map((item) => (
                                         <article
-                                            className="dg-address-card"
+                                            className="dg-address-card dg-payment-saved-method"
                                             key={item.id}
                                         >
                                             <div
@@ -3249,34 +3288,25 @@ export default function Account({ account }: AccountPageProps) {
                         {/* TAB 6B: MÉTODOS DE PAGO GUARDADOS                            */}
                         {/* ============================================================ */}
                         {tab === "payments" && (
-                            <section className="dg-account-section dg-account-columns">
-                                <div>
-                                    <div
-                                        className="dg-account-section-head"
-                                        style={{ marginBottom: "12px" }}
-                                    >
-                                        <h2>Métodos de pago</h2>
+                            <section className="dg-account-section dg-account-columns dg-payment-layout">
+                                <div className="dg-payment-catalog">
+                                    <div className="dg-account-section-head dg-payment-catalog-heading">
+                                        <div>
+                                            <span className="dg-payment-eyebrow">
+                                                TU PREFERENCIA
+                                            </span>
+                                            <h2>Métodos de pago</h2>
+                                        </div>
+                                        <span className="dg-payment-count">
+                                            Selección segura
+                                        </span>
                                     </div>
-                                    <p
-                                        style={{
-                                            fontSize: "13px",
-                                            color: "#64748b",
-                                            margin: "0 0 18px",
-                                            lineHeight: 1.5,
-                                        }}
-                                    >
-                                        Elige cómo prefieres pagar. Puedes
-                                        cambiarlo al hacer tu pedido.
+                                    <p className="dg-payment-intro">
+                                        Elige una opción. Podrás cambiarla en
+                                        cualquier pedido.
                                     </p>
 
-                                    {/* CATÁLOGO ORDENADO DE LOS 5 MÉTODOS OFICIALES */}
-                                    <div
-                                        style={{
-                                            display: "grid",
-                                            gap: "10px",
-                                            marginBottom: "22px",
-                                        }}
-                                    >
+                                    <div className="dg-payment-options">
                                         {(
                                             account.payment_method_options || [
                                                 {
@@ -3287,6 +3317,7 @@ export default function Account({ account }: AccountPageProps) {
                                                         "Al recibir o en caja",
                                                     description:
                                                         "Paga al recoger o recibir tu pedido.",
+                                                    available: true,
                                                 },
                                                 {
                                                     type: "cash_change",
@@ -3296,6 +3327,7 @@ export default function Account({ account }: AccountPageProps) {
                                                         "Entrega a domicilio",
                                                     description:
                                                         "Indica el billete y llevaremos tu vuelto.",
+                                                    available: true,
                                                 },
                                                 {
                                                     type: "card_delivery",
@@ -3305,6 +3337,7 @@ export default function Account({ account }: AccountPageProps) {
                                                         "POS a domicilio",
                                                     description:
                                                         "Paga con tarjeta al recibir tu pedido.",
+                                                    available: true,
                                                 },
                                                 {
                                                     type: "card_pickup",
@@ -3313,15 +3346,37 @@ export default function Account({ account }: AccountPageProps) {
                                                     scope_label: "POS en caja",
                                                     description:
                                                         "Paga con tarjeta al recoger tu pedido.",
+                                                    available: true,
                                                 },
                                                 {
                                                     type: "yape",
                                                     code: "Yape/Plin",
-                                                    title: "Yape / Plin",
+                                                    title: "Yape",
                                                     scope_label:
                                                         "Billetera digital",
                                                     description:
-                                                        "Paga con Yape o Plin; confirmaremos el pago.",
+                                                        "Paga desde tu billetera móvil.",
+                                                    available: true,
+                                                },
+                                                {
+                                                    type: "plin",
+                                                    code: "Plin",
+                                                    title: "Plin",
+                                                    scope_label:
+                                                        "Billetera digital",
+                                                    description:
+                                                        "Paga desde tu billetera móvil.",
+                                                    available: true,
+                                                },
+                                                {
+                                                    type: "card",
+                                                    code: "Tarjeta guardada",
+                                                    title: "Referencia de tarjeta",
+                                                    scope_label:
+                                                        "Preferencia rápida",
+                                                    description:
+                                                        "Elige la tarjeta que prefieres usar en tus pedidos.",
+                                                    available: true,
                                                 },
                                                 {
                                                     type: "niubiz",
@@ -3331,6 +3386,7 @@ export default function Account({ account }: AccountPageProps) {
                                                         "Pasarela web 3DS",
                                                     description:
                                                         "Paga en línea con tarjeta en el checkout de Niubiz.",
+                                                    available: false,
                                                 },
                                             ]
                                         ).map((opt) => {
@@ -3341,36 +3397,21 @@ export default function Account({ account }: AccountPageProps) {
                                                 paymentMethodForm.data.type ===
                                                 opt.type;
                                             const isCardOption = [
+                                                "card",
                                                 "card_pickup",
                                                 "card_delivery",
                                                 "niubiz",
                                             ].includes(opt.type);
+                                            const paymentCopy =
+                                                PAYMENT_METHOD_COPY[opt.type];
+                                            const isUnavailable =
+                                                opt.available === false;
 
                                             return (
                                                 <label
                                                     key={opt.type}
                                                     htmlFor={`account-payment-${opt.type}`}
-                                                    className="account-payment-method-option"
-                                                    style={{
-                                                        display: "flex",
-                                                        alignItems:
-                                                            "flex-start",
-                                                        gap: "12px",
-                                                        padding: "14px 16px",
-                                                        borderRadius: "12px",
-                                                        border: isSelectedInForm
-                                                            ? "2px solid #004797"
-                                                            : savedMatch?.is_default
-                                                              ? "1.5px solid #93c5fd"
-                                                              : "1px solid #e2e8f0",
-                                                        background:
-                                                            isSelectedInForm
-                                                                ? "#f8fbff"
-                                                                : "#ffffff",
-                                                        cursor: "pointer",
-                                                        transition:
-                                                            "all 0.18s ease",
-                                                    }}
+                                                    className={`account-payment-method-option dg-payment-option${isSelectedInForm ? " is-selected" : ""}${isUnavailable ? " is-unavailable" : ""}`}
                                                 >
                                                     <input
                                                         id={`account-payment-${opt.type}`}
@@ -3380,6 +3421,10 @@ export default function Account({ account }: AccountPageProps) {
                                                         value={opt.type}
                                                         checked={
                                                             isSelectedInForm
+                                                        }
+                                                        disabled={
+                                                            isUnavailable &&
+                                                            !isSelectedInForm
                                                         }
                                                         onChange={() =>
                                                             paymentMethodForm.setData(
@@ -3430,162 +3475,70 @@ export default function Account({ account }: AccountPageProps) {
                                                             )
                                                         }
                                                     />
-                                                    <div
-                                                        style={{
-                                                            background:
-                                                                opt.type ===
-                                                                "niubiz"
-                                                                    ? "#eff6ff"
-                                                                    : isCardOption
-                                                                      ? "#f0f9ff"
-                                                                      : "#f0fdf4",
-                                                            color:
-                                                                opt.type ===
-                                                                "niubiz"
-                                                                    ? "#004797"
-                                                                    : isCardOption
-                                                                      ? "#0369a1"
-                                                                      : "#15803d",
-                                                            padding: "10px",
-                                                            borderRadius:
-                                                                "12px",
-                                                            display: "grid",
-                                                            placeItems:
-                                                                "center",
-                                                            flexShrink: 0,
-                                                        }}
+                                                    <span
+                                                        className={`dg-payment-option-icon${opt.type === "niubiz" ? " is-online" : isCardOption ? " is-card" : " is-wallet"}`}
+                                                        aria-hidden="true"
                                                     >
                                                         {opt.type ===
                                                         "niubiz" ? (
                                                             <ShieldCheck
-                                                                size={20}
+                                                                size={19}
                                                             />
                                                         ) : isCardOption ? (
                                                             <CreditCard
-                                                                size={20}
+                                                                size={19}
                                                             />
                                                         ) : (
-                                                            <Wallet size={20} />
+                                                            <Wallet size={19} />
                                                         )}
-                                                    </div>
-                                                    <div style={{ flex: 1 }}>
-                                                        <div
-                                                            style={{
-                                                                display: "flex",
-                                                                alignItems:
-                                                                    "center",
-                                                                justifyContent:
-                                                                    "space-between",
-                                                                gap: "8px",
-                                                                flexWrap:
-                                                                    "wrap",
-                                                            }}
-                                                        >
-                                                            <strong
-                                                                style={{
-                                                                    fontSize:
-                                                                        "14px",
-                                                                    color: "#0f172a",
-                                                                }}
-                                                            >
-                                                                {opt.title}
+                                                    </span>
+                                                    <div className="dg-payment-option-copy">
+                                                        <span className="dg-payment-option-topline">
+                                                            <strong>
+                                                                {paymentCopy?.title ??
+                                                                    opt.title}
                                                             </strong>
-                                                            <span
-                                                                style={{
-                                                                    fontSize:
-                                                                        "11px",
-                                                                    fontWeight: 700,
-                                                                    color: "#004797",
-                                                                    background:
-                                                                        "#eff6ff",
-                                                                    border: "1px solid #dbeafe",
-                                                                    padding:
-                                                                        "2px 9px",
-                                                                    borderRadius:
-                                                                        "999px",
-                                                                }}
-                                                            >
-                                                                {
-                                                                    opt.scope_label
-                                                                }
+                                                            <span className="dg-payment-option-check">
+                                                                {isSelectedInForm && (
+                                                                    <Check
+                                                                        size={
+                                                                            14
+                                                                        }
+                                                                        strokeWidth={
+                                                                            2.5
+                                                                        }
+                                                                    />
+                                                                )}
                                                             </span>
-                                                        </div>
-                                                        <p
-                                                            style={{
-                                                                margin: "4px 0 0",
-                                                                fontSize:
-                                                                    "12px",
-                                                                color: "#64748b",
-                                                                lineHeight: 1.45,
-                                                            }}
-                                                        >
-                                                            {opt.description}
-                                                        </p>
-                                                        {savedMatch && (
-                                                            <div
-                                                                style={{
-                                                                    display:
-                                                                        "flex",
-                                                                    alignItems:
-                                                                        "center",
-                                                                    gap: "8px",
-                                                                    marginTop:
-                                                                        "8px",
-                                                                    flexWrap:
-                                                                        "wrap",
-                                                                }}
-                                                            >
-                                                                {savedMatch.is_default ? (
-                                                                    <span className="dg-badge-default">
-                                                                        ✓
-                                                                        Predeterminado
-                                                                        en tu
-                                                                        cuenta
-                                                                    </span>
-                                                                ) : (
-                                                                    <span
-                                                                        style={{
-                                                                            fontSize:
-                                                                                "11px",
-                                                                            fontWeight: 700,
-                                                                            color: "#0f766e",
-                                                                            background:
-                                                                                "#f0fdfa",
-                                                                            padding:
-                                                                                "2px 8px",
-                                                                            borderRadius:
-                                                                                "999px",
-                                                                        }}
-                                                                    >
-                                                                        Guardado
-                                                                    </span>
-                                                                )}
-                                                                {savedMatch.change_amount && (
-                                                                    <span
-                                                                        style={{
-                                                                            fontSize:
-                                                                                "11px",
-                                                                            fontWeight: 700,
-                                                                            color: "#334155",
-                                                                            background:
-                                                                                "#f1f5f9",
-                                                                            padding:
-                                                                                "2px 8px",
-                                                                            borderRadius:
-                                                                                "999px",
-                                                                        }}
-                                                                    >
-                                                                        Vuelto
-                                                                        de S/{" "}
-                                                                        {Number(
-                                                                            savedMatch.change_amount,
-                                                                        ).toFixed(
-                                                                            2,
-                                                                        )}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        )}
+                                                        </span>
+                                                        <span className="dg-payment-option-description">
+                                                            {paymentCopy?.description ??
+                                                                opt.description}
+                                                        </span>
+                                                        <span className="dg-payment-option-meta">
+                                                            <span className="dg-payment-scope">
+                                                                {isUnavailable
+                                                                    ? "Temporalmente no disponible"
+                                                                    : opt.scope_label}
+                                                            </span>
+                                                            {savedMatch && (
+                                                                <span className="dg-payment-default-tag">
+                                                                    {savedMatch.is_default
+                                                                        ? "Preferido"
+                                                                        : "Guardado"}
+                                                                </span>
+                                                            )}
+                                                            {savedMatch?.change_amount && (
+                                                                <span className="dg-payment-change-tag">
+                                                                    Vuelto S/{" "}
+                                                                    {Number(
+                                                                        savedMatch.change_amount,
+                                                                    ).toFixed(
+                                                                        2,
+                                                                    )}
+                                                                </span>
+                                                            )}
+                                                        </span>
                                                     </div>
                                                 </label>
                                             );
@@ -3597,12 +3550,7 @@ export default function Account({ account }: AccountPageProps) {
                                         0 && (
                                         <>
                                             <h3
-                                                style={{
-                                                    fontSize: "14px",
-                                                    fontWeight: 800,
-                                                    color: "#0f172a",
-                                                    margin: "0 0 10px",
-                                                }}
+                                                className="dg-payment-saved-heading"
                                             >
                                                 Mis métodos guardados (
                                                 {account.payment_methods.length}
@@ -3626,7 +3574,7 @@ export default function Account({ account }: AccountPageProps) {
 
                                                 return (
                                                     <article
-                                                        className="dg-address-card"
+                                                        className="dg-address-card dg-payment-saved-method"
                                                         key={pm.id}
                                                     >
                                                         <div
@@ -3868,7 +3816,7 @@ export default function Account({ account }: AccountPageProps) {
 
                                 {/* FORMULARIO SIMPLE, ELEGANTE Y REAL PARA GUARDAR EL MÉTODO DE PAGO */}
                                 <form
-                                    className="dg-form dg-account-form"
+                                    className="dg-form dg-account-form dg-payment-editor"
                                     onSubmit={(e) => {
                                         e.preventDefault();
                                         paymentMethodForm.post(
@@ -3879,27 +3827,27 @@ export default function Account({ account }: AccountPageProps) {
                                         );
                                     }}
                                 >
-                                    <div
-                                        style={{
-                                            display: "flex",
-                                            justifyContent: "space-between",
-                                            alignItems: "center",
-                                            gap: "8px",
-                                        }}
-                                    >
-                                        <h3 style={{ margin: 0 }}>
-                                            {paymentMethodForm.data.id
-                                                ? "Actualizar método seleccionado"
-                                                : "Configurar método de pago"}
-                                        </h3>
+                                    <div className="dg-payment-editor-heading">
+                                        <div>
+                                            <span className="dg-payment-eyebrow">
+                                                PERSONALIZA TU PAGO
+                                            </span>
+                                            <h3>
+                                                {paymentMethodForm.data.id
+                                                    ? "Editar método"
+                                                    : "Configura tu método"}
+                                            </h3>
+                                        </div>
+                                        <span className="dg-payment-current">
+                                            {PAYMENT_METHOD_COPY[
+                                                paymentMethodForm.data.type
+                                            ]?.title ??
+                                                paymentMethodForm.data.label}
+                                        </span>
                                         {paymentMethodForm.data.id && (
                                             <button
                                                 type="button"
-                                                className="dg-btn-outline"
-                                                style={{
-                                                    fontSize: "12px",
-                                                    padding: "5px 10px",
-                                                }}
+                                                className="dg-btn-outline dg-payment-new-button"
                                                 onClick={() =>
                                                     paymentMethodForm.setData({
                                                         id: "",
@@ -3924,176 +3872,41 @@ export default function Account({ account }: AccountPageProps) {
                                         errors={paymentMethodForm.errors}
                                     />
 
-                                    <label>
-                                        Método de pago
-                                        <select
-                                            value={paymentMethodForm.data.type}
-                                            onChange={(e) => {
-                                                const nextType = e.target.value;
-                                                const titlesByType: Record<
-                                                    string,
-                                                    string
-                                                > = {
-                                                    cash: "Efectivo exacto",
-                                                    cash_change: `Efectivo con vuelto (S/ ${paymentMethodForm.data.change_amount || "100"})`,
-                                                    card_delivery:
-                                                        "Tarjeta con POS (Delivery)",
-                                                    card_pickup:
-                                                        "Tarjeta en local (Recojo)",
-                                                    yape: "Yape",
-                                                    plin: "Plin",
-                                                    card: "Tarjeta personal",
-                                                    niubiz: "Tarjeta online (Niubiz)",
-                                                };
-                                                paymentMethodForm.setData({
-                                                    ...paymentMethodForm.data,
-                                                    type: nextType,
-                                                    label:
-                                                        titlesByType[
-                                                            nextType
-                                                        ] || "Efectivo exacto",
-                                                });
-                                            }}
-                                        >
-                                            <option value="cash">
-                                                Efectivo exacto (Recojo o
-                                                Delivery)
-                                            </option>
-                                            <option value="cash_change">
-                                                Efectivo con vuelto (Delivery)
-                                            </option>
-                                            <option value="yape">
-                                                Yape (Billetera digital)
-                                            </option>
-                                            <option value="plin">
-                                                Plin (Billetera digital)
-                                            </option>
-                                            <option value="card">
-                                                Tarjeta guardada (Referencia)
-                                            </option>
-                                            <option value="card_delivery">
-                                                Tarjeta con POS (Delivery)
-                                            </option>
-                                            <option value="card_pickup">
-                                                Tarjeta en local (Recojo)
-                                            </option>
-                                            <option value="niubiz">
-                                                Tarjeta online (Niubiz web 3DS)
-                                            </option>
-                                        </select>
-                                    </label>
-
                                     <div
-                                        style={{
-                                            padding: "10px 14px",
-                                            borderRadius: "12px",
-                                            background: "#f8fafc",
-                                            border: "1px solid #e2e8f0",
-                                            fontSize: "12px",
-                                            color: "#334155",
-                                            lineHeight: 1.5,
-                                        }}
+                                        className="dg-payment-info"
+                                        role="status"
+                                        aria-live="polite"
                                     >
-                                        {paymentMethodForm.data.type ===
-                                            "cash" && (
-                                            <>
-                                                <strong
-                                                    style={{
-                                                        color: "#004797",
-                                                        display: "block",
-                                                        marginBottom: "2px",
-                                                    }}
-                                                >
-                                                    Disponible en: Recoger y
-                                                    Delivery
-                                                </strong>
-                                                Paga al recoger o recibir tu
-                                                pedido.
-                                            </>
-                                        )}
-                                        {paymentMethodForm.data.type ===
-                                            "cash_change" && (
-                                            <>
-                                                <strong
-                                                    style={{
-                                                        color: "#004797",
-                                                        display: "block",
-                                                        marginBottom: "2px",
-                                                    }}
-                                                >
-                                                    Disponible en: Delivery
-                                                </strong>
-                                                Indica el billete y llevaremos
-                                                tu vuelto.
-                                            </>
-                                        )}
-                                        {paymentMethodForm.data.type ===
-                                            "card_delivery" && (
-                                            <>
-                                                <strong
-                                                    style={{
-                                                        color: "#004797",
-                                                        display: "block",
-                                                        marginBottom: "2px",
-                                                    }}
-                                                >
-                                                    Disponible en: Delivery
-                                                </strong>
-                                                Paga con tarjeta al recibir tu
-                                                pedido.
-                                            </>
-                                        )}
-                                        {paymentMethodForm.data.type ===
-                                            "card_pickup" && (
-                                            <>
-                                                <strong
-                                                    style={{
-                                                        color: "#004797",
-                                                        display: "block",
-                                                        marginBottom: "2px",
-                                                    }}
-                                                >
-                                                    Disponible en: Recojo en
-                                                    local
-                                                </strong>
-                                                Paga con tarjeta al recoger tu
-                                                pedido.
-                                            </>
-                                        )}
-                                        {paymentMethodForm.data.type ===
-                                            "yape" && (
-                                            <>
-                                                <strong
-                                                    style={{
-                                                        color: "#004797",
-                                                        display: "block",
-                                                        marginBottom: "2px",
-                                                    }}
-                                                >
-                                                    Disponible en: Recoger y
-                                                    Delivery
-                                                </strong>
-                                                Paga con Yape o Plin;
-                                                confirmaremos el pago.
-                                            </>
-                                        )}
-                                        {paymentMethodForm.data.type ===
-                                            "niubiz" && (
-                                            <>
-                                                <strong
-                                                    style={{
-                                                        color: "#004797",
-                                                        display: "block",
-                                                        marginBottom: "2px",
-                                                    }}
-                                                >
-                                                    Disponible en: Web y App
-                                                    oficial
-                                                </strong>
-                                                Paga en línea con tarjeta en el
-                                                checkout seguro de Niubiz.
-                                            </>
-                                        )}
+                                        <span className="dg-payment-info-icon">
+                                            {paymentMethodForm.data.type ===
+                                            "niubiz" ? (
+                                                <ShieldCheck size={18} />
+                                            ) : (
+                                                <Check size={18} />
+                                            )}
+                                        </span>
+                                        <span className="dg-payment-info-copy">
+                                            <strong>
+                                                {PAYMENT_METHOD_COPY[
+                                                    paymentMethodForm.data.type
+                                                ]?.title ??
+                                                    paymentMethodForm.data
+                                                        .label}
+                                            </strong>
+                                            <span>
+                                                {PAYMENT_METHOD_COPY[
+                                                    paymentMethodForm.data.type
+                                                ]?.description ??
+                                                    "Guarda esta opción para usarla en tus próximos pedidos."}
+                                            </span>
+                                        </span>
+                                        <span className="dg-payment-scope">
+                                            {account.payment_method_options?.find(
+                                                (option) =>
+                                                    option.type ===
+                                                    paymentMethodForm.data.type,
+                                            )?.scope_label ?? "Disponible"}
+                                        </span>
                                     </div>
 
                                     {paymentMethodForm.data.type ===
