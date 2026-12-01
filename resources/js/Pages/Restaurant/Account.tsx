@@ -5591,6 +5591,35 @@ export default function Account({ account }: AccountPageProps) {
                                             </label>
 
                                             <label>
+                                                Canal de contacto preferido
+                                                <select
+                                                    value={
+                                                        profile.data
+                                                            .canal_contacto_preferido
+                                                    }
+                                                    onChange={(e) =>
+                                                        profile.setData(
+                                                            "canal_contacto_preferido",
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                >
+                                                    <option value="web">
+                                                        Tienda Web / App DeSego
+                                                    </option>
+                                                    <option value="whatsapp">
+                                                        WhatsApp
+                                                    </option>
+                                                    <option value="correo">
+                                                        Correo electrónico
+                                                    </option>
+                                                    <option value="telefono">
+                                                        Llamada telefónica
+                                                    </option>
+                                                </select>
+                                            </label>
+
+                                            <label>
                                                 Correo electrónico (cuenta
                                                 principal)
                                                 <input
@@ -5965,144 +5994,6 @@ export default function Account({ account }: AccountPageProps) {
                                                 <ShieldCheck size={16} />
                                             </button>
                                         </form>
-
-                                        {/* VERIFICACIÓN DE CORREO (PARIDAD CON APP) */}
-                                        <div
-                                            className="dg-form dg-account-form"
-                                            style={{ marginTop: "18px" }}
-                                        >
-                                            <h2>Verificación de correo</h2>
-                                            {account.customer
-                                                .email_verified_at ? (
-                                                <div
-                                                    style={{
-                                                        display: "flex",
-                                                        alignItems: "center",
-                                                        gap: "8px",
-                                                        color: "#15803d",
-                                                        fontWeight: 700,
-                                                        fontSize: "13px",
-                                                    }}
-                                                >
-                                                    <Check size={16} /> Correo
-                                                    electrónico verificado (
-                                                    {account.customer.email})
-                                                </div>
-                                            ) : (
-                                                <>
-                                                    <p
-                                                        style={{
-                                                            fontSize: "13px",
-                                                            color: "#64748b",
-                                                            margin: "0 0 10px",
-                                                        }}
-                                                    >
-                                                        Verifica tu correo para
-                                                        proteger tu cuenta y
-                                                        sincronizar tus puntos
-                                                        Club DeSego.
-                                                    </p>
-                                                    {verificationNotice && (
-                                                        <div
-                                                            style={{
-                                                                fontSize:
-                                                                    "12px",
-                                                                color: "#004797",
-                                                                background:
-                                                                    "#eff6ff",
-                                                                padding:
-                                                                    "8px 12px",
-                                                                borderRadius:
-                                                                    "10px",
-                                                                marginBottom:
-                                                                    "10px",
-                                                            }}
-                                                        >
-                                                            {verificationNotice}
-                                                        </div>
-                                                    )}
-                                                    <ErrorList
-                                                        errors={
-                                                            verifyCodeForm.errors
-                                                        }
-                                                    />
-                                                    {verificationCodeSent ? (
-                                                        <form
-                                                            onSubmit={(e) => {
-                                                                e.preventDefault();
-                                                                verifyCodeForm.post(
-                                                                    "/cuenta/verificacion/confirmar",
-                                                                    {
-                                                                        preserveScroll: true,
-                                                                    },
-                                                                );
-                                                            }}
-                                                            style={{
-                                                                display: "flex",
-                                                                gap: "8px",
-                                                            }}
-                                                        >
-                                                            <input
-                                                                inputMode="numeric"
-                                                                maxLength={8}
-                                                                required
-                                                                placeholder="Código de 6 dígitos"
-                                                                value={
-                                                                    verifyCodeForm
-                                                                        .data
-                                                                        .code
-                                                                }
-                                                                onChange={(e) =>
-                                                                    verifyCodeForm.setData(
-                                                                        "code",
-                                                                        e.target.value
-                                                                            .replace(
-                                                                                /\D/g,
-                                                                                "",
-                                                                            )
-                                                                            .slice(
-                                                                                0,
-                                                                                8,
-                                                                            ),
-                                                                    )
-                                                                }
-                                                                style={{
-                                                                    flex: 1,
-                                                                }}
-                                                            />
-                                                            <button
-                                                                className="dg-button"
-                                                                disabled={
-                                                                    verifyCodeForm.processing
-                                                                }
-                                                                style={{
-                                                                    background:
-                                                                        "#004797",
-                                                                }}
-                                                            >
-                                                                Confirmar
-                                                            </button>
-                                                        </form>
-                                                    ) : (
-                                                        <button
-                                                            type="button"
-                                                            className="dg-btn-outline"
-                                                            disabled={
-                                                                verificationSending
-                                                            }
-                                                            onClick={() =>
-                                                                void sendEmailVerificationCode()
-                                                            }
-                                                        >
-                                                            <Mail size={14} />{" "}
-                                                            {verificationSending
-                                                                ? "Enviando…"
-                                                                : "Enviar código de verificación"}
-                                                        </button>
-                                                    )}
-                                                </>
-                                            )}
-                                        </div>
 
                                         {/* DERECHOS ARCO — LEY N.º 29733 */}
                                         <div
