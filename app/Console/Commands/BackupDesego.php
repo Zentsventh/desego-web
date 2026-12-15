@@ -16,7 +16,7 @@ class BackupDesego extends Command
 {
     protected $signature = 'desego:backup {--automatic : Evitar duplicar una copia automática reciente} {--retention : Aplicar la política de retención de archivos}';
 
-    protected $description = 'Genera un respaldo cifrado AES-256-GCM de las 61 tablas oficiales y registra el evento en auditoría.';
+    protected $description = 'Genera un respaldo cifrado AES-256-GCM de las tablas oficiales y registra el evento en auditoría.';
 
     public function handle(Auditoria $auditoria): int
     {

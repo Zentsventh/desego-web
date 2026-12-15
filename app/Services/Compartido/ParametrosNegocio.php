@@ -69,7 +69,7 @@ class ParametrosNegocio
             'ciudad' => 'Lima',
             'pais' => 'Perú',
             'codigo_postal' => '15479',
-            'telefono' => '+51 988 262 351',
+            'telefono' => '+51 922 119 238',
             'latitud' => -12.009536180504373,
             'longitud' => -76.82422937768825,
             'moneda' => 'PEN',

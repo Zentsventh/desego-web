@@ -89,7 +89,7 @@ class PedidoService implements ComandasContrato
      * @param  array<string, mixed>  $entrada
      * @return array{items: list<array<string, mixed>>, subtotal: string, descuento: string, delivery_fee: string, total: string, moneda: string}
      */
-    public function cotizar(array $entrada): array
+    public function cotizar(array $entrada, ?int $clienteId = null, bool $bloquearPromociones = false): array
     {
         $datos = Validator::make($entrada, [
             'canal' => ['required', Rule::in(Canal::valores())],
@@ -163,6 +163,17 @@ class PedidoService implements ComandasContrato
                 }
             }
 
+            $grupos = DB::table('grupos_opciones_producto')->where('variante_id', $varianteId)->get();
+            foreach ($grupos as $grupo) {
+                $cantidadSeleccionada = $reglasOpciones->where('grupo_id', $grupo->id)
+                    ->sum(static fn (object $regla): int => $seleccionadas[(int) $regla->opcion_id] ?? 0);
+                if (($grupo->obligatorio && $cantidadSeleccionada < 1) || $cantidadSeleccionada > (int) $grupo->max_selecciones) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Revisa los complementos obligatorios y los límites permitidos.',
+                    ]);
+                }
+            }
+
             $opcionesLinea = [];
             $extraPorUnidadCentimos = 0;
             foreach ($seleccionadas as $opId => $cantOp) {
@@ -183,27 +194,6 @@ class PedidoService implements ComandasContrato
 
             $precioBaseCentimos = self::aCentimos($precio);
             $descuentoUnitarioCentimos = 0;
-
-            if (! empty($datos['promocion'])) {
-                $promo = DB::table('promociones as p')
-                    ->join('promociones_variantes as pv', 'pv.promocion_id', '=', 'p.id')
-                    ->where('p.codigo', strtoupper(trim((string) $datos['promocion'])))
-                    ->where('p.activa', 1)
-                    ->where('pv.variante_id', $varianteId)
-                    ->where('p.desde', '<=', $ahoraUtc)
-                    ->where('p.hasta', '>', $ahoraUtc)
-                    ->first();
-
-                if ($promo !== null) {
-                    $descuentoUnitarioCentimos = (int) round($precioBaseCentimos * ((float) $promo->descuento_pct / 100));
-                    $promocionAplicada ??= [
-                        'id' => (int) $promo->id,
-                        'code' => (string) $promo->codigo,
-                        'name' => (string) ($promo->nombre ?? $promo->codigo),
-                        'discount_pct' => (float) $promo->descuento_pct,
-                    ];
-                }
-            }
 
             $totalLineaCentimos = ($precioBaseCentimos - $descuentoUnitarioCentimos + $extraPorUnidadCentimos) * $cantidad;
             $subtotalCentimos += $totalLineaCentimos;
@@ -227,6 +217,11 @@ class PedidoService implements ComandasContrato
                 'total' => self::desdeCentimos($totalLineaCentimos),
             ];
         }
+
+        [$lineas, $descuentoTotalCentimos, $promocionAplicada] = $this->aplicarPromocion(
+            $lineas, $subtotalCentimos, $datos['promocion'] ?? null, $clienteId, $entrada, $ahoraUtc, $bloquearPromociones,
+        );
+        $subtotalCentimos -= $descuentoTotalCentimos;
 
         $tarifaCentimos = 0;
         if ($datos['modalidad'] === ModalidadPedido::Delivery->value) {
@@ -255,6 +250,93 @@ class PedidoService implements ComandasContrato
     }
 
     /**
+     * @param  list<array<string, mixed>>  $lineas
+     * @param  array<string, mixed>  $entrada
+     * @return array{list<array<string, mixed>>, int, ?array<string, mixed>}
+     */
+    private function aplicarPromocion(array $lineas, int $subtotal, ?string $codigo, ?int $clienteId, array $entrada, CarbonImmutable $ahora, bool $bloquear): array
+    {
+        $codigo = strtoupper(trim((string) $codigo));
+        $consulta = DB::table('promociones')->where('activa', 1)->where('desde', '<=', $ahora)->where('hasta', '>', $ahora);
+        if ($codigo !== '') {
+            $consulta->where('tipo', 'coupon')->where('codigo', $codigo);
+        } else {
+            $consulta->where('tipo', 'automatic');
+        }
+        if ($bloquear) {
+            $consulta->lockForUpdate();
+        }
+
+        foreach ($consulta->orderBy('id')->get() as $promo) {
+            if ($subtotal < self::aCentimos((string) $promo->compra_minima)) {
+                continue;
+            }
+            $usos = DB::table('pedidos')->where('promocion_id', $promo->id)->where('estado', '<>', EstadoPedido::Cancelado->value);
+            if ($promo->limite_usos !== null && (clone $usos)->count() >= (int) $promo->limite_usos) {
+                continue;
+            }
+            if ((int) $promo->limite_cliente > 0) {
+                if ($clienteId !== null) {
+                    $usos->where('cliente_id', $clienteId);
+                } else {
+                    $telefono = preg_replace('/\D+/', '', (string) ($entrada['telefono'] ?? ''));
+                    $correo = trim((string) ($entrada['correo'] ?? ''));
+                    if (strlen($telefono) >= 9) {
+                        $usos->join('clientes', 'clientes.id', '=', 'pedidos.cliente_id')
+                            ->whereRaw("RIGHT(REGEXP_REPLACE(COALESCE(clientes.telefono, ''), '[^0-9]', ''), 9) = ?", [substr($telefono, -9)]);
+                    } elseif ($correo !== '') {
+                        $usos->join('clientes', 'clientes.id', '=', 'pedidos.cliente_id')->where('clientes.correo', $correo);
+                    } else {
+                        continue;
+                    }
+                }
+                if ($usos->count() >= (int) $promo->limite_cliente) {
+                    continue;
+                }
+            }
+
+            $variantes = DB::table('promociones_variantes')->where('promocion_id', $promo->id)->pluck('variante_id')->map(static fn ($id): int => (int) $id)->all();
+            $limite = $promo->descuento_maximo !== null ? self::aCentimos((string) $promo->descuento_maximo) : PHP_INT_MAX;
+            $restanteFijo = $promo->tipo_descuento === 'fixed' ? self::aCentimos((string) $promo->descuento_valor) : PHP_INT_MAX;
+            $nuevasLineas = [];
+            $descuentoTotal = 0;
+            foreach ($lineas as $linea) {
+                $cantidad = (int) $linea['cantidad'];
+                $precio = self::aCentimos($linea['precio_unitario']);
+                $maximoLinea = $precio * $cantidad;
+                $deseado = $promo->tipo_descuento === 'fixed'
+                    ? $restanteFijo
+                    : (int) round($precio * (float) ($promo->descuento_valor ?? $promo->descuento_pct) / 100) * $cantidad;
+                $descuento = in_array((int) $linea['variante_id'], $variantes, true) ? min($maximoLinea, $deseado, $limite) : 0;
+                $unitario = intdiv($descuento, $cantidad);
+                $resto = $descuento % $cantidad;
+                $totalOriginalUnitario = intdiv(self::aCentimos($linea['total']), $cantidad);
+                foreach ([[$cantidad - $resto, $unitario], [$resto, $unitario + 1]] as [$unidades, $rebaja]) {
+                    if ($unidades > 0) {
+                        $nuevasLineas[] = [...$linea, 'cantidad' => $unidades, 'descuento_unitario' => self::desdeCentimos($rebaja), 'total' => self::desdeCentimos(($totalOriginalUnitario - $rebaja) * $unidades)];
+                    }
+                }
+                $descuentoTotal += $descuento;
+                $limite -= $descuento;
+                $restanteFijo -= $descuento;
+            }
+            if ($descuentoTotal > 0) {
+                return [$nuevasLineas, $descuentoTotal, [
+                    'id' => (int) $promo->id,
+                    'code' => $promo->tipo === 'automatic' ? '' : (string) $promo->codigo,
+                    'name' => (string) $promo->nombre,
+                    'discount_pct' => (float) $promo->descuento_pct,
+                ]];
+            }
+        }
+        if ($codigo !== '') {
+            throw ValidationException::withMessages(['coupon_code' => 'El cupón no está disponible o no cumple las condiciones del pedido.']);
+        }
+
+        return [$lineas, 0, null];
+    }
+
+    /**
      * Registra un pedido digital o administrativo con garantía de idempotencia en `solicitudes_idempotentes`
      * y `pedidos.clave_idempotencia` (RB-02).
      *
@@ -265,7 +347,11 @@ class PedidoService implements ComandasContrato
     {
         return $this->idempotencia->ejecutar('pedido.crear', $claveIdempotencia, $entrada, function () use ($entrada, $claveIdempotencia, $actor): array {
             return DB::transaction(function () use ($entrada, $claveIdempotencia, $actor): array {
-                $cotizacion = $this->cotizar($entrada);
+                $clientePromocionId = $actor?->clienteId;
+                if ($clientePromocionId === null && $actor?->esPersonal() && ! empty($entrada['cliente_id'])) {
+                    $clientePromocionId = (int) $entrada['cliente_id'];
+                }
+                $cotizacion = $this->cotizar($entrada, $clientePromocionId, true);
                 $ahoraUtc = CarbonImmutable::now('UTC');
                 $modalidad = (string) $entrada['modalidad'];
                 $canal = (string) $entrada['canal'];
@@ -349,6 +435,7 @@ class PedidoService implements ComandasContrato
                     'cliente_id' => $clienteId,
                     'creado_por' => $actor?->usuarioId,
                     'participante_id' => $participanteId,
+                    'promocion_id' => $cotizacion['promotion']['id'] ?? null,
                     'canal' => $canal,
                     'modalidad' => $modalidad,
                     'estado' => EstadoPedido::PendienteConfirmacion->value,

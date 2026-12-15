@@ -179,10 +179,10 @@ export default function AdminSettingsPanel({
         restaurant_longitude:
             initialCommercial.restaurant_longitude ?? -76.82112,
         restaurant_whatsapp:
-            initialCommercial.restaurant_whatsapp || "+51 988 262 351",
+            initialCommercial.restaurant_whatsapp || "+51 922 119 238",
         restaurant_whatsapp_url:
             initialCommercial.restaurant_whatsapp_url ||
-            "https://wa.me/51988262351",
+            "https://wa.me/51922119238",
         restaurant_facebook:
             initialCommercial.restaurant_facebook ||
             "https://facebook.com/desegocevicheria",

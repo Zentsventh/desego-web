@@ -17,14 +17,14 @@ class EsquemaDesegoTest extends TestCase
 {
     use CreatesRestaurantDatabase;
 
-    public function test_el_esquema_tiene_las_61_tablas_de_negocio_y_94_claves_foraneas(): void
+    public function test_el_esquema_tiene_las_tablas_de_negocio_y_claves_foraneas(): void
     {
         $base = DB::getDatabaseName();
         $tablas = DB::table('information_schema.tables')->where('table_schema', $base)->where('table_name', '!=', 'migrations')->count();
         $claves = DB::table('information_schema.table_constraints')->where('constraint_schema', $base)->where('constraint_type', 'FOREIGN KEY')->count();
 
-        $this->assertSame(61, $tablas);
-        $this->assertSame(94, $claves);
+        $this->assertSame(62, $tablas);
+        $this->assertSame(97, $claves);
     }
 
     public function test_los_roles_y_permisos_sembrados_coinciden_con_la_matriz_del_dominio(): void

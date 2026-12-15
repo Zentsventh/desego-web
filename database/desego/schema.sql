@@ -1,6 +1,6 @@
 -- DESEGO | Modelo físico revisado 2026-11-24
 -- MySQL 8.4 LTS, InnoDB. Ejecutar en una base NUEVA de pruebas; no elimina ni modifica tablas existentes.
--- 61 tablas de negocio, 394 atributos lógicos + 1 columna generada; 94 FK.
+-- 62 tablas de negocio; 97 claves foráneas.
 -- DDL revisado estáticamente, no ejecutado en MySQL. No sustituye migraciones Laravel ni pruebas de concurrencia.
 SET time_zone = '+00:00';
 
@@ -309,14 +309,26 @@ CREATE TABLE `opciones_producto` (
   CONSTRAINT `ck_opciones_producto_2` CHECK (activa IN (0, 1))
 ) ENGINE=InnoDB;
 
+CREATE TABLE `grupos_opciones_producto` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `variante_id` BIGINT UNSIGNED NOT NULL,
+  `nombre` VARCHAR(160) NOT NULL,
+  `obligatorio` TINYINT(1) NOT NULL DEFAULT 0,
+  `max_selecciones` INT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  KEY `grupos_opciones_producto_variante_id_foreign` (`variante_id`)
+) ENGINE=InnoDB;
+
 CREATE TABLE `variantes_opciones` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `variante_id` BIGINT UNSIGNED NOT NULL,
   `opcion_id` BIGINT UNSIGNED NOT NULL,
   `cantidad_min` INT NOT NULL,
   `cantidad_max` INT NOT NULL,
+  `grupo_id` BIGINT UNSIGNED NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_variantes_opciones_1` (`variante_id`, `opcion_id`),
+  KEY `variantes_opciones_grupo_id_foreign` (`grupo_id`),
   CONSTRAINT `ck_variantes_opciones_1` CHECK (cantidad_min >= 0),
   CONSTRAINT `ck_variantes_opciones_2` CHECK (cantidad_max >= cantidad_min)
 ) ENGINE=InnoDB;
@@ -342,6 +354,14 @@ CREATE TABLE `promociones` (
   `desde` DATETIME(6) NOT NULL,
   `hasta` DATETIME(6) NOT NULL,
   `activa` TINYINT(1) NOT NULL,
+  `tipo` VARCHAR(20) NOT NULL DEFAULT 'coupon',
+  `tipo_descuento` VARCHAR(20) NOT NULL DEFAULT 'percentage',
+  `descuento_valor` DECIMAL(12,2) NULL,
+  `compra_minima` DECIMAL(12,2) NOT NULL DEFAULT 0,
+  `descuento_maximo` DECIMAL(12,2) NULL,
+  `limite_usos` INT UNSIGNED NULL,
+  `limite_cliente` INT UNSIGNED NOT NULL DEFAULT 0,
+  `descripcion` VARCHAR(255) NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_promociones_1` (`codigo`),
   CONSTRAINT `ck_promociones_1` CHECK (descuento_pct BETWEEN 0 AND 100),
@@ -537,10 +557,12 @@ CREATE TABLE `pedidos` (
   `creado_en` DATETIME(6) NOT NULL,
   `participante_id` BIGINT UNSIGNED NULL,
   `confirmado_en` DATETIME(6) NULL,
+  `promocion_id` BIGINT UNSIGNED NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_pedidos_1` (`clave_idempotencia`),
   KEY `ix_pedidos_1` (`cuenta_id`, `estado`),
-  KEY `ix_pedidos_2` (`canal`, `creado_en`)
+  KEY `ix_pedidos_2` (`canal`, `creado_en`),
+  KEY `pedidos_promocion_id_foreign` (`promocion_id`)
 ) ENGINE=InnoDB;
 
 CREATE TABLE `detalles_pedido` (
@@ -790,6 +812,8 @@ ALTER TABLE `productos` ADD CONSTRAINT `fk_028` FOREIGN KEY (`estacion_id`) REFE
 ALTER TABLE `variantes_producto` ADD CONSTRAINT `fk_029` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`);
 ALTER TABLE `variantes_opciones` ADD CONSTRAINT `fk_030` FOREIGN KEY (`variante_id`) REFERENCES `variantes_producto` (`id`);
 ALTER TABLE `variantes_opciones` ADD CONSTRAINT `fk_031` FOREIGN KEY (`opcion_id`) REFERENCES `opciones_producto` (`id`);
+ALTER TABLE `grupos_opciones_producto` ADD CONSTRAINT `grupos_opciones_producto_variante_id_foreign` FOREIGN KEY (`variante_id`) REFERENCES `variantes_producto` (`id`);
+ALTER TABLE `variantes_opciones` ADD CONSTRAINT `variantes_opciones_grupo_id_foreign` FOREIGN KEY (`grupo_id`) REFERENCES `grupos_opciones_producto` (`id`);
 ALTER TABLE `precios_variante` ADD CONSTRAINT `fk_032` FOREIGN KEY (`variante_id`) REFERENCES `variantes_producto` (`id`);
 ALTER TABLE `promociones_variantes` ADD CONSTRAINT `fk_033` FOREIGN KEY (`promocion_id`) REFERENCES `promociones` (`id`);
 ALTER TABLE `promociones_variantes` ADD CONSTRAINT `fk_034` FOREIGN KEY (`variante_id`) REFERENCES `variantes_producto` (`id`);
@@ -819,6 +843,7 @@ ALTER TABLE `pedidos` ADD CONSTRAINT `fk_057` FOREIGN KEY (`cuenta_id`) REFERENC
 ALTER TABLE `pedidos` ADD CONSTRAINT `fk_058` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`);
 ALTER TABLE `pedidos` ADD CONSTRAINT `fk_059` FOREIGN KEY (`creado_por`) REFERENCES `usuarios` (`id`);
 ALTER TABLE `pedidos` ADD CONSTRAINT `fk_060` FOREIGN KEY (`participante_id`) REFERENCES `participantes_sesion` (`id`);
+ALTER TABLE `pedidos` ADD CONSTRAINT `pedidos_promocion_id_foreign` FOREIGN KEY (`promocion_id`) REFERENCES `promociones` (`id`);
 ALTER TABLE `detalles_pedido` ADD CONSTRAINT `fk_061` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos` (`id`);
 ALTER TABLE `detalles_pedido` ADD CONSTRAINT `fk_062` FOREIGN KEY (`variante_id`) REFERENCES `variantes_producto` (`id`);
 ALTER TABLE `opciones_detalle_pedido` ADD CONSTRAINT `fk_063` FOREIGN KEY (`detalle_id`) REFERENCES `detalles_pedido` (`id`);

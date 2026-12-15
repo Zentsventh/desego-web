@@ -12,6 +12,7 @@ enum MedioPago: string
     case Yape = 'yape';
     case Plin = 'plin';
     case Pos = 'pos';
+    case Transferencia = 'transferencia';
 
     /**
      * @return list<string>

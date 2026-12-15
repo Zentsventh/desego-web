@@ -72,29 +72,6 @@ class CatalogoService
             $alergenosPorProducto[(int) $al->producto_id][] = (string) $al->nombre;
         }
 
-        $opcionesPorVariante = [];
-        $filasOpciones = DB::table('variantes_opciones as vo')
-            ->join('opciones_producto as o', 'o.id', '=', 'vo.opcion_id')
-            ->where('o.activa', 1)
-            ->select([
-                'vo.variante_id',
-                'vo.cantidad_min',
-                'vo.cantidad_max',
-                'o.id',
-                'o.nombre as name',
-                'o.precio_extra as price_delta',
-            ])
-            ->get();
-        foreach ($filasOpciones as $op) {
-            $opcionesPorVariante[(int) $op->variante_id][] = (object) [
-                'id' => (int) $op->id,
-                'name' => (string) $op->name,
-                'price_delta' => ApiRespuesta::monto((string) $op->price_delta),
-                'min_quantity' => (int) $op->cantidad_min,
-                'max_quantity' => (int) $op->cantidad_max,
-            ];
-        }
-
         $productos = [];
         foreach ($variantes as $variante) {
             $vid = (int) $variante->id;
@@ -103,11 +80,18 @@ class CatalogoService
                 continue;
             }
 
-            $opciones = $opcionesPorVariante[$vid] ?? [];
-            $esObligatorio = collect($opciones)->contains(static fn (object $o): bool => $o->min_quantity > 0);
+            $gruposOpciones = $this->gruposOpcionesVariante($vid, true);
             $disponible = (bool) $variante->disponible
                 && $this->disponibleEnCanal($vid, $canalEfectivo)
-                && $this->componentesComboDisponibles($vid, $canalEfectivo);
+                && $this->componentesComboDisponibles($vid, $canalEfectivo)
+                && ! DB::table('grupos_opciones_producto as g')
+                    ->where('g.variante_id', $vid)
+                    ->where('g.obligatorio', 1)
+                    ->whereNotExists(static function ($query): void {
+                        $query->selectRaw('1')->from('variantes_opciones as vo')
+                            ->join('opciones_producto as o', 'o.id', '=', 'vo.opcion_id')
+                            ->whereColumn('vo.grupo_id', 'g.id')->where('o.activa', 1);
+                    })->exists();
 
             $fotoRaw = $variante->fotografia_url !== null ? trim((string) $variante->fotografia_url) : '';
             $imagen = $this->resolverImagenPublica($fotoRaw, (string) $variante->nombre);
@@ -128,12 +112,7 @@ class CatalogoService
                 'can_order' => $disponible,
                 'status' => $disponible ? 'available' : 'unavailable',
                 'allergens' => $alergenosPorProducto[(int) $variante->producto_id] ?? [],
-                'option_groups' => $opciones === [] ? [] : [[
-                    'name' => 'Personaliza tu pedido',
-                    'is_required' => $esObligatorio,
-                    'max_selections' => count($opciones),
-                    'options' => $opciones,
-                ]],
+                'option_groups' => $gruposOpciones,
             ];
         }
 
@@ -324,33 +303,9 @@ class CatalogoService
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
 
-            $gruposOpciones = [];
-            if ($variantePrincipal !== null) {
-                $ops = DB::table('variantes_opciones as vo')
-                    ->join('opciones_producto as o', 'o.id', '=', 'vo.opcion_id')
-                    ->where('vo.variante_id', $variantePrincipal->id)
-                    ->get([
-                        'o.id',
-                        'o.nombre as name',
-                        'o.precio_extra as price_delta',
-                        'o.activa as is_available',
-                        'vo.cantidad_min',
-                        'vo.cantidad_max',
-                    ]);
-                if ($ops->isNotEmpty()) {
-                    $gruposOpciones[] = [
-                        'name' => 'Opciones y complementos',
-                        'is_required' => $ops->contains(static fn ($o): bool => (int) $o->cantidad_min > 0),
-                        'max_selections' => max(1, (int) $ops->max('cantidad_max')),
-                        'options' => $ops->map(static fn ($o): array => [
-                            'id' => (int) $o->id,
-                            'name' => (string) $o->name,
-                            'price_delta' => (float) $o->price_delta,
-                            'is_available' => (bool) $o->is_available,
-                        ])->all(),
-                    ];
-                }
-            }
+            $gruposOpciones = $variantePrincipal !== null
+                ? $this->gruposOpcionesVariante((int) $variantePrincipal->id, false)
+                : [];
 
             $estadoTexto = ! $prod->activo ? 'inactive' : ($prod->disponible ? 'available' : 'unavailable');
             $imagen = $prod->fotografia_url ?: $this->imagenPorDefecto((string) $prod->nombre);
@@ -489,9 +444,14 @@ class CatalogoService
                 'id' => (int) $p->id,
                 'code' => (string) $p->codigo,
                 'name' => (string) $p->nombre,
-                'promotion_type' => 'coupon',
-                'discount_type' => 'percentage',
-                'discount_value' => (float) $p->descuento_pct,
+                'promotion_type' => (string) $p->tipo,
+                'discount_type' => (string) $p->tipo_descuento,
+                'discount_value' => (float) ($p->descuento_valor ?? $p->descuento_pct),
+                'description' => $p->descripcion,
+                'min_subtotal' => (float) $p->compra_minima,
+                'max_discount' => $p->descuento_maximo !== null ? (float) $p->descuento_maximo : null,
+                'usage_limit' => $p->limite_usos,
+                'per_customer_limit' => (int) $p->limite_cliente,
                 'descuento_pct' => (float) $p->descuento_pct,
                 'starts_at' => ApiRespuesta::fechaIso((string) $p->desde),
                 'ends_at' => ApiRespuesta::fechaIso((string) $p->hasta),
@@ -839,7 +799,13 @@ class CatalogoService
         $id = isset($datos['id']) && (int) $datos['id'] > 0 ? (int) $datos['id'] : null;
         $codigo = strtoupper(trim((string) ($datos['codigo'] ?? $datos['code'] ?? '')));
         $nombre = trim((string) ($datos['nombre'] ?? $datos['name'] ?? ''));
-        $descuentoPct = round((float) ($datos['descuento_pct'] ?? $datos['discount_value'] ?? 0), 2);
+        $tipo = (string) ($datos['promotion_type'] ?? 'coupon');
+        $tipoDescuento = (string) ($datos['discount_type'] ?? 'percentage');
+        $valorDescuento = round((float) ($datos['descuento_pct'] ?? $datos['discount_value'] ?? 0), 2);
+        if ($tipo === 'automatic' && $codigo === '') {
+            $codigo = $id !== null ? (string) DB::table('promociones')->where('id', $id)->value('codigo') : 'AUTO-'.strtoupper((string) Str::uuid());
+        }
+        $descuentoPct = $tipoDescuento === 'percentage' ? $valorDescuento : 0;
         $activa = array_key_exists('activa', $datos)
             ? (bool) $datos['activa']
             : (($datos['status'] ?? 'active') !== 'inactive');
@@ -868,19 +834,43 @@ class CatalogoService
                 'codigo' => $codigo,
                 'nombre' => $nombre,
                 'descuento_pct' => $descuentoPct,
+                'tipo' => $tipo,
+                'tipo_descuento' => $tipoDescuento,
+                'valor_descuento' => $valorDescuento,
+                'compra_minima' => $datos['min_subtotal'] ?? 0,
+                'descuento_maximo' => ($datos['max_discount'] ?? '') !== '' ? $datos['max_discount'] : null,
+                'limite_usos' => ($datos['usage_limit'] ?? '') !== '' ? $datos['usage_limit'] : null,
+                'limite_cliente' => $datos['per_customer_limit'] ?? 0,
+                'descripcion' => $datos['description'] ?? null,
             ],
             [
                 'codigo' => ['required', 'string', 'min:3', 'max:50', Rule::unique('promociones', 'codigo')->ignore($id)],
                 'nombre' => ['required', 'string', 'min:3', 'max:130'],
-                'descuento_pct' => ['required', 'numeric', 'gt:0', 'max:100'],
+                'descuento_pct' => ['required', 'numeric', 'min:0', 'max:100'],
+                'tipo' => ['required', Rule::in(['coupon', 'automatic'])],
+                'tipo_descuento' => ['required', Rule::in(['percentage', 'fixed'])],
+                'valor_descuento' => ['required', 'numeric', 'gt:0', $tipoDescuento === 'percentage' ? 'max:100' : 'max:999999.99'],
+                'compra_minima' => ['required', 'numeric', 'min:0', 'max:999999.99'],
+                'descuento_maximo' => ['nullable', 'numeric', 'gt:0', 'max:999999.99'],
+                'limite_usos' => ['nullable', 'integer', 'min:1'],
+                'limite_cliente' => ['required', 'integer', 'min:0'],
+                'descripcion' => ['nullable', 'string', 'max:255'],
             ],
         )->validate();
 
-        return DB::transaction(function () use ($id, $codigo, $nombre, $descuentoPct, $desde, $hasta, $activa, $datos, $actor): array {
+        return DB::transaction(function () use ($id, $codigo, $nombre, $descuentoPct, $valorDescuento, $tipo, $tipoDescuento, $desde, $hasta, $activa, $datos, $actor): array {
             $valores = [
                 'codigo' => $codigo,
                 'nombre' => $nombre,
                 'descuento_pct' => ApiRespuesta::monto($descuentoPct),
+                'tipo' => $tipo,
+                'tipo_descuento' => $tipoDescuento,
+                'descuento_valor' => ApiRespuesta::monto($valorDescuento),
+                'compra_minima' => ApiRespuesta::monto((float) ($datos['min_subtotal'] ?? 0)),
+                'descuento_maximo' => ($datos['max_discount'] ?? '') !== '' && $datos['max_discount'] !== null ? ApiRespuesta::monto((float) $datos['max_discount']) : null,
+                'limite_usos' => ($datos['usage_limit'] ?? '') !== '' && $datos['usage_limit'] !== null ? (int) $datos['usage_limit'] : null,
+                'limite_cliente' => (int) ($datos['per_customer_limit'] ?? 0),
+                'descripcion' => ($datos['description'] ?? '') !== '' ? (string) $datos['description'] : null,
                 'desde' => $desde,
                 'hasta' => $hasta,
                 'activa' => $activa ? 1 : 0,
@@ -1023,9 +1013,47 @@ class CatalogoService
     /**
      * @param  array<int, mixed>  $grupos
      */
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function gruposOpcionesVariante(int $varianteId, bool $soloActivas): array
+    {
+        $filas = DB::table('variantes_opciones as vo')
+            ->join('opciones_producto as o', 'o.id', '=', 'vo.opcion_id')
+            ->leftJoin('grupos_opciones_producto as g', 'g.id', '=', 'vo.grupo_id')
+            ->where('vo.variante_id', $varianteId)
+            ->when($soloActivas, static fn ($query) => $query->where('o.activa', 1))
+            ->orderBy('vo.id')
+            ->get(['vo.cantidad_min', 'vo.cantidad_max', 'vo.grupo_id', 'g.nombre as grupo_nombre', 'g.obligatorio', 'g.max_selecciones', 'o.id', 'o.nombre', 'o.precio_extra', 'o.activa']);
+
+        $grupos = [];
+        foreach ($filas as $fila) {
+            $clave = $fila->grupo_id !== null ? 'grupo-'.$fila->grupo_id : ((int) $fila->cantidad_min > 0 ? 'legacy-'.$fila->id : 'legacy-opcionales');
+            if (! isset($grupos[$clave])) {
+                $grupos[$clave] = [
+                    'id' => $clave,
+                    'name' => $fila->grupo_nombre ?? 'Opciones y complementos',
+                    'is_required' => $fila->grupo_id !== null ? (bool) $fila->obligatorio : (int) $fila->cantidad_min > 0,
+                    'max_selections' => $fila->grupo_id !== null ? (int) $fila->max_selecciones : ($clave === 'legacy-opcionales' ? $filas->count() : 1),
+                    'options' => [],
+                ];
+            }
+            $grupos[$clave]['options'][] = [
+                'id' => (int) $fila->id,
+                'name' => (string) $fila->nombre,
+                'price_delta' => (float) $fila->precio_extra,
+                'is_available' => (bool) $fila->activa,
+            ];
+        }
+
+        return array_values($grupos);
+    }
+
     private function sincronizarOpcionesVariante(int $varianteId, array $grupos): void
     {
+        $opcionesAnteriores = DB::table('variantes_opciones')->where('variante_id', $varianteId)->pluck('opcion_id')->map(static fn ($id): int => (int) $id)->all();
         DB::table('variantes_opciones')->where('variante_id', $varianteId)->delete();
+        DB::table('grupos_opciones_producto')->where('variante_id', $varianteId)->delete();
 
         foreach ($grupos as $grupo) {
             if (! is_array($grupo) || empty($grupo['options']) || ! is_array($grupo['options'])) {
@@ -1033,6 +1061,12 @@ class CatalogoService
             }
             $obligatorio = ! empty($grupo['is_required']);
             $maxGrupo = max(1, (int) ($grupo['max_selections'] ?? 1));
+            $grupoId = DB::table('grupos_opciones_producto')->insertGetId([
+                'variante_id' => $varianteId,
+                'nombre' => mb_substr(trim((string) ($grupo['name'] ?? 'Opciones y complementos')) ?: 'Opciones y complementos', 0, 160),
+                'obligatorio' => $obligatorio,
+                'max_selecciones' => $maxGrupo,
+            ]);
 
             foreach ($grupo['options'] as $op) {
                 if (! is_array($op)) {
@@ -1045,13 +1079,12 @@ class CatalogoService
                 $precioExtra = max(0.0, round((float) ($op['price_delta'] ?? 0), 2));
                 $activaOp = ($op['is_available'] ?? true) !== false;
 
-                $existente = DB::table('opciones_producto')->where('nombre', $nombreOp)->first();
-                if ($existente !== null) {
+                $opcionAnteriorId = (int) ($op['id'] ?? 0);
+                $existente = in_array($opcionAnteriorId, $opcionesAnteriores, true)
+                    ? DB::table('opciones_producto')->where('id', $opcionAnteriorId)->first()
+                    : null;
+                if ($existente !== null && $existente->nombre === $nombreOp && (float) $existente->precio_extra === $precioExtra && (bool) $existente->activa === $activaOp) {
                     $opcionId = (int) $existente->id;
-                    DB::table('opciones_producto')->where('id', $opcionId)->update([
-                        'precio_extra' => ApiRespuesta::monto($precioExtra),
-                        'activa' => $activaOp ? 1 : 0,
-                    ]);
                 } else {
                     $opcionId = (int) DB::table('opciones_producto')->insertGetId([
                         'nombre' => $nombreOp,
@@ -1062,7 +1095,7 @@ class CatalogoService
 
                 DB::table('variantes_opciones')->updateOrInsert(
                     ['variante_id' => $varianteId, 'opcion_id' => $opcionId],
-                    ['cantidad_min' => $obligatorio ? 1 : 0, 'cantidad_max' => $maxGrupo],
+                    ['cantidad_min' => 0, 'cantidad_max' => 1, 'grupo_id' => $grupoId],
                 );
             }
         }

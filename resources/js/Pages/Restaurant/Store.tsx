@@ -907,7 +907,7 @@ export default function Store({
                 "Restaurante peruano en Huaycán, Ate especializado en pescados, mariscos, ceviches, arroces marinos, frituras y rondas marinas.",
             servesCuisine: ["Peruana", "Marina", "Cevichería"],
             currenciesAccepted: "PEN",
-            telephone: social.whatsapp_phone || "+51 988 262 351",
+            telephone: social.whatsapp_phone || "+51 922 119 238",
             address: {
                 "@type": "PostalAddress",
                 streetAddress:
@@ -1928,7 +1928,7 @@ export default function Store({
                                 className="im-contact-wa"
                                 href={
                                     social.whatsapp_url ||
-                                    "https://wa.me/51988262351"
+                                    "https://wa.me/51922119238"
                                 }
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -1936,7 +1936,7 @@ export default function Store({
                                 <BrandWhatsapp size={17} />
                                 <span>
                                     Consultas por WhatsApp:{" "}
-                                    {social.whatsapp_phone || "+51 988 262 351"}
+                                    {social.whatsapp_phone || "+51 922 119 238"}
                                 </span>
                                 <ArrowUpRight size={15} />
                             </a>
@@ -2101,7 +2101,7 @@ export default function Store({
                                 <a
                                     href={
                                         social.whatsapp_url ||
-                                        "https://wa.me/51988262351"
+                                        "https://wa.me/51922119238"
                                     }
                                     target="_blank"
                                     rel="noopener noreferrer"
@@ -2111,7 +2111,7 @@ export default function Store({
                                     <span>
                                         WhatsApp{" "}
                                         {social.whatsapp_phone ||
-                                            "+51 988 262 351"}
+                                            "+51 922 119 238"}
                                     </span>
                                 </a>
                                 <div className="im-social-links">
@@ -2231,7 +2231,7 @@ export default function Store({
                         <a
                             href={
                                 social.whatsapp_url ||
-                                "https://wa.me/51988262351"
+                                "https://wa.me/51922119238"
                             }
                             target="_blank"
                             rel="noopener noreferrer"
@@ -2239,7 +2239,7 @@ export default function Store({
                         >
                             <BrandWhatsapp size={16} />
                             <span>
-                                {social.whatsapp_phone || "+51 988 262 351"}
+                                {social.whatsapp_phone || "+51 922 119 238"}
                             </span>
                         </a>
                     </div>
@@ -2602,7 +2602,18 @@ export default function Store({
                                     type="button"
                                     className="im-btn-brand"
                                     disabled={
-                                        selectedProduct.can_order === false
+                                        selectedProduct.can_order === false ||
+                                        (
+                                            selectedProduct.option_groups || []
+                                        ).some(
+                                            (group) =>
+                                                group.is_required &&
+                                                !group.options?.some((option) =>
+                                                    detailOptions.includes(
+                                                        Number(option.id),
+                                                    ),
+                                                ),
+                                        )
                                     }
                                     onClick={() => {
                                         addProduct(

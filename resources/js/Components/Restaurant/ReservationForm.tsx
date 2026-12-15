@@ -30,6 +30,8 @@ type Availability = {
     duration_minutes: number;
     tables: ReservationTable[];
     niubiz_available: boolean;
+    suggested_table_count: number;
+    phone_verification_required: boolean;
 };
 
 type ReservationFormData = {
@@ -64,6 +66,7 @@ type ConfirmedReservation = {
     guest_count: number;
     tables: Array<{ label: string }>;
     arrival_deadline: string;
+    tolerance_minutes: number;
 };
 
 type ReservationPageProps = {
@@ -107,12 +110,22 @@ export default function ReservationForm() {
     const [confirmedReservation, setConfirmedReservation] =
         useState<ConfirmedReservation | null>(null);
     const [acceptedTerms, setAcceptedTerms] = useState(false);
+    const [verificationCode, setVerificationCode] = useState("");
+    const [verificationSent, setVerificationSent] = useState(false);
+    const [verifiedPhone, setVerifiedPhone] = useState("");
+    const [verificationNotice, setVerificationNotice] = useState("");
     useEffect(() => {
         if (step !== "select") {
             return undefined;
         }
         const timer = setInterval(() => {
-            setToday(peruDate());
+            const currentDate = peruDate();
+            setToday(currentDate);
+            setFormData((prev) =>
+                prev.date < currentDate
+                    ? { ...prev, date: currentDate, time: "", table_ids: [] }
+                    : prev,
+            );
             setLoading(true);
             setError("");
             setRevision((v) => v + 1);
@@ -204,8 +217,62 @@ export default function ReservationForm() {
     const estimatedTableCount =
         formData.table_ids.length > 0
             ? formData.table_ids.length
-            : Math.max(1, Math.ceil(formData.people / 4));
+            : (availability?.suggested_table_count ?? 0);
     const estimatedAdvance = configuredAdvance * estimatedTableCount;
+
+    const verifyPhone = async (confirm: boolean): Promise<void> => {
+        setSubmitting(true);
+        setError("");
+        setVerificationNotice("");
+        try {
+            const response = await fetch(
+                confirm
+                    ? "/api/reservas/validar-otp"
+                    : "/api/reservas/verificar-cliente",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Accept: "application/json",
+                        "X-CSRF-Token":
+                            document
+                                .querySelector('meta[name="csrf-token"]')
+                                ?.getAttribute("content") || "",
+                    },
+                    body: JSON.stringify({
+                        phone: formData.phone,
+                        ...(confirm ? { code: verificationCode } : {}),
+                    }),
+                },
+            );
+            const body = await response.json();
+            if (!response.ok || !body.ok) {
+                throw new Error(
+                    (Object.values(body.errors || {}).flat()[0] as string) ||
+                        body.message ||
+                        "No se pudo verificar el teléfono.",
+                );
+            }
+            if (confirm) {
+                setVerifiedPhone(formData.phone);
+            } else {
+                setVerificationSent(true);
+            }
+            setVerificationNotice(
+                body.debug_code
+                    ? `${body.message} Código de prueba: ${body.debug_code}`
+                    : body.message,
+            );
+        } catch (reason) {
+            setError(
+                reason instanceof Error
+                    ? reason.message
+                    : "No se pudo verificar el teléfono.",
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     const changeSchedule = (field: "date" | "time", value: string): void => {
         setAvailability(null);
@@ -243,6 +310,14 @@ export default function ReservationForm() {
             setError(
                 "El pago seguro de Niubiz no está configurado. No se bloqueó tu mesa; contacta al restaurante.",
             );
+            return;
+        }
+        if (
+            availability?.phone_verification_required &&
+            !auth?.user &&
+            verifiedPhone !== formData.phone
+        ) {
+            setError("Verifica tu número de teléfono antes de continuar.");
             return;
         }
 
@@ -450,7 +525,7 @@ export default function ReservationForm() {
                                 }}
                             >
                                 {Array.from(
-                                    { length: 12 },
+                                    { length: 40 },
                                     (_, i) => i + 1,
                                 ).map((num) => (
                                     <option key={num} value={num}>
@@ -469,29 +544,84 @@ export default function ReservationForm() {
                                 autoComplete="tel"
                                 placeholder="Tu número para confirmación"
                                 value={formData.phone}
-                                onChange={(e) =>
+                                onChange={(e) => {
+                                    setVerifiedPhone("");
+                                    setVerificationSent(false);
+                                    setVerificationCode("");
+                                    setVerificationNotice("");
                                     setFormData((p) => ({
                                         ...p,
                                         phone: e.target.value,
-                                    }))
-                                }
+                                    }));
+                                }}
                             />
                         </label>
                     </div>
+
+                    {availability?.phone_verification_required &&
+                        !auth?.user && (
+                            <div className="im-policy-item">
+                                <button
+                                    type="button"
+                                    disabled={
+                                        submitting || !formData.phone.trim()
+                                    }
+                                    onClick={() => void verifyPhone(false)}
+                                >
+                                    {verificationSent
+                                        ? "Reenviar código"
+                                        : "Enviar código de verificación"}
+                                </button>
+                                {verificationSent &&
+                                    verifiedPhone !== formData.phone && (
+                                        <>
+                                            <label>
+                                                Código de verificación
+                                                <input
+                                                    inputMode="numeric"
+                                                    maxLength={6}
+                                                    value={verificationCode}
+                                                    onChange={(event) =>
+                                                        setVerificationCode(
+                                                            event.target.value.replace(
+                                                                /\D/g,
+                                                                "",
+                                                            ),
+                                                        )
+                                                    }
+                                                />
+                                            </label>
+                                            <button
+                                                type="button"
+                                                disabled={
+                                                    submitting ||
+                                                    verificationCode.length !==
+                                                        6
+                                                }
+                                                onClick={() =>
+                                                    void verifyPhone(true)
+                                                }
+                                            >
+                                                Verificar teléfono
+                                            </button>
+                                        </>
+                                    )}
+                                {verificationNotice && (
+                                    <p role="status">{verificationNotice}</p>
+                                )}
+                            </div>
+                        )}
 
                     <fieldset
                         className="reservation-picker"
                         aria-busy={loading}
                     >
-                        <legend>
-                            06 / Mapa de mesas en salón (12 mesas: 4 de 2p · 8
-                            de 4p)
-                        </legend>
+                        <legend>06 / Mapa de mesas en salón</legend>
                         <p>
                             Selecciona tus mesas preferidas o deja la selección
                             libre para asignación óptima.{" "}
                             {requiresAdvance
-                                ? `Anticipo de ${money(configuredAdvance)} por mesa (estimado ${money(estimatedAdvance)} para ${estimatedTableCount} ${estimatedTableCount === 1 ? "mesa" : "mesas"}), descontable al 100% de tu consumo.`
+                                ? `Anticipo de ${money(configuredAdvance)} por mesa${estimatedTableCount ? ` (estimado ${money(estimatedAdvance)} para ${estimatedTableCount} ${estimatedTableCount === 1 ? "mesa" : "mesas"})` : ""}, descontable al 100% de tu consumo.`
                                 : "Reserva directa sin costo de anticipo."}
                         </p>
 
@@ -920,7 +1050,8 @@ export default function ReservationForm() {
 
                     <p className="im-reminder-text">
                         Guarda tu código o muéstralo en recepción al llegar.
-                        Cuentas con 15 minutos de tolerancia.
+                        Cuentas con {confirmedReservation.tolerance_minutes}{" "}
+                        minutos de tolerancia.
                     </p>
 
                     <button

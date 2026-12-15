@@ -392,6 +392,7 @@ class HerramientasBotService
                     MedioPago::Yape => 'Yape en salón o recepción',
                     MedioPago::Plin => 'Plin en salón o recepción',
                     MedioPago::Pos => 'POS físico en el local',
+                    MedioPago::Transferencia => 'Transferencia bancaria',
                 },
             ],
             MedioPago::cases(),

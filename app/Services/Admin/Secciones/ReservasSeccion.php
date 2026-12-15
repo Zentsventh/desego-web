@@ -138,11 +138,14 @@ class ReservasSeccion implements SeccionAdmin
     private function ejecutarActualizacion(int $reservaId, array $datos, Actor $actor): array
     {
         $estadoSolicitado = trim((string) ($datos['estado'] ?? $datos['status'] ?? ''));
+        if ($estadoSolicitado === 'No asistió') {
+            return $this->reservas->registrarInasistencia($reservaId, $actor);
+        }
         $estadoMapeado = match ($estadoSolicitado) {
             'Confirmada', EstadoReserva::Confirmada->value => EstadoReserva::Confirmada->value,
             'Sentada', EstadoReserva::Atendida->value => EstadoReserva::Atendida->value,
             'Completada', EstadoReserva::Finalizada->value => EstadoReserva::Finalizada->value,
-            'Cancelada', 'No asistió', EstadoReserva::Cancelada->value => EstadoReserva::Cancelada->value,
+            'Cancelada', EstadoReserva::Cancelada->value => EstadoReserva::Cancelada->value,
             default => '',
         };
 

@@ -769,9 +769,9 @@ class PagoService implements PagosContrato
     ): array {
         abort_unless($actor->puede(Permiso::CajaCobrar), 403, 'No tienes permiso para registrar cobros en caja.');
         abort_unless(
-            in_array($medio, [MedioPago::Efectivo, MedioPago::Yape, MedioPago::Plin, MedioPago::Pos], true),
+            in_array($medio, [MedioPago::Efectivo, MedioPago::Yape, MedioPago::Plin, MedioPago::Pos, MedioPago::Transferencia], true),
             422,
-            'El medio de pago presencial debe ser efectivo, Yape, Plin o POS.',
+            'El medio de pago presencial debe ser efectivo, Yape, Plin, POS o transferencia.',
         );
 
         $clave = $this->validarClaveIdempotencia($claveIdempotencia);

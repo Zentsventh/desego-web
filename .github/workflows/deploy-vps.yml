@@ -1,0 +1,80 @@
+name: Deploy to Azure VPS
+
+on:
+  workflow_run:
+    workflows:
+      - Quality checks
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-azure-vps-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Docker stack to Azure VPS
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Configure SSH credentials
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.AZURE_VPS_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.AZURE_VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy latest main to Azure VPS
+        env:
+          VPS_HOST: ${{ secrets.AZURE_VPS_HOST }}
+          VPS_USER: ${{ secrets.AZURE_VPS_USER }}
+          VPS_APP_DIR: ${{ secrets.AZURE_VPS_APP_DIR }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          AUTH_B64="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes "${VPS_USER}@${VPS_HOST}" \
+            "APP_DIR='${VPS_APP_DIR}' AUTH_B64='${AUTH_B64}' bash -s" << 'EOF'
+          set -euo pipefail
+          cd "$APP_DIR"
+          test -f .env.docker
+
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH_B64}" fetch --prune origin main
+          unset AUTH_B64
+          git checkout -f -B main origin/main
+          echo "Deploying commit: $(git rev-parse --short HEAD)"
+
+          docker compose up -d --build --remove-orphans
+
+          for attempt in $(seq 1 20); do
+            if docker compose exec -T app php artisan migrate:status --no-interaction >/dev/null 2>&1; then
+              break
+            fi
+            sleep 3
+          done
+
+          docker compose exec -T app php artisan migrate --force --no-interaction
+          docker compose exec -T app php artisan optimize:clear
+          docker compose exec -T app php artisan config:cache
+          docker compose exec -T app php artisan route:cache
+          docker compose exec -T app php artisan view:cache
+          docker compose restart scheduler
+          docker compose ps
+          EOF
+
+      - name: Verify live production health endpoints
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --max-time 10 https://desego.novape.me/up
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 --max-time 10 https://desego.novape.me/health.php
+          echo ""

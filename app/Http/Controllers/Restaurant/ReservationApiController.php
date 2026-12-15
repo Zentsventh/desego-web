@@ -45,12 +45,19 @@ class ReservationApiController extends Controller
             'people' => ['required', 'integer', 'min:1', 'max:40'],
             'date' => ['required', 'date_format:Y-m-d'],
             'time' => ['required', 'date_format:H:i'],
-            'table_ids' => ['sometimes', 'nullable', 'array', 'min:1', 'max:50'],
+            'table_ids' => ['sometimes', 'nullable', 'array', 'min:1', 'max:20'],
             'table_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
         ]);
 
         $consulta = $disponibilidad->consultarApi($data['date'], $data['time'], (int) $data['people']);
-        $cantidad = ! empty($data['table_ids']) ? count($data['table_ids']) : max(1, count($consulta['combinacion_sugerida']));
+        abort_unless($consulta['disponible'], 409, 'No hay mesas disponibles para el horario solicitado.');
+        if (! empty($data['table_ids'])) {
+            $mesas = collect($consulta['mesas'])->whereIn('id', array_map('strval', $data['table_ids']))->where('disponible', true);
+            abort_unless($mesas->count() === count($data['table_ids']) && $mesas->sum('capacidad') >= (int) $data['people'], 422, 'Las mesas elegidas no están disponibles o no tienen capacidad suficiente.');
+            $cantidad = $mesas->count();
+        } else {
+            $cantidad = count($consulta['combinacion_sugerida']);
+        }
         $configuracion = $parametros->reservas();
         $anticipoUnitario = (float) $configuracion['anticipo_monto'];
         $totalAnticipo = round($cantidad * $anticipoUnitario, 2);

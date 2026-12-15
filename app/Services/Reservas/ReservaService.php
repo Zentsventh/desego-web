@@ -426,6 +426,27 @@ class ReservaService
      *
      * @return array<string, mixed>
      */
+    public function registrarInasistencia(int $reservaId, Actor $actor): array
+    {
+        abort_unless($actor->esPersonal() && $actor->puede(Permiso::ReservaCancelar), 403);
+
+        return DB::transaction(function () use ($reservaId, $actor): array {
+            $reserva = DB::table('reservas')->where('id', $reservaId)->lockForUpdate()->first();
+            abort_unless($reserva !== null, 404, 'Reserva no encontrada.');
+            abort_unless($reserva->estado === EstadoReserva::Confirmada->value, 409, 'Solo se puede registrar la inasistencia de una reserva confirmada.');
+            $limite = CarbonImmutable::parse((string) $reserva->inicio_en, 'UTC')->addMinutes(max(0, (int) $this->parametros->reservas()['tolerancia_minutos']));
+            abort_if(CarbonImmutable::now('UTC')->lessThan($limite), 409, 'La tolerancia de llegada aún no ha terminado.');
+
+            DB::table('reservas')->where('id', $reservaId)->update(['estado' => EstadoReserva::Expirada->value]);
+            DB::table('bloqueos_mesa')->where('reserva_id', $reservaId)
+                ->whereIn('estado', [EstadoBloqueoMesa::Confirmado->value, EstadoBloqueoMesa::Retenido->value])
+                ->update(['estado' => EstadoBloqueoMesa::Expirado->value]);
+            $this->auditoria->registrar($actor->usuarioId, 'reserva.expirada', 'reservas', $reservaId, ['motivo' => 'no_show']);
+
+            return [...$this->construirDetalle($reservaId), 'message' => 'Inasistencia registrada y mesas liberadas.'];
+        }, 3);
+    }
+
     public function cancelarReserva(int $reservaId, ?Actor $actor, ?string $motivo = null): array
     {
         if ($actor !== null) {

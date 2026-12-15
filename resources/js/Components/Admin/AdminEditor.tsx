@@ -132,6 +132,7 @@ export default function AdminEditor({
                 is_required: Boolean(grp.is_required),
                 max_selections: grp.max_selections || 1,
                 options: (grp.options || []).map((opt: any) => ({
+                    id: opt.id,
                     name: opt.name || "",
                     price_delta: opt.price_delta ?? 0,
                     is_available: opt.is_available !== false,
@@ -191,18 +192,21 @@ export default function AdminEditor({
         reservas: {
             action: editing ? "reservation.update" : "reservation.create",
             id: editing?.id || "",
-            status:
-                editing?.status === "CONFIRMED"
-                    ? "Confirmada"
-                    : ["CHECKED_IN", "IN_SERVICE"].includes(editing?.status)
-                      ? "Sentada"
-                      : editing?.status === "COMPLETED"
-                        ? "Completada"
-                        : editing?.status === "CANCELLED"
-                          ? "Cancelada"
-                          : editing?.status === "NO_SHOW"
-                            ? "No asistió"
-                            : editing?.status || "Confirmada",
+            status: ["CONFIRMED", "confirmada"].includes(editing?.status)
+                ? "Confirmada"
+                : ["CHECKED_IN", "IN_SERVICE", "atendida"].includes(
+                        editing?.status,
+                    )
+                  ? "Sentada"
+                  : ["COMPLETED", "finalizada"].includes(editing?.status)
+                    ? "Completada"
+                    : ["CANCELLED", "cancelada"].includes(editing?.status)
+                      ? "Cancelada"
+                      : ["NO_SHOW", "expirada"].includes(editing?.status)
+                        ? "No asistió"
+                        : editing
+                          ? "Pendiente"
+                          : "Confirmada",
             table_id: editing?.table_id || data.tables?.[0]?.id || "",
             table_ids:
                 editing?.tables?.map((table: AdminRow) => table.id) ||
@@ -486,7 +490,7 @@ export default function AdminEditor({
                     document_number: cleanNum,
                 };
             }
-            if (["promociones", "fidelizacion"].includes(section)) {
+            if (section === "fidelizacion") {
                 const parseLimaIso = (val: any) => {
                     if (!val || typeof val !== "string") return "";
                     const trimmed = val.trim();

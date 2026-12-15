@@ -86,9 +86,9 @@ class StoreController extends Controller
             ->with('success', 'Tu pedido ya está en nuestro restaurante.');
     }
 
-    public function quote(Request $request, PedidoService $pedidos): RedirectResponse
+    public function quote(Request $request, PedidoService $pedidos, IdentidadService $identidad): RedirectResponse
     {
-        $cotizacion = $pedidos->cotizar($pedidos->normalizarEntradaTienda($request->all()));
+        $cotizacion = $pedidos->cotizar($pedidos->normalizarEntradaTienda($request->all()), $identidad->actor($request)?->clienteId);
 
         return back()->with('result', [
             'type' => 'quote',

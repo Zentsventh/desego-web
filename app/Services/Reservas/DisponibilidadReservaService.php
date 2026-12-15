@@ -358,6 +358,8 @@ class DisponibilidadReservaService
             'cleaning_minutes' => $base['limpieza_minutos'],
             'tables' => $mesasWeb,
             'niubiz_available' => $base['pasarela_disponible'],
+            'suggested_table_count' => count($base['combinacion_sugerida']),
+            'phone_verification_required' => (bool) config('services.whatsapp.require_reservation_otp', false),
         ];
     }
 

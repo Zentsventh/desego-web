@@ -13,7 +13,7 @@ class VerifyDesego extends Command
 {
     protected $signature = 'desego:verify {--baseline : Comparar filas y hashes con la importacion inicial} {--source= : Comparar con una base origen en modo solo lectura}';
 
-    protected $description = 'Verifica las 61 tablas DESEGO, sus relaciones y opcionalmente los datos originales';
+    protected $description = 'Verifica las tablas DESEGO, sus relaciones y opcionalmente los datos originales';
 
     public function handle(SqlDump $parser): int
     {

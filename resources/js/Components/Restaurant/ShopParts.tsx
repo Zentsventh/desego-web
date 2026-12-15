@@ -879,8 +879,8 @@ export function Checkout({
                   ? "🍽️ Consumo en local / Mesa"
                   : "🛍️ Recojo en restaurante";
         const waNumber =
-            (social?.whatsapp_phone || "+51988262351").replace(/\D+/g, "") ||
-            "51988262351";
+            (social?.whatsapp_phone || "+51922119238").replace(/\D+/g, "") ||
+            "51922119238";
         const snapshotItems =
             cart.items.length > 0
                 ? cart.items

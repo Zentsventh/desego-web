@@ -37,6 +37,7 @@ const METHODS = [
     { id: "yape", label: "Yape" },
     { id: "plin", label: "Plin" },
     { id: "pos", label: "Tarjeta POS" },
+    { id: "transferencia", label: "Transferencia" },
 ];
 
 export default function TouchCashierBoard({

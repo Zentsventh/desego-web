@@ -805,6 +805,7 @@ class InformesService
             MedioPago::Yape->value => 'Yape',
             MedioPago::Plin->value => 'Plin',
             MedioPago::Pos->value => 'POS físico',
+            MedioPago::Transferencia->value => 'Transferencia',
         ];
 
         $filasMedio = DB::table('pagos as pg')

@@ -86,9 +86,9 @@ class CatalogoPedidosApiController extends Controller
         abort(404, 'El producto solicitado no existe o no se encuentra publicado.');
     }
 
-    public function cotizar(Request $request, PedidoService $pedidos): JsonResponse
+    public function cotizar(Request $request, PedidoService $pedidos, IdentidadService $identidad): JsonResponse
     {
-        $cotizacion = $pedidos->cotizar($request->all());
+        $cotizacion = $pedidos->cotizar($request->all(), $identidad->actor($request)?->clienteId);
         $cotizacion['items'] = array_map(static function (array $item): array {
             $item['variante_id'] = (string) $item['variante_id'];
             foreach ($item['opciones'] as &$op) {
