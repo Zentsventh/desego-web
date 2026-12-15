@@ -63,10 +63,26 @@ return Application::configure(basePath: dirname(__DIR__))
             return ApiRespuesta::error(429, 'limite_excedido', 'Demasiadas solicitudes. Intenta nuevamente en unos segundos.');
         });
         $exceptions->render(function (HttpExceptionInterface $excepcion, Request $request) {
+            $estado = $excepcion->getStatusCode();
+            $mensaje = $excepcion->getMessage() !== '' ? $excepcion->getMessage() : match ($estado) {
+                401 => 'Debes iniciar sesión para continuar.',
+                403 => 'No tienes permiso para realizar esta operación.',
+                404 => 'El recurso solicitado no existe o no está disponible.',
+                409 => 'La operación entra en conflicto con el estado actual del recurso.',
+                default => 'No se pudo completar la operación.',
+            };
+
+            if (
+                $request->header('X-Inertia')
+                && ! $request->isMethod('GET')
+                && in_array($estado, [400, 409, 422, 503], true)
+            ) {
+                return back()->withErrors(['status' => $mensaje])->with('error', $mensaje);
+            }
+
             if (! $request->is('api/v1/*')) {
                 return null;
             }
-            $estado = $excepcion->getStatusCode();
             $codigo = match ($estado) {
                 400 => 'peticion_malformada',
                 401 => 'no_autenticado',
@@ -76,13 +92,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 422 => 'validacion_fallida',
                 429 => 'limite_excedido',
                 default => 'error_servidor',
-            };
-            $mensaje = $excepcion->getMessage() !== '' ? $excepcion->getMessage() : match ($estado) {
-                401 => 'Debes iniciar sesión para continuar.',
-                403 => 'No tienes permiso para realizar esta operación.',
-                404 => 'El recurso solicitado no existe o no está disponible.',
-                409 => 'La operación entra en conflicto con el estado actual del recurso.',
-                default => 'No se pudo completar la operación.',
             };
 
             return ApiRespuesta::error($estado, $codigo, $mensaje);

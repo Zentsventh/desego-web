@@ -3,15 +3,20 @@
 namespace App\Services\Admin\Secciones;
 
 use App\Services\Admin\SeccionAdmin;
+use App\Services\Pagos\PagoService;
 use App\Services\Pedidos\PedidoService;
 use App\Services\Salon\SalonService;
 use App\Support\Desego\Actor;
 use App\Support\Desego\Domain\Canal;
+use App\Support\Desego\Domain\EstadoCuenta;
+use App\Support\Desego\Domain\EstadoPedido;
+use App\Support\Desego\Domain\MedioPago;
 use App\Support\Desego\Domain\ModalidadPedido;
 use App\Support\Desego\Domain\Permiso;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Sección operativa `pedidos` (M04): monitoreo omnicanal, registro de pedidos/comandas y transiciones autorizadas.
@@ -21,6 +26,7 @@ class PedidosSeccion implements SeccionAdmin
     public function __construct(
         private PedidoService $pedidos,
         private SalonService $salon,
+        private PagoService $pagos,
     ) {}
 
     public function clave(): string
@@ -59,14 +65,77 @@ class PedidosSeccion implements SeccionAdmin
     {
         return match ($accion) {
             'crear', 'create' => $this->crearDesdePanel($datos, $actor),
-            'estado', 'status' => $this->pedidos->cambiarEstadoPedido(
-                (int) ($datos['id'] ?? $datos['pedido_id'] ?? 0),
-                (string) ($datos['estado'] ?? $datos['status'] ?? ''),
-                $actor,
-                isset($datos['notes']) ? (string) $datos['notes'] : (isset($datos['motivo']) ? (string) $datos['motivo'] : null),
-            ),
+            'estado', 'status' => $this->actualizarPedido($datos, $actor),
             default => abort(422, "Acción de pedidos no soportada: {$accion}."),
         };
+    }
+
+    /**
+     * Aplica el cambio de estado y, si se marca como pagado, registra el cobro presencial en caja.
+     *
+     * @param  array<string, mixed>  $datos
+     * @return array<string, mixed>
+     */
+    private function actualizarPedido(array $datos, Actor $actor): array
+    {
+        $pedidoId = (int) ($datos['id'] ?? $datos['pedido_id'] ?? 0);
+        $pedido = DB::table('pedidos')->where('id', $pedidoId)->first();
+        abort_unless($pedido !== null, 404, 'Pedido no encontrado.');
+
+        $estadoActual = EstadoPedido::from((string) $pedido->estado);
+        $estadoSolicitado = trim((string) ($datos['estado'] ?? $datos['status'] ?? ''));
+        $pagoSolicitado = trim((string) ($datos['payment_status'] ?? ''));
+        $quierePagar = $pagoSolicitado === 'Pagado';
+
+        if (in_array($estadoActual, [EstadoPedido::Cancelado, EstadoPedido::Rechazado], true)) {
+            throw ValidationException::withMessages([
+                'status' => 'El pedido está cancelado y ya no admite cambios.',
+            ]);
+        }
+
+        $resultado = ['id' => $pedidoId, 'estado' => $estadoActual->value, 'message' => 'Pedido actualizado correctamente.'];
+        if ($estadoSolicitado !== '') {
+            $resultado = $this->pedidos->avanzarEstadoPedido(
+                $pedidoId,
+                $estadoSolicitado,
+                $actor,
+                isset($datos['notes']) && trim((string) $datos['notes']) !== '' ? (string) $datos['notes'] : (isset($datos['motivo']) ? (string) $datos['motivo'] : null),
+            );
+        }
+
+        if ($quierePagar) {
+            $this->registrarCobroSiCorresponde((int) $pedido->cuenta_id, (string) ($datos['payment_method'] ?? 'Efectivo'), $actor);
+            $resultado['message'] = 'Pedido actualizado y cobro registrado en caja.';
+        }
+
+        return $resultado;
+    }
+
+    private function registrarCobroSiCorresponde(int $cuentaId, string $medioEntrada, Actor $actor): void
+    {
+        $cuenta = DB::table('cuentas')->where('id', $cuentaId)->first();
+        abort_unless($cuenta !== null, 404, 'La cuenta del pedido no existe.');
+        if ($cuenta->estado === EstadoCuenta::Pagada->value) {
+            return;
+        }
+
+        $medio = match (strtolower(trim($medioEntrada))) {
+            'yape' => MedioPago::Yape,
+            'plin' => MedioPago::Plin,
+            'tarjeta', 'pos' => MedioPago::Pos,
+            'transferencia' => MedioPago::Transferencia,
+            'efectivo', '' => MedioPago::Efectivo,
+            default => throw ValidationException::withMessages([
+                'status' => 'El medio de pago «'.$medioEntrada.'» solo puede registrarse desde la pasarela en línea.',
+            ]),
+        };
+
+        $saldo = $this->pagos->saldoExigible($cuentaId);
+        if ((float) $saldo <= 0.009) {
+            return;
+        }
+
+        $this->pagos->registrarCobroPresencial($cuentaId, $medio, $saldo, (string) Str::uuid(), $actor);
     }
 
     /**

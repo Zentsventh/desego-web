@@ -6,6 +6,7 @@ use App\Services\Catalogo\CatalogoService;
 use App\Services\Compartido\IdentidadService;
 use App\Services\Pedidos\PedidoService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\Concerns\CreatesRestaurantDatabase;
 use Tests\TestCase;
@@ -49,6 +50,40 @@ class FunctionalCorrectionsTest extends TestCase
         $entrada['items'][0]['opciones'] = [];
         $this->expectException(ValidationException::class);
         app(PedidoService::class)->cotizar($entrada);
+    }
+
+    public function test_panel_pedidos_avanza_estados_cobra_y_responde_sin_error_409(): void
+    {
+        $this->sembrarCatalogo();
+        $this->post('/admin', ['email' => 'admin@desego.test', 'password' => 'ClaveSegura#2026'])->assertRedirect('/admin');
+
+        $actor = app(IdentidadService::class)->cargarActor($this->administradorId);
+        $varianteId = (int) DB::table('variantes_producto')->value('id');
+        $pedido = app(PedidoService::class)->crearPedidoMulticanal([
+            'canal' => 'presencial',
+            'modalidad' => 'recojo',
+            'nombre' => 'Cliente Panel',
+            'telefono' => '987000222',
+            'consentimiento' => true,
+            'items' => [['variante_id' => $varianteId, 'cantidad' => 1]],
+        ], (string) Str::uuid(), $actor);
+        $pedidoId = (int) $pedido['id'];
+
+        $this->from('/admin/seccion/pedidos')->post('/admin/acciones/orders', [
+            'action' => 'status', 'id' => $pedidoId, 'status' => 'Listo',
+            'payment_status' => 'Pagado', 'payment_method' => 'Efectivo',
+        ])->assertRedirect('/admin/seccion/pedidos')->assertSessionHasNoErrors();
+
+        $this->assertSame('listo', DB::table('pedidos')->where('id', $pedidoId)->value('estado'));
+        $cuentaId = (int) DB::table('pedidos')->where('id', $pedidoId)->value('cuenta_id');
+        $this->assertSame('pagada', DB::table('cuentas')->where('id', $cuentaId)->value('estado'));
+
+        $this->from('/admin/seccion/pedidos')->post('/admin/acciones/orders', [
+            'action' => 'status', 'id' => $pedidoId, 'status' => 'Preparando',
+        ])->assertRedirect('/admin/seccion/pedidos')->assertSessionHasErrors('status');
+
+        $this->post('/admin/acciones/orders', ['action' => 'status', 'id' => $pedidoId, 'status' => 'Cancelado'])
+            ->assertSessionHasErrors('status');
     }
 
     public function test_cotizacion_de_reserva_rechaza_mesas_inexistentes_y_capacidad_insuficiente(): void

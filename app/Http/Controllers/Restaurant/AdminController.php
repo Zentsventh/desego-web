@@ -15,8 +15,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class AdminController extends Controller
 {
@@ -87,7 +89,19 @@ class AdminController extends Controller
         abort_if($seccion === null, 404);
         abort_unless($registro->autorizado($seccion, $actor), 403);
 
-        $resultado = $seccion->ejecutar($accion, $request->all(), $actor);
+        try {
+            $resultado = $seccion->ejecutar($accion, $request->all(), $actor);
+        } catch (HttpExceptionInterface $excepcion) {
+            if (in_array($excepcion->getStatusCode(), [400, 409, 422, 503], true)) {
+                $mensaje = trim($excepcion->getMessage()) !== ''
+                    ? $excepcion->getMessage()
+                    : 'La operación no se pudo aplicar en el estado actual del registro.';
+
+                throw ValidationException::withMessages(['status' => $mensaje]);
+            }
+
+            throw $excepcion;
+        }
 
         return back()->with('success', (string) ($resultado['message'] ?? 'Cambios guardados correctamente.'));
     }

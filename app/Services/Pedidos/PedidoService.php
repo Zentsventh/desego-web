@@ -748,10 +748,15 @@ class PedidoService implements ComandasContrato
         }
 
         $pagosPorCuenta = [];
+        $reembolsosPorCuenta = [];
         $cuentaIds = $filas->pluck('cuenta_id')->unique()->filter()->all();
         if ($cuentaIds !== []) {
-            foreach (DB::table('pagos')->whereIn('cuenta_id', $cuentaIds)->where('estado', EstadoPago::Aprobado->value)->get() as $pg) {
-                $pagosPorCuenta[(int) $pg->cuenta_id][] = $pg;
+            foreach (DB::table('pagos')->whereIn('cuenta_id', $cuentaIds)->whereIn('estado', [EstadoPago::Aprobado->value, EstadoPago::Reembolsado->value])->get() as $pg) {
+                if ($pg->estado === EstadoPago::Aprobado->value) {
+                    $pagosPorCuenta[(int) $pg->cuenta_id][] = $pg;
+                } else {
+                    $reembolsosPorCuenta[(int) $pg->cuenta_id][] = $pg;
+                }
             }
         }
 
@@ -768,9 +773,12 @@ class PedidoService implements ComandasContrato
             $total = round($subtotal + $envio, 2);
 
             $pagosCuenta = $pagosPorCuenta[(int) $fila->cuenta_id] ?? [];
+            $reembolsosCuenta = $reembolsosPorCuenta[(int) $fila->cuenta_id] ?? [];
             $montoPagado = array_sum(array_map(static fn (object $p): float => (float) $p->monto, $pagosCuenta));
             $estaPagado = $fila->cuenta_estado === EstadoCuenta::Pagada->value || ($total > 0 && $montoPagado + 0.009 >= $total);
-            $medioPago = $pagosCuenta !== [] ? (string) end($pagosCuenta)->medio : 'Pendiente';
+            $estaReembolsado = ! $estaPagado && $reembolsosCuenta !== [];
+            $ultimoPago = $pagosCuenta !== [] ? end($pagosCuenta) : ($reembolsosCuenta !== [] ? end($reembolsosCuenta) : null);
+            $medioPago = $ultimoPago !== null ? self::etiquetaMedioPagoUi((string) $ultimoPago->medio) : 'Pendiente';
 
             $creadoIso = ApiRespuesta::fechaIso((string) $fila->creado_en) ?? (string) $fila->creado_en;
             if (CarbonImmutable::parse((string) $fila->creado_en, 'UTC')->setTimezone('America/Lima')->toDateString() === $hoyLima) {
@@ -785,6 +793,18 @@ class PedidoService implements ComandasContrato
                 array_slice($items, 0, 3),
             ));
 
+            $notaPedido = '';
+            foreach ($items as $itemDetalle) {
+                if (is_string($itemDetalle['notes'] ?? null) && trim($itemDetalle['notes']) !== '') {
+                    $notaPedido = trim($itemDetalle['notes']);
+                    break;
+                }
+            }
+
+            $estadoUi = ((string) $fila->estado === EstadoPedido::Listo->value && (string) ($fila->despacho_estado ?? '') === EstadoDespacho::EnRuta->value)
+                ? 'En reparto'
+                : self::etiquetaEstadoUi((string) $fila->estado);
+
             $orders[] = [
                 'id' => $pid,
                 'cuenta_id' => (int) $fila->cuenta_id,
@@ -798,10 +818,11 @@ class PedidoService implements ComandasContrato
                 'modalidad' => (string) $fila->modalidad,
                 'canal' => (string) $fila->canal,
                 'table_label' => $fila->mesa_codigo !== null ? 'Mesa '.str_pad((string) $fila->mesa_codigo, 2, '0', STR_PAD_LEFT) : '',
-                'status' => self::etiquetaEstadoUi((string) $fila->estado),
+                'status' => $estadoUi,
                 'estado' => (string) $fila->estado,
-                'payment_status' => $estaPagado ? 'Pagado' : 'Pendiente',
+                'payment_status' => $estaPagado ? 'Pagado' : ($estaReembolsado ? 'Reembolsado' : 'Pendiente'),
                 'payment_method' => $medioPago,
+                'notes' => $notaPedido,
                 'subtotal' => $subtotal,
                 'discount' => 0.0,
                 'delivery_fee' => $envio,
@@ -942,6 +963,73 @@ class PedidoService implements ComandasContrato
                 'message' => 'Estado del pedido actualizado correctamente.',
             ];
         });
+    }
+
+    /**
+     * Lleva el pedido al estado pedido desde el panel recorriendo los pasos intermedios del ciclo de vida
+     * (pendiente → confirmado → en preparación → listo → entregado). Al declarar «listo» se cierran las
+     * preparaciones de cocina pendientes como decisión explícita del personal autorizado.
+     *
+     * @return array{id: int, estado: string, message: string}
+     */
+    public function avanzarEstadoPedido(int $pedidoId, string $estadoEntrada, Actor $actor, ?string $motivo = null): array
+    {
+        $destino = self::mapearEstadoEntrada($estadoEntrada);
+        if (in_array($destino, [EstadoPedido::Cancelado, EstadoPedido::Rechazado, EstadoPedido::PendienteConfirmacion], true)) {
+            return $this->cambiarEstadoPedido($pedidoId, $destino->value, $actor, $motivo);
+        }
+
+        $cadena = [
+            EstadoPedido::PendienteConfirmacion,
+            EstadoPedido::Confirmado,
+            EstadoPedido::EnPreparacion,
+            EstadoPedido::Listo,
+            EstadoPedido::Entregado,
+        ];
+
+        $pedido = DB::table('pedidos')->where('id', $pedidoId)->first();
+        abort_unless($pedido !== null, 404, 'Pedido no encontrado.');
+        $actual = EstadoPedido::from((string) $pedido->estado);
+
+        if ($actual === $destino) {
+            return ['id' => $pedidoId, 'estado' => $destino->value, 'message' => 'El pedido ya se encuentra en ese estado.'];
+        }
+
+        abort_if(
+            $actual->esFinal(),
+            422,
+            "El pedido está {$actual->value} y ya no admite cambios de estado.",
+        );
+
+        $indiceActual = $actual === EstadoPedido::Borrador ? 0 : (int) array_search($actual, $cadena, true);
+        $indiceDestino = (int) array_search($destino, $cadena, true);
+        abort_if(
+            $indiceDestino < $indiceActual,
+            422,
+            "No se puede retroceder el pedido de {$actual->value} a {$destino->value}.",
+        );
+
+        $resultado = ['id' => $pedidoId, 'estado' => $actual->value, 'message' => 'Estado del pedido actualizado correctamente.'];
+        for ($i = $indiceActual + 1; $i <= $indiceDestino; $i++) {
+            $paso = $cadena[$i];
+            if ($paso === EstadoPedido::Listo) {
+                $this->asegurarPreparacionesPedido($pedidoId);
+                $detalleIds = DB::table('detalles_pedido')->where('pedido_id', $pedidoId)->pluck('id');
+                if ($detalleIds->isNotEmpty()) {
+                    DB::table('preparaciones')
+                        ->whereIn('detalle_id', $detalleIds)
+                        ->whereNotIn('estado', [
+                            EstadoPreparacion::Lista->value,
+                            EstadoPreparacion::Servida->value,
+                            EstadoPreparacion::Cancelada->value,
+                        ])
+                        ->update(['estado' => EstadoPreparacion::Lista->value]);
+                }
+            }
+            $resultado = $this->cambiarEstadoPedido($pedidoId, $paso->value, $actor, $motivo);
+        }
+
+        return $resultado;
     }
 
     /**
@@ -1253,16 +1341,45 @@ class PedidoService implements ComandasContrato
         };
     }
 
+    public function asegurarPreparacionesPedido(int $pedidoId): int
+    {
+        $detalleIds = DB::table('detalles_pedido')
+            ->where('pedido_id', $pedidoId)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        if ($detalleIds === [] || DB::table('preparaciones')->whereIn('detalle_id', $detalleIds)->exists()) {
+            return 0;
+        }
+
+        return $this->generarPreparacionesPedido($pedidoId, $detalleIds);
+    }
+
     private static function mapearEstadoEntrada(string $entrada): EstadoPedido
     {
         return match (trim($entrada)) {
+            'Pendiente', 'pendiente', 'pendiente_confirmacion' => EstadoPedido::PendienteConfirmacion,
             'Confirmado', 'confirmado' => EstadoPedido::Confirmado,
             'Preparando', 'En preparación', 'en_preparacion' => EstadoPedido::EnPreparacion,
-            'Listo', 'listo' => EstadoPedido::Listo,
+            'Listo', 'listo', 'En reparto', 'en_reparto' => EstadoPedido::Listo,
             'Entregado', 'Completado', 'entregado' => EstadoPedido::Entregado,
             'Cancelado', 'cancelado' => EstadoPedido::Cancelado,
             'Rechazado', 'rechazado' => EstadoPedido::Rechazado,
             default => EstadoPedido::tryFrom(trim($entrada)) ?? abort(422, "Estado de pedido no reconocido: {$entrada}."),
+        };
+    }
+
+    private static function etiquetaMedioPagoUi(string $medio): string
+    {
+        return match (strtolower(trim($medio))) {
+            'efectivo' => 'Efectivo',
+            'yape' => 'Yape',
+            'plin' => 'Plin',
+            'pos' => 'Tarjeta',
+            'transferencia' => 'Transferencia',
+            'tarjeta_niubiz' => 'Niubiz',
+            default => $medio,
         };
     }
 
