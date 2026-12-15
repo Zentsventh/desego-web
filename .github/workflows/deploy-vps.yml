@@ -45,7 +45,7 @@ jobs:
           set -euo pipefail
           AUTH_B64="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes "${VPS_USER}@${VPS_HOST}" \
-            "APP_DIR='${VPS_APP_DIR}' AUTH_B64='${AUTH_B64}' bash -s" << 'EOF'
+            "cat > /tmp/desego-deploy.sh && chmod 700 /tmp/desego-deploy.sh && APP_DIR='${VPS_APP_DIR}' AUTH_B64='${AUTH_B64}' bash /tmp/desego-deploy.sh < /dev/null; rc=\$?; rm -f /tmp/desego-deploy.sh; exit \$rc" << 'EOF'
           set -euo pipefail
           cd "$APP_DIR"
           test -f .env.docker
@@ -58,17 +58,17 @@ jobs:
           docker compose up -d --build --remove-orphans
 
           for attempt in $(seq 1 20); do
-            if docker compose exec -T app php artisan migrate:status --no-interaction >/dev/null 2>&1; then
+            if docker compose exec -T app php artisan migrate:status --no-interaction < /dev/null >/dev/null 2>&1; then
               break
             fi
             sleep 3
           done
 
-          docker compose exec -T app php artisan migrate --force --no-interaction
-          docker compose exec -T app php artisan optimize:clear
-          docker compose exec -T app php artisan config:cache
-          docker compose exec -T app php artisan route:cache
-          docker compose exec -T app php artisan view:cache
+          docker compose exec -T app php artisan migrate --force --no-interaction < /dev/null
+          docker compose exec -T app php artisan optimize:clear < /dev/null
+          docker compose exec -T app php artisan config:cache < /dev/null
+          docker compose exec -T app php artisan route:cache < /dev/null
+          docker compose exec -T app php artisan view:cache < /dev/null
           docker compose restart scheduler
           docker compose ps
           EOF
